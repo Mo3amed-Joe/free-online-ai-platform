@@ -26,6 +26,8 @@ services:
     image: free-ai-platform:local
     restart: unless-stopped
     command: ["sh", "-lc", "pnpm prisma:migrate:deploy && pnpm api:start"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       NODE_ENV: production
       API_HOST: 0.0.0.0
