@@ -163,6 +163,9 @@ async function installFromRelease(noStart) {
   const compose = spawnSync("docker", ["compose", "version"], { stdio: "ignore", windowsHide: true });
   if (compose.error || compose.status !== 0) throw new Error("Docker Compose v2 is required.");
   if (!commandExists("tar")) throw new Error("The tar utility is required to extract the verified release archive.");
+  if (!commandExists("git")) throw new Error("Git is required by the current platform setup scripts.");
+  if (process.platform === "win32" && !commandExists("pwsh")) throw new Error("PowerShell 7 (pwsh) is required on Windows.");
+  if (process.platform !== "win32" && !commandExists("openssl")) throw new Error("OpenSSL is required by the current Linux/macOS setup scripts.");
 
   const release = await requestJson(RELEASE_API);
   if (release.draft || release.prerelease || !/^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(release.tag_name || "")) {
