@@ -86,7 +86,7 @@ Required: atomic reservations, concurrency safety, idempotency, preflight balanc
 - Artifacts are unsigned. Clean-machine install/upgrade/uninstall, code signing, macOS notarization, OS credential storage, auto-update and rollback remain incomplete.
 - Desktop bootstrap requires Node.js 22+ and npm; it installs the CLI from npm. It does not bundle Docker, PostgreSQL or the execution Runtime.
 - npm package source exists but the package is not published. The intended owner is `mr_joe_online`; registry ownership must be verified by the owner.
-- User-selected release policy is first stable version `0.1.0`, not a placeholder or prerelease. First npm publication and Trusted Publisher configuration require coordinated owner action.
+- User-selected release policy is first stable version `0.1.0`, not a placeholder or prerelease. First npm publication and Trusted Publisher configuration require coordinated owner action. npm requires the package to exist before Trusted Publishing can be configured; therefore the first stable version is owner-authenticated and does not receive OIDC provenance. Subsequent versions can use OIDC provenance.
 - Release-archive upgrades are blocked until transactional migrations, backup and rollback are implemented.
 - Source SHA-256 is not a publisher signature; SBOM and signed source provenance are outstanding.
 
