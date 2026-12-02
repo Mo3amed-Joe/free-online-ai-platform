@@ -36,7 +36,7 @@ PostgreSQL is accessed through Prisma. Schema changes are represented by ordered
 
 ## Verification and repository policy
 
-The current repository intentionally contains no tracked automated test suite or test fixtures, following the product owner's explicit repository policy. CI currently performs build, type/static syntax, dependency, source-secret, documentation-link, npm package dry-run, Prisma and desktop packaging checks. These checks do not replace regression, integration, browser, provider-inference, backup/restore or sandbox acceptance testing.
+The repository includes a Node.js automated test suite executed by CI, alongside build, type/static syntax, dependency, source-secret, documentation-link, npm package dry-run, Prisma and desktop packaging checks. Unit tests do not replace integration, browser, provider-inference, backup/restore or sandbox acceptance testing.
 
 Historical test reports from earlier commits are historical evidence only and must not be presented as coverage of the current tree.
 
