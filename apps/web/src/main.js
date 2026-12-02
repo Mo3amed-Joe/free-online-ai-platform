@@ -1,4 +1,5 @@
 import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
+import { providerPresets, getProviderPreset } from "./provider-presets.js";
 
 const pages = ["dashboard", "projects", "agents", "models", "providers", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
@@ -669,6 +670,42 @@ async function renderProviders() {
       card.querySelector(".provider-error")?.before(health);
     }
     providerForm.querySelector("button[type=submit]")?.insertAdjacentHTML("beforebegin", `<select name="billingMode"><option value="UNKNOWN">Provider billing unknown</option><option value="SELF_HOSTED">Self-hosted</option><option value="FREE">Free (verify provider pricing first)</option></select><select name="freeTierStatus"><option value="UNKNOWN">Provider tier unknown</option><option value="VERIFIED_FREE">Verified free</option></select>`);
+    const presetLabel = document.createElement("label");
+    presetLabel.className = "provider-preset-label";
+    presetLabel.textContent = "Connection preset";
+    const presetSelect = document.createElement("select");
+    presetSelect.name = "providerPreset";
+    presetSelect.setAttribute("aria-label", "Choose a compatible provider preset");
+    presetSelect.innerHTML = `<option value="">Custom OpenAI-compatible endpoint</option>${providerPresets.map((preset) => `<option value="${escapeHtml(preset.key)}">${escapeHtml(preset.name)}</option>`).join("")}`;
+    presetLabel.append(presetSelect);
+    const presetNote = document.createElement("small");
+    presetNote.className = "provider-preset-note";
+    presetNote.textContent = "Presets configure the endpoint only. They do not guarantee free access, feature parity, or availability. Cloud pricing remains UNKNOWN until you verify the provider's current terms.";
+    providerForm.prepend(presetNote);
+    providerForm.prepend(presetLabel);
+    presetSelect.addEventListener("change", () => {
+      const preset = getProviderPreset(presetSelect.value);
+      if (!preset) return;
+      providerForm.elements.name.value = preset.name;
+      providerForm.elements.key.value = preset.key;
+      providerForm.elements.baseUrl.value = preset.baseUrl;
+      providerForm.elements.apiKey.required = preset.requiresApiKey;
+      providerForm.elements.apiKey.placeholder = "Enter your own provider API key";
+      providerForm.elements.billingMode.value = preset.pricingMode;
+      providerForm.elements.freeTierStatus.value = preset.freeTierStatus;
+      connectorSelect.value = preset.providerType;
+      connectorSelect.dispatchEvent(new Event("change"));
+      let documentation = providerForm.querySelector(".provider-preset-documentation");
+      if (!documentation) {
+        documentation = document.createElement("a");
+        documentation.className = "provider-preset-documentation";
+        documentation.target = "_blank";
+        documentation.rel = "noopener noreferrer";
+        presetNote.after(documentation);
+      }
+      documentation.href = preset.documentationUrl;
+      documentation.textContent = `Open ${preset.name} official API documentation`;
+    });
     providerForm.addEventListener("submit", createProviderFromForm);
     section.querySelectorAll(".provider-edit-form").forEach((form) => form.addEventListener("submit", saveProviderSettings));
     section.querySelectorAll(".model-config-form").forEach((form) => {
