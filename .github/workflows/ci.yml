@@ -141,7 +141,8 @@ jobs:
           pnpm web:build
           node --check scripts/live-provider-smoke.mjs
           bash -n scripts/docker-setup.sh
-          bash -n scripts/install.sh scripts/free-ai
+          bash -n scripts/install.sh scripts/free-ai tests/installer/cli-symlink.test.sh
+          bash tests/installer/cli-symlink.test.sh
       - name: Use PostgreSQL 16 client tools for PostgreSQL 16 backup/restore acceptance
         shell: bash
         run: |
