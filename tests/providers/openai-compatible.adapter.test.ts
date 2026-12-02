@@ -196,7 +196,11 @@ describe("gateway cost policy and model selection", () => {
     const adapter = {
       providerKey: selectedProvider.key,
       supports: (operation: string) => operation === "CHAT",
-      execute: vi.fn(async () => ({ output: "ok", usage: { totalTokens: 8 } })),
+      execute: vi.fn(async () => ({
+        output: "ok",
+        usage: { totalTokens: 8 },
+        routing: { routedVia: "google/gemini-flash", fallbackAttempts: 1 },
+      })),
     };
     const registry = new ProviderAdapterRegistry();
     registry.register(adapter);
@@ -233,6 +237,7 @@ describe("gateway cost policy and model selection", () => {
       modelKey: "alpha",
       scope,
       success: true,
+      routing: { routedVia: "google/gemini-flash", fallbackAttempts: 1 },
     }));
   });
 
