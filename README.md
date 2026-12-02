@@ -1,9 +1,5 @@
 <p align="center">
-  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Platform brand banner with an original connected-node mark" width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/assets/brand/free-ai-mark.png" alt="Free AI Platform connected-node mark" width="76">
+  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Platform brand banner" width="100%">
 </p>
 
 <h1 align="center">Free AI Platform</h1>
@@ -19,18 +15,12 @@
   <a href="https://github.com/online-life/free-ai-platform/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache License 2.0">
   </a>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
+  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
 </p>
 
-> **Project status: HARDENING IN PROGRESS — NO STABLE RELEASE YET.** A Docker Compose
-> evaluation path and expanded CI checks are being added. A stable release will
-> be tagged only after the full CI, security, provider-inference, and deployment
-> acceptance gates pass. Read [current status](docs/STATUS.md).
+> **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and CI-tested build, security, database, Runtime, and container checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
 
-**Explore:** [Overview](#overview) · [Capabilities](#project-capabilities) ·
-[Architecture](#architecture) · [Providers](#providers-and-models) ·
-[Installation](#installation) · [Documentation](docs/README.md) ·
-[Contributing](CONTRIBUTING.md)
+**Explore:** [Capabilities](#capabilities) · [Architecture](#architecture) · [Providers](#providers-and-models) · [Installation](#installation) · [Documentation](docs/README.md)
 
 ## Overview
 
@@ -39,85 +29,120 @@ provider and model records, project-scoped requests, and controlled Runtime
 jobs through a central API. It combines a Node.js/TypeScript API, a web
 console, PostgreSQL persistence, and a separately bounded Runtime service.
 
-**Vision:** make AI-assisted project work inspectable and governable from one
-place. **Mission:** build that control plane around explicit authorization,
-provider policy, and execution boundaries, while clearly separating working
-features from unfinished plans.
-
-## Project capabilities
+## Capabilities
 
 | Status | Capability |
 | --- | --- |
-| **Available** | Owner bootstrap, server-side browser sessions, tenant/project APIs, and permission-checked project access. |
-| **Available** | Provider/model administration and central routing through generic OpenAI-compatible or loopback-only local OpenAI-compatible connectors. |
-| **Available** | Paired Runtime management and dispatch of approved work into restricted execution boundaries. |
-| **Partial / not verified** | Project requests are covered with a mock provider; successful live external inference and authenticated full-browser administration acceptance are not verified. |
-| **In progress** | Agent and workflow capabilities are incomplete. Production service lifecycle, deployment hardening, and recovery are not complete. |\n| **Added for evaluation** | Docker Compose runs PostgreSQL, API, and web console locally with a dedicated non-superuser database role. It is not a production internet-facing deployment. |
+| Implemented | First-owner bootstrap, server-side browser sessions, tenant/project APIs, and permission-checked project access. |
+| Implemented | Provider/model administration and routing through generic OpenAI-compatible and loopback-only local connectors. |
+| Implemented | Paired Runtime management and dispatch of approved work into restricted Linux execution boundaries. |
+| Partially verified | Project requests are tested with a mock provider; real external inference and the complete authenticated browser journey are not yet evidenced. |
+| Incomplete | End-to-end agent orchestration, workflow execution, and production service lifecycle. |
 
-These labels describe the current implementation, not a production-readiness
-claim. See [status and evidence](docs/STATUS.md) and the [roadmap](docs/ROADMAP.md).
+These labels describe code and test coverage, not a production-readiness guarantee.
 
 ## Architecture
 
 The API is the control plane for identity, authorization, project policy,
 provider routing, and Runtime coordination. PostgreSQL stores application
 state. Paired Runtime services execute approved work within restricted
-boundaries. These diagrams describe current code-level boundaries, not a
-production deployment guarantee.
+boundaries.
 
 <p align="center">
-  <img src="docs/assets/diagrams/system-overview.png" alt="System overview showing client, API control plane, provider gateway, compatible endpoint, paired Runtime, restricted sandbox, PostgreSQL, and a separate partial agent ecosystem" width="100%">
+  <img src="docs/assets/diagrams/system-overview.png" alt="System overview of the Free AI Platform control plane, provider gateway, Runtime and PostgreSQL" width="100%">
 </p>
-
-<details>
-  <summary>Detailed platform architecture</summary>
-  <p align="center">
-    <img src="docs/assets/diagrams/platform-architecture.png" alt="Platform architecture showing the modular monolith, persistence, provider boundary, and isolated Runtime execution plane" width="100%">
-  </p>
-</details>
 
 ## Providers and models
 
-The current adapter registry supports two connector identities:
-`OPENAI_COMPATIBLE` for remote HTTPS endpoints and
-`LOCAL_OPENAI_COMPATIBLE` for explicitly configured loopback endpoints. These
-are protocol-compatible connectors, not dedicated provider-brand integrations.
-Only the generic connectors documented here are included; provider-specific agent engines are not bundled.
+The current adapter registry supports:
+- OPENAI_COMPATIBLE for remote HTTPS endpoints.
+- LOCAL_OPENAI_COMPATIBLE for explicitly configured loopback endpoints.
 
-The project request form selects only enabled, available, privacy-approved
-text-generation models classified as verified-free or self-hosted. Provider
-health or catalog discovery does not prove that inference works or that a
-model's pricing and data handling are suitable. The form sets fallback count
-to zero. API callers may request up to two fallback attempts for retryable
-provider errors, subject to the model/provider constraints they selected.
+These are protocol-compatible connectors, not dedicated integrations for
+every provider brand. The remote adapter currently supports compatible chat
+completions, embeddings, and model discovery. Streaming, image/audio
+inference, and provider-specific API dialects are not supported by this
+adapter.
 
-<p align="center">
-  <img src="docs/assets/diagrams/provider-model-integration.png" alt="Provider and model integration through the API's central gateway, with remote compatible and local compatible endpoints" width="100%">
-</p>
-
-Details: [provider setup and project requests](docs/13-operations/provider-setup-and-execution.md).
+The project request flow enforces enabled/available model state, privacy
+approval, and the free/self-hosted billing policy. Unknown pricing is not
+treated as free. Provider health or model discovery does not prove that
+inference works or that a model is free. See
+[provider setup and project requests](docs/13-operations/provider-setup-and-execution.md).
 
 ## Agents and workflows
 
-Agent definitions and workflow-related components exist, but end-to-end agent
-orchestration is not wired into the current request flow. The project does not
-claim a complete autonomous agent system.
+Agent definitions and workflow-related components exist, but complete
+end-to-end agent orchestration is not wired into the current project request
+flow. The platform does not claim a complete autonomous agent system.
 
-<p align="center">
-  <img src="docs/assets/diagrams/agent-task-flow.png" alt="Implemented project request path through API policy, model eligibility, and provider gateway, with agent ecosystem marked partial and not wired to the flow" width="100%">
-</p>
+## Installation
 
-## Developer experience
+The Docker Compose evaluation stack runs PostgreSQL, API, and web console.
+It binds ports to loopback and is intended for local evaluation, not direct
+public-internet exposure.
 
-- The running API exposes its OpenAPI document at `/api/v1/openapi.json`.
-- Shared contracts and TypeScript packages support the API and Runtime.
-- CI validates Prisma, API and web types/builds, and Vitest on pushes to `main`
-  and pull requests.
-- The web console serves locally on `http://127.0.0.1:4173`; the API defaults
-  to `http://127.0.0.1:3000`.
+### Windows 10/11
 
-The repository does not include verified product screenshots. The images above
-are original diagrams, not screenshots or claims of completed UI acceptance.
+Requirements: Docker Desktop with WSL 2/Linux containers and PowerShell 7+.
+
+\`\`\`powershell
+git clone https://github.com/online-life/free-ai-platform.git
+Set-Location free-ai-platform
+pwsh -NoProfile -File .\scripts\docker-setup.ps1
+\`\`\`
+
+Full instructions: [Windows installation](docs/getting-started/windows-installation.md).
+
+### macOS
+
+Requirements: Docker Desktop with Compose v2 and OpenSSL.
+
+\`\`\`bash
+git clone https://github.com/online-life/free-ai-platform.git
+cd free-ai-platform
+bash scripts/docker-setup.sh
+\`\`\`
+
+### Linux
+
+Requirements: Docker Engine with Compose v2 and OpenSSL.
+
+\`\`\`bash
+git clone https://github.com/online-life/free-ai-platform.git
+cd free-ai-platform
+bash scripts/docker-setup.sh
+\`\`\`
+
+The setup creates a private .env with random database credentials, a
+one-time bootstrap token, and a 32-byte provider-secret encryption key.
+Open http://127.0.0.1:4173, complete the one-time owner setup, save the
+generated credentials, sign in, and change the temporary password. Keep the
+original SECRETS_MASTER_KEY backed up securely; losing it makes saved
+provider credentials unreadable.
+
+See the [installation and first-run guide](docs/getting-started/installation.md)
+and [Docker Compose guide](docs/getting-started/docker-compose.md).
+
+### Runtime platform boundary
+
+The API/web/database evaluation stack runs in Docker on Windows, macOS, and
+Linux. The separate restricted Runtime worker currently requires Linux,
+Bubblewrap, and prlimit; the Docker Compose setup does not start it.
+Native Windows/macOS Runtime parity is not claimed.
+
+## First use
+
+1. Complete the one-time owner bootstrap and change the temporary password.
+2. Open **Providers**, add a compatible HTTPS endpoint, and enter its API key
+   through the authenticated console.
+3. Test the connection and inspect model pricing, privacy terms, and supported
+   capabilities.
+4. Enable only models whose billing and privacy metadata are verified.
+5. Create a project and send a small, non-sensitive test request.
+
+A real external inference test has not yet been certified on a clean
+installation. Provider setup is not proof of successful inference.
 
 ## Technology stack
 
@@ -126,84 +151,18 @@ are original diagrams, not screenshots or claims of completed UI acceptance.
 | API and Runtime | Node.js 22+, TypeScript |
 | Web | Static web client served by Node.js |
 | Persistence | PostgreSQL, Prisma |
-| Contracts and validation | TypeScript, Zod |
-| Workspace | pnpm 9 |
-| Verification | Vitest, Node.js test runner, PostgreSQL-backed E2E suites |
+| Contracts | TypeScript, Zod |
+| Workspace | pnpm 9.12.0 |
+| Verification | Vitest, Node.js test runner, PostgreSQL-backed E2E, Docker Compose and Linux sandbox acceptance |
 
-## Installation
+## Operations and security
 
-Requirements are Node.js 22+, pnpm 9.12.0, and PostgreSQL. Linux plus
-Bubblewrap and `prlimit` are required for Runtime sandboxed process execution.
-No minimum PostgreSQL version or supported OS matrix is declared, and Docker
-installation is not currently provided. Follow the detailed
-[installation and first-run guide](docs/getting-started/installation.md) for
-database role setup, environment variables, migrations, startup, and
-troubleshooting.
-
-## Quick start
-
-After configuring a disposable local database and the required environment:
-
-```bash
-bash scripts/install-local.sh
-```
-
-The installer applies migrations and builds the services; it does not start
-them or complete owner bootstrap. Node services do not automatically load
-`.env`; load the configured values into each service process as described in
-the installation guide. Start the API and web client in separate terminals:
-
-```bash
-pnpm api:start
-```
-
-```bash
-pnpm web:dev
-```
-
-Complete the one-time owner bootstrap, then sign in and change the temporary
-password. Public self-registration is disabled. See the
-[first-run owner setup](docs/03-specifications/layer-01-platform-core/first-run-owner-setup.md)
-for the credential lifecycle and the
-[user guide](docs/user-guide/README.md) for verified user flows.
-
-## Usage example
-
-After signing in, create a project, configure an eligible provider/model, and
-submit a request from **Run a project request**. Review the returned response
-and routing information. The project request path is covered by a
-mock-provider E2E test; successful live external inference has not been
-verified. Agent definitions and project workflows are documented in the
-[user guide](docs/user-guide/README.md#agents) with their current execution
-limits.
-
-## Configuration
-
-The application requires a PostgreSQL connection and a 32-byte base64
-`SECRETS_MASTER_KEY` for provider credential encryption. The installer
-requires `BOOTSTRAP_TOKEN` and the API uses it only for first-owner bootstrap.
-Keep real credentials out of version control, shell history, screenshots, and
-logs. See [installation](docs/getting-started/installation.md),
-[backup and restore](docs/13-operations/installation-backup-restore.md), and
-[security guidance](docs/SECURITY.md) for supported configuration.
-
-## Testing
-
-Useful local checks:
-
-```bash
-pnpm prisma:validate
-pnpm typecheck
-pnpm web:typecheck
-pnpm api:build
-pnpm web:build
-pnpm exec vitest run
-```
-
-Database-backed E2E tests require an explicitly disposable PostgreSQL
-database, and some suites require different database-role attributes. Read the
-[testing strategy](docs/12-testing/testing-strategy.md) before running them.
-CI does not represent live-provider or production-deployment acceptance.
+- Keep .env private and never commit it.
+- Back up PostgreSQL and the exact SECRETS_MASTER_KEY before upgrades.
+- Do not expose the loopback-only Compose ports directly to the internet.
+- Configure TLS, reverse proxy, firewall, external secret management,
+  monitoring, scheduled backups, and recovery before any public deployment.
+- Review [security guidance](docs/SECURITY.md) and [backup/restore](docs/13-operations/installation-backup-restore.md).
 
 ## Documentation
 
@@ -212,45 +171,18 @@ Start at the [documentation index](docs/README.md) for
 [User Guide](docs/user-guide/README.md),
 [Developer Guide](docs/developer-guide/README.md),
 [Architecture](docs/ARCHITECTURE.md),
-[API and contracts](docs/README.md#api-and-contracts),
-[Integrations](docs/13-operations/provider-setup-and-execution.md),
-[Deployment and operations](docs/13-operations/installation-backup-restore.md),
-[Security](SECURITY.md), [Contributing](CONTRIBUTING.md), and
-[Roadmap](docs/ROADMAP.md).
+[Provider operations](docs/13-operations/provider-setup-and-execution.md),
+[Security](SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
-## Roadmap
+## Release criteria
 
-Current work includes completing production service and deployment lifecycle,
-authenticated browser acceptance, and deeper agent/workflow integration. See
-the [roadmap](docs/ROADMAP.md) and [current status](docs/STATUS.md); items in
-specifications or historical reports are not necessarily implemented.
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md), the
-[development guide](docs/DEVELOPMENT.md), and the
-[Code of Conduct](CODE_OF_CONDUCT.md) before opening a change. Keep changes
-focused, preserve security boundaries, and include relevant test evidence.
-
-## Security
-
-Do not disclose vulnerabilities, credentials, or private infrastructure
-details in public issues. Follow the [security policy](SECURITY.md) and
-[security implementation guidance](docs/SECURITY.md).
+A stable production release requires successful real-provider inference,
+authenticated browser acceptance, deployment-specific TLS/network/security
+configuration, tested backup/restore and upgrades, supported-OS certification,
+an SBOM, signed provenance, and a reviewed release record. Until then this
+repository is a pre-release project and its Compose setup is for local
+evaluation only.
 
 ## License
 
-Free AI Platform is licensed under the [Apache License 2.0](LICENSE).
-
-## Credits and attribution
-
-See [NOTICE](NOTICE) and the
-[project status and publication review](docs/STATUS.md). The provenance/license
-review of some pre-existing SVG and skill-catalog material remains unresolved;
-do not assume that those items are cleared for reuse.
-
-## Contact and support
-
-Use [GitHub Issues](https://github.com/online-life/free-ai-platform/issues) for
-reproducible bugs and scoped feature requests. For security concerns, follow
-the [security policy](SECURITY.md) and do not post sensitive details publicly.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
