@@ -51,7 +51,7 @@ if [[ "$healthy" != "1" ]]; then
   fail "The API and web console did not become healthy within 5 minutes. Review the logs above."
 fi
 
-printf '\nFree AI Platform services are healthy.\n'
+printf '\nFree AI Mr. Joe Platform services are healthy.\n'
 printf 'Web:        http://127.0.0.1:4173\n'
 printf 'API health: http://127.0.0.1:3000/api/v1/health\n'
 printf '\nRead the one-time owner bootstrap token from the private .env file:\n'

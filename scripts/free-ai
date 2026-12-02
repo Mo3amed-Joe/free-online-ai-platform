@@ -14,7 +14,7 @@ ROOT="$(cd -P "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
 cd "$ROOT"
 
 COMPOSE=(docker compose --project-directory "$ROOT" -f "$ROOT/compose.yaml")
-APP="Free AI Platform"
+APP="Free AI Mr. Joe Platform"
 VERSION="$(node -p "require('$ROOT/package.json').version" 2>/dev/null || printf 'source')"
 cyan=$'\033[38;2;66;214;255m'; violet=$'\033[38;2;145;128;255m'; teal=$'\033[38;2;54;217;208m'; reset=$'\033[0m'
 if [[ ! -t 1 || "${NO_COLOR:-}" != "" ]]; then cyan=""; violet=""; teal=""; reset=""; fi
@@ -54,7 +54,7 @@ Usage: free-ai <command>
 
 Options: --help, -h, --version, -v
 The system command is named "free-ai"; the product/package identity is
-"free-ai-platform". This is a managed system installation, not an npm package.
+"free-ai-mr-joe-platform". This is a managed system installation, not an npm package.
 EOF
 }
 
@@ -66,7 +66,7 @@ case "$cmd" in
   config) need_docker; "${COMPOSE[@]}" config --quiet && echo "Compose configuration: valid" ;;
   doctor)
     errors=0
-    printf 'Free AI Platform system diagnostics\n'
+    printf 'Free AI Mr. Joe Platform system diagnostics\n'
     for tool in docker git curl openssl; do
       if command -v "$tool" >/dev/null 2>&1; then printf '  [OK] %s\n' "$tool"; else printf '  [MISSING] %s\n' "$tool"; errors=$((errors + 1)); fi
     done
@@ -130,7 +130,7 @@ case "$cmd" in
     if [[ -n "$link" && "$link" -ef "$SCRIPT" ]]; then rm -f "$link"; fi
     cd "$HOME"
     rm -rf -- "$ROOT"
-    echo "Free AI Platform application files removed. The Docker database volume was preserved."
+    echo "Free AI Mr. Joe Platform application files removed. The Docker database volume was preserved."
     ;;
   *) echo "Unknown command: $cmd"; usage; exit 2 ;;
 esac
