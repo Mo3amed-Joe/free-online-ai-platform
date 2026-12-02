@@ -2,22 +2,41 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getProviderPreset, providerPresets } from "../../apps/web/src/provider-presets.js";
 
-test("provider presets use unique keys and explicit OpenAI-compatible endpoints", () => {
+test("provider presets use unique keys and explicit compatible endpoints", () => {
   const keys = providerPresets.map((preset) => preset.key);
   assert.equal(new Set(keys).size, keys.length);
-  assert.ok(providerPresets.length >= 3);
+  assert.ok(providerPresets.length >= 7);
   for (const preset of providerPresets) {
-    assert.equal(preset.providerType, "OPENAI_COMPATIBLE");
-    assert.equal(new URL(preset.baseUrl).protocol, "https:");
+    const base = new URL(preset.baseUrl);
     assert.equal(new URL(preset.documentationUrl).protocol, "https:");
-    assert.equal(preset.requiresApiKey, true);
+    if (preset.providerType === "LOCAL_OPENAI_COMPATIBLE") {
+      assert.equal(base.protocol, "http:");
+      assert.equal(base.hostname, "host.docker.internal");
+      assert.equal(preset.requiresApiKey, false);
+      assert.equal(preset.pricingMode, "SELF_HOSTED");
+    } else {
+      assert.equal(preset.providerType, "OPENAI_COMPATIBLE");
+      assert.equal(base.protocol, "https:");
+      assert.equal(preset.requiresApiKey, true);
+      assert.equal(preset.pricingMode, "UNKNOWN");
+    }
   }
 });
 
 test("cloud presets never imply free pricing or free-tier eligibility", () => {
-  for (const preset of providerPresets) {
+  for (const preset of providerPresets.filter((entry) => entry.providerType === "OPENAI_COMPATIBLE")) {
     assert.equal(preset.pricingMode, "UNKNOWN");
     assert.equal(preset.freeTierStatus, "UNKNOWN");
+  }
+});
+
+test("local presets are explicitly self-hosted and do not require cloud credentials", () => {
+  for (const key of ["ollama-local", "lm-studio-local"]) {
+    const preset = getProviderPreset(key);
+    assert.ok(preset);
+    assert.equal(preset.providerType, "LOCAL_OPENAI_COMPATIBLE");
+    assert.equal(preset.requiresApiKey, false);
+    assert.equal(preset.pricingMode, "SELF_HOSTED");
   }
 });
 
