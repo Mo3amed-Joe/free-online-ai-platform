@@ -68,7 +68,7 @@ type Actor = { tenantId: string; userId: string; sessionId: string; passwordChan
 
 const openApi = {
   openapi: "3.1.0",
-  info: { title: "Free AI Platform API", version: "1.0.0", description: "Versioned control-plane API. AI provider calls remain behind the unified gateway." },
+  info: { title: "Free AI Mr. Joe Platform API", version: "1.0.0", description: "Versioned control-plane API. AI provider calls remain behind the unified gateway." },
   servers: [{ url: `http://127.0.0.1:${process.env.API_PORT ?? 3000}` }],
   paths: {
     "/health": { get: { summary: "Database and API health", responses: { "200": { description: "Healthy" }, "503": { description: "Database unavailable" } } } },
@@ -879,7 +879,7 @@ if (require.main === module) {
   const port = Number(process.env.API_PORT ?? 3000);
   const host = process.env.API_HOST ?? "127.0.0.1";
   const server = createApiServer();
-  server.listen(port, host, () => process.stdout.write(`Free AI Platform API listening on http://${host}:${port}\n`));
+  server.listen(port, host, () => process.stdout.write(`Free AI Mr. Joe Platform API listening on http://${host}:${port}\n`));
   const shutdown = () => server.close(async () => { await disconnectDatabase(); process.exit(0); });
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
