@@ -34,7 +34,7 @@ git -C "$ROOT" ls-files -z |
     --exclude='.env' --exclude='*/.env' --exclude='**/.env' \
     --exclude='models' --exclude='checkpoints' --exclude='*.safetensors' --exclude='*.gguf' \
     --exclude='skill-registry' --exclude='tests' --exclude='**/tests/**' --exclude='**/*.test.*' --exclude='**/*.spec.*' \
-    --exclude='vitest.config.*' --exclude='docs/superpowers' \
+    --exclude='vitest.config.*' \
     -cf "$TEMP_TAR"
 
 gzip -n -9 -c "$TEMP_TAR" > "$TEMP_GZ"
