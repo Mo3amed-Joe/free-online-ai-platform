@@ -1,143 +1,78 @@
-# Configure a provider and run a project request
+# Configure providers and inspect model offers
 
-## Supported connector types
+## Connector types currently implemented
 
-The API currently registers two connectors:
+The API currently registers two protocol adapters:
 
-- `OPENAI_COMPATIBLE` for remote OpenAI-compatible endpoints. The endpoint must
-  use HTTPS and must not embed credentials in its URL.
-- `LOCAL_OPENAI_COMPATIBLE` for an explicitly local endpoint. The URL must
-  use a loopback hostname/address or the exact Docker host-gateway hostname
-  `host.docker.internal`; the gateway pins that hostname to RFC1918/ULA
-  addresses only. A remote endpoint cannot use this connector.
+- `OPENAI_COMPATIBLE`: remote OpenAI-compatible HTTPS endpoints. Credentials must not be embedded in URLs.
+- `LOCAL_OPENAI_COMPATIBLE`: local loopback endpoints on the same host. Remote private-network endpoints require a separately reviewed and explicit network policy; arbitrary private-network access is not allowed.
 
-These are protocol-compatible connectors, not dedicated integrations for
-specific provider brands. Provider access is limited to these documented
-protocol-compatible connectors.
+These are protocol adapters, not dedicated native integrations for every brand in the ecosystem inventory. The searchable provider/client/gateway inventory is maintained in `apps/web/src/provider-ecosystem-catalog.js` and shown in the Providers workspace.
 
-## Provider connection presets
+## Current endpoint presets
 
-The Providers screen includes setup presets for the following compatible
-endpoints. Selecting a preset fills the display name, provider key, and base
-URL; cloud providers require your own API key, while the local Ollama/LM Studio presets do not.
+The UI includes a limited set of executable endpoint presets. The full catalog is broader; a catalog entry is not automatically an executable connector. See [provider ecosystem and connector coverage](../integrations/PROVIDER-PRESETS.md).
 
-| Preset | Base URL | Official documentation |
+Cloud presets begin with pricing and free-tier status `UNKNOWN`. A preset is not evidence of a free tier. Review official pricing, quota, region, terms and privacy evidence for the exact model before enabling it.
+
+## Local model servers
+
+For a local service on the same computer, use loopback endpoints such as:
+
+| Local server | Default API base URL | Official documentation |
 |---|---|---|
-| OpenRouter | https://openrouter.ai/api/v1 | https://openrouter.ai/docs |
-| Groq | https://api.groq.com/openai/v1 | https://console.groq.com/docs/openai |
-| DeepSeek | https://api.deepseek.com | https://api-docs.deepseek.com/quick_start/agent_integrations/ |
-| Cerebras | https://api.cerebras.ai/v1 | https://inference-docs.cerebras.ai/ |
-| Mistral | https://api.mistral.ai/openai/v1 | https://docs.mistral.ai/inference/conversations/chat-completion |
-| Fireworks AI | https://api.fireworks.ai/inference/v1 | https://docs.fireworks.ai/ |
-| OpenAI | https://api.openai.com/v1 | https://platform.openai.com/docs/api-reference |
-| Ollama (local host) | http://127.0.0.1:11434/v1 | https://docs.ollama.com/openai |
-| LM Studio (local host) | http://127.0.0.1:1234/v1 | https://lmstudio.ai/docs/app/api/endpoints/openai |
+| Ollama | `http://127.0.0.1:11434/v1` | https://docs.ollama.com/openai |
+| LM Studio | `http://127.0.0.1:1234/v1` | https://lmstudio.ai/docs/app/api/endpoints/openai |
+| vLLM | `http://127.0.0.1:8000/v1` | https://docs.vllm.ai/en/latest/serving/openai_compatible_server/ |
+| SGLang | `http://127.0.0.1:30000/v1` | https://docs.sglang.ai/basic_usage/openai_api.html |
 
-These are endpoint presets for the generic OpenAI-compatible adapter, not
-dedicated native integrations. Provider/model feature support may differ.
-Every cloud preset starts with billing and free-tier classification set to
-UNKNOWN. A preset is not evidence of a free tier. Review the provider's
-current official pricing, quotas, and privacy terms before changing those
-fields or enabling a model. Paid usage must remain blocked unless explicitly
-allowed by platform policy.
+The model server should bind to loopback when running on the same host. Restrict access with the host firewall and enable authentication where supported. Do not expose local inference ports to the public internet or an untrusted LAN.
 
-### Local models from the host machine
+Local models are classified `SELF_HOSTED`, not `VERIFIED_FREE`. Hardware, electricity, hosting, model licenses and data-handling obligations still apply.
 
-The Docker Compose API service maps host.docker.internal to the Docker host
-gateway. This lets the local connector reach Ollama on port 11434 or LM Studio
-on port 1234 without treating those addresses as public remote providers.
+## FreeLLMAPI model discovery
 
-The model server must listen on an interface reachable from Docker, not only
-127.0.0.1. For Ollama, configure OLLAMA_HOST=0.0.0.0:11434 before starting
-the service. For LM Studio, enable its local server and allow access from the
-Host network. Restrict the host firewall to the platform process
-network and do not expose these model ports to the public internet or an
-untrusted LAN. The gateway pins DNS resolution and accepts only RFC1918/ULA
-addresses for this explicit host-gateway connector.
+For a user-owned FreeLLMAPI installation, inspect its configured model list using the endpoint and key assigned by that installation:
 
-Local models are classified SELF_HOSTED, not VERIFIED_FREE. Hardware,
-electricity, model licenses, and data-handling obligations still apply.
+```sh
+curl -fsS http://127.0.0.1:3001/v1/models \
+  -H "Authorization: Bearer $FREELLMAPI_API_KEY" \
+  | jq -r '.data[].id'
+```
+
+The port and key are installation-specific. Model discovery returns model identifiers; it does not establish pricing, free eligibility or remaining quota. Keep upstream provider/model attribution and reconcile usage before allowing an offer into free-only agent routing.
 
 ## Configure a provider
 
-1. Sign in as a user with provider-management permission.
-2. In **Providers**, configure the connector type, endpoint, and supported
-   authentication. Keep credentials out of URLs and documentation. Provider
-   secrets are stored by the API and are not returned in provider-list
-   responses.
-3. Test the connection and discover the endpoint's model catalog.
-4. Review each model's authoritative pricing, privacy terms, and capabilities.
-   Catalog discovery does not establish price, free quota, data residency, or
-   model capability.
-5. Keep unknown values classified as `UNKNOWN`. Set privacy approval,
-   capabilities, pricing, and availability only from evidence.
+1. Sign in with provider-management permission.
+2. In **Providers**, choose a compatible preset or enter a custom endpoint.
+3. Store the user's own provider key in the platform's encrypted credential vault. Never expose upstream keys to agents or client applications.
+4. Test the connection and discover model identifiers.
+5. Review each model's official pricing, free-tier limits, privacy terms, region, capabilities and account requirements.
+6. Keep unknown or expired offers disabled and classified as `UNKNOWN`.
 
-Connection testing checks health or discovers models; it does not issue a
-model-inference request. The current gateway adapter does not support
-streaming. Neither a successful connection test nor model discovery proves
-that inference will succeed.
+Connection testing and model discovery do not issue an inference request and do not prove live inference compatibility.
 
-## Model eligibility and project requests
+## Free-only agent eligibility
 
-The project request flow routes through the central provider gateway. The API
-rechecks project authorization and model eligibility before dispatch. The
-free-first policy permits only enabled, available, privacy-approved,
-text-generation models with `SELF_HOSTED` billing, or `FREE` billing plus
-`VERIFIED_FREE` status. Other billing/free-tier combinations are blocked. The
-workspace form sets `maxFallbacks` to zero. API callers may request up to two
-fallback attempts for retryable provider errors, subject to their selected
-model and provider constraints.
+The model offer is the billing and quota unit—not the provider brand or gateway.
 
-1. Create or open a project.
-2. From **Run a project request**, choose an eligible model, enter a prompt,
-   and submit the request.
-3. The API dispatches the request through the provider gateway and returns
-   routing evidence and token usage when provided by the endpoint.
+- `FREE_PERMANENT`: verified from current official pricing for the exact model/region/account.
+- `FREE_LIMITED`: verified free allowance with enforceable quota and reset semantics.
+- `TRIAL_CREDIT`: promotional credit; not permanent free.
+- `PAID`: paid usage or subscription requirement.
+- `SELF_HOSTED`: runs on the user's own compute; infrastructure costs still apply.
+- `UNKNOWN`: insufficient, stale or conflicting evidence.
 
-The project request route is covered by PostgreSQL E2E tests using a mock
-provider. Successful inference with a live external model and browser
-acceptance with a configured live model have not been verified. Review the
-provider's data-handling terms before sending sensitive project information.
+Free-only agents may use only verified permanent-free offers, verified limited-free offers with remaining enforced quota, and explicitly allowed self-hosted models. Paid and trial offers stay in a separate user-controlled area. Unknown offers fail closed.
 
-## Live gateway smoke test
+## Quotas and attribution
 
-After configuring and enabling a provider/model in the web console, run a real
-request through the authenticated Free AI API gateway. This verifies more than
-the provider connection check: it exercises session authentication, project
-authorization, model policy, encrypted credential retrieval, the remote
-adapter, inference response parsing, and usage reporting.
+Before an offer is enabled, record RPM, TPM, RPD, TPD, concurrency, reset window/time zone, region and account prerequisites where published. Usage must be attributed to tenant, user, agent, project, provider credential, provider and model. Reserve quota before dispatch, settle from measured usage, release unused reservations, and make settlement idempotent. Reconcile gateway snapshots with upstream usage where available. Never rotate keys or accounts to evade provider limits or terms.
 
-Requirements before running:
+## Operational limitations
 
-- Complete owner bootstrap and change the temporary password.
-- Create a project and use a user who has permission to submit project
-  executions.
-- Configure the provider and run **Test connection**.
-- Enable the provider and the model. The model must have verified
-  `FREE/VERIFIED_FREE` or `SELF_HOSTED` classification, required capability
-  metadata, privacy approval, and official documentation URL.
-- Record the exact tenant ID, project ID, provider key, and model identifier.
-
-From the repository root, enter credentials interactively so the password is
-not placed in shell history:
-
-```bash
-export API_BASE_URL="$(bash scripts/free-ai api-url)"
-export WEB_ORIGIN="$(bash scripts/free-ai url)"
-read -r -p "Tenant ID: " TENANT_ID; export TENANT_ID
-read -r -p "Username: " USERNAME; export USERNAME
-read -r -s -p "Password: " PASSWORD; echo; export PASSWORD
-read -r -p "Project ID: " PROJECT_ID; export PROJECT_ID
-read -r -p "Provider key: " PROVIDER_KEY; export PROVIDER_KEY
-read -r -p "Model ID: " MODEL_KEY; export MODEL_KEY
-node scripts/live-provider-smoke.mjs
-unset PASSWORD
-```
-
-The script sends one short chat request with a 16-token output limit. It prints
-only the provider/model identifiers, output length, and usage counters; it
-does not print the prompt, model response, API key, password, or session
-cookie. A successful result prints
-`LIVE_PROVIDER_SMOKE_TEST=PASSED`. A failed result reports a sanitized error
-code. This request contacts the configured external provider and may consume
-quota or incur charges; verify provider pricing before running it.
+- The generic adapter is not native protocol parity for every provider.
+- Streaming, Anthropic Messages, OpenAI Responses, Gemini-native, media-generation and client-specific protocol support must be verified independently.
+- Claude Code, Codex CLI, Cline, OpenCode, Qwen Code, Roo Code and similar products are coding-agent clients, not model providers. Supporting them requires client-facing compatible APIs, sessions, streaming and governed tool execution.
+- Do not label a catalog item production-supported until its authentication, protocol, model discovery, pricing, quota, privacy, region, security and runtime acceptance gates are complete.
