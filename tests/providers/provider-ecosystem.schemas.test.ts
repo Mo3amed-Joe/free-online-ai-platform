@@ -55,6 +55,26 @@ describe("provider ecosystem contracts", () => {
     expect(result.success).toBe(false);
   });
 
+  it("does not accept community-only evidence as verification", () => {
+    expect(ProviderOfferMetadataSchema.safeParse({
+      ...verifiedOffer,
+      evidence: [{ ...verifiedOffer.evidence[0], source: "COMMUNITY" }],
+    }).success).toBe(false);
+  });
+
+  it("requires official pricing evidence for permanent-free classification", () => {
+    expect(ProviderOfferMetadataSchema.safeParse({
+      ...verifiedOffer,
+      billingClass: "FREE_PERMANENT",
+      evidence: [{
+        kind: "RATE_LIMITS",
+        url: "https://provider.example.com/limits",
+        source: "OFFICIAL_PROVIDER",
+        capturedAt: "2026-12-02T09:00:00Z",
+      }],
+    }).success).toBe(false);
+  });
+
   it("accepts a time-bounded offer with official evidence and reconciled quota", () => {
     expect(ProviderOfferMetadataSchema.parse(verifiedOffer)).toMatchObject({
       billingClass: "FREE_LIMITED",
