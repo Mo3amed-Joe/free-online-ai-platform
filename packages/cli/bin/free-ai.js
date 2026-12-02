@@ -35,6 +35,7 @@ Usage: free-ai <command> [options]
   config                Validate local configuration
   url                   Print the local web-console URL
   api-url               Print the local API base URL
+  config-path           Open the private native runtime configuration file
   version               Show CLI and installed platform versions
   update                Update a Git-based installation only
   uninstall             Remove application files; preserve external database
@@ -115,7 +116,15 @@ async function ensureConfig(root) {
     "",
   ].join("\n");
   await writeFile(envPath, body, { mode: 0o600, flag: "w" });
-  if (process.platform !== "win32") await chmod(envPath, 0o600);
+  if (process.platform !== "win32") {
+    await chmod(envPath, 0o600);
+  } else {
+    const identity = process.env.USERDOMAIN
+      ? `${process.env.USERDOMAIN}\\\\${process.env.USERNAME}`
+      : process.env.USERNAME;
+    if (!identity) throw new Error("Could not determine the current Windows account for .env ACL protection.");
+    run("icacls.exe", [envPath, "/inheritance:r", "/grant:r", `${identity}:(R,W)`], { shell: false, stdio: "ignore" });
+  }
   return values;
 }
 
@@ -207,7 +216,7 @@ async function startService(root, name, values) {
     cwd: root, env, detached: true, windowsHide: true, stdio: ["ignore", fd, fd],
   });
   closeSync(fd);
-  child.once("error", error => { throw error; });
+  child.once("error", error => { process.stderr.write(`Could not start ${name} service: ${error.message}\\n`); });
   child.unref();
   const statePath = path.join(runDir, `${name}.json`);
   await writeFile(statePath, JSON.stringify({ pid: child.pid, startedAt: new Date().toISOString(), entry }, null, 2), { mode: 0o600 });
