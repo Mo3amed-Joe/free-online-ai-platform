@@ -1,6 +1,6 @@
 # FreeLLMAPI Integration — Architecture and Acceptance Plan
 
-Status: **Initial connector behavior implemented in PR #16; authenticated usage synchronization and live smoke tests remain incomplete.**
+Status: **Initial connector behavior implemented in PR #17; authenticated usage synchronization and live smoke tests remain incomplete.**
 
 Reference implementation: [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi)  
 Catalog: [freellmapi.co/models](https://freellmapi.co/models)  
@@ -66,7 +66,7 @@ FreeLLMAPI documents these compatible surfaces:
 | Video generation | `POST /v1/videos/generations` | Later; asynchronous job lifecycle required |
 | MCP | `/mcp` | Separate agent/tool connector, not an inference-provider adapter |
 
-The generic Free AI OpenAI-compatible adapter supports chat/structured output, embeddings and model discovery. The FreeLLMAPI connector preset classifies the local router process as self-hosted while keeping every upstream model's billing class independent; unknown/paid/trial models remain blocked by the model-level execution policy. PR #16 adds the FreeLLMAPI local preset, requests only ready models for the reserved provider key `freellmapi`, and preserves sanitized `X-Routed-Via`, fallback-attempt and fallback-trail response headers through the project AI execution response. It still does not implement authenticated usage synchronization, streaming, media, Anthropic, Gemini or MCP. Do not advertise those surfaces as integrated until their adapters and end-to-end tests exist.
+The generic Free AI OpenAI-compatible adapter supports chat/structured output, embeddings and model discovery. The FreeLLMAPI connector preset classifies the local router process as self-hosted while keeping every upstream model's billing class independent; unknown/paid/trial models remain blocked by the model-level execution policy. PR #17 adds the FreeLLMAPI local preset, requests only ready models for the reserved provider key `freellmapi`, and preserves sanitized `X-Routed-Via`, fallback-attempt and fallback-trail response headers through the project AI execution response. Free AI also persists this routing evidence in the same ProviderUsage metadata row as the logical request. It still does not implement authenticated usage synchronization, streaming, media, Anthropic, Gemini or MCP. Do not advertise those surfaces as integrated until their adapters and end-to-end tests exist.
 
 ## 4. Model discovery and routing modes
 
@@ -77,6 +77,7 @@ Use the user's own local router as the source for connected/ready model discover
 - Preserve exact model IDs and model-family identity returned by the router.
 - Preserve virtual routing IDs such as `auto`, `auto:smart`, `auto:fast`, `auto:reliable`, `auto:balanced`, `auto:cheap`, and configured `auto:<profile>` entries. Do not rewrite them as real upstream provider model IDs.
 - Treat `fusion` as an explicit multi-model operation. It can fan out to several upstream models and consume multiple quotas; it must never be selected implicitly for ordinary requests.
+- Free AI currently blocks `auto`, `auto:*`, and `fusion` under Free-Only policy until an enforceable upstream allowlist can prove before dispatch that the selected route cannot incur paid usage. Discovery preserves these IDs, but discovery does not imply execution eligibility.
 
 The catalog is dynamic. Free AI must store `sourceFetchedAt`, source version when available, and the raw upstream model ID. Do not hardcode marketing totals or infer a quota from a model's presence in the catalog.
 
