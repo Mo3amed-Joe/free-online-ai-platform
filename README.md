@@ -2,7 +2,7 @@
   <img src="docs/assets/brand/repository-banner.png" alt="Free AI Platform brand banner" width="100%">
 </p>
 
-<h1 align="center">Free AI Platform</h1>
+<h1 align="center"><img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Platform" width="520"></h1>
 
 <p align="center">
   An open-source, self-hosted control plane for AI projects, provider routing, and restricted task execution.
@@ -98,7 +98,7 @@ Set-Location free-ai-platform
 pwsh -NoProfile -File .\scripts\docker-setup.ps1
 \`\`\`
 
-Full instructions: [Windows installation](docs/getting-started/windows-installation.md).
+Developer/source setup remains separate from the end-user installer. Full container details: [Windows installation](docs/getting-started/windows-installation.md).
 
 ### macOS
 
@@ -137,7 +137,7 @@ Linux. The separate restricted Runtime worker currently requires Linux,
 Bubblewrap, and prlimit; the Docker Compose setup does not start it.
 Native Windows/macOS Runtime parity is not claimed.
 
-## First use
+## Platform command line\n\nAfter installation, use `free-ai help` to see the management commands. Common operations:\n\n```bash\nfree-ai status\nfree-ai logs\nfree-ai restart\nfree-ai backup\nfree-ai stop\n```\n\nThe same command set is available in Windows PowerShell. `free-ai stop` preserves PostgreSQL data.\n\n## First use
 
 1. Complete the one-time owner bootstrap and change the temporary password.
 2. Open **Providers**, add a compatible HTTPS endpoint, and enter its API key
