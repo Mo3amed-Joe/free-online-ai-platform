@@ -53,6 +53,31 @@ jobs:
           test "$WORKSPACE_VERSION" = "$TAG"
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)
-      - name: Publish with npm Trusted Publishing and provenance
+      - name: Verify npm package exists and compare stable version integrity
+        id: registry
+        working-directory: packages/cli
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PACKAGE="free-online-ai-platform"
+          VERSION="${GITHUB_REF_NAME#v}"
+          # The first stable version is owner-published after review so the
+          # npm package exists before Trusted Publishing is configured.
+          npm view "$PACKAGE" name >/dev/null
+          npm pack --json --ignore-scripts --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/npm-pack.json"
+          LOCAL_INTEGRITY="$(node -e 'const p=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(!p[0]?.integrity)process.exit(1);process.stdout.write(p[0].integrity)' "$RUNNER_TEMP/npm-pack.json")"
+          REMOTE_INTEGRITY="$(npm view "$PACKAGE@$VERSION" dist.integrity 2>/dev/null || true)"
+          if [[ -n "$REMOTE_INTEGRITY" ]]; then
+            if [[ "$REMOTE_INTEGRITY" != "$LOCAL_INTEGRITY" ]]; then
+              echo "Published npm version exists but its integrity does not match this reviewed tag." >&2
+              exit 1
+            fi
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "The exact stable package version is already published; verified identical integrity and skipped duplicate publication."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish new version with npm Trusted Publishing and provenance
+        if: steps.registry.outputs.publish == 'true'
         working-directory: packages/cli
         run: npm publish --access public --ignore-scripts
