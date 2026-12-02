@@ -53,7 +53,7 @@ jobs:
             echo "Container deployment artifacts are prohibited."
             exit 1
           fi
-          if git grep -nEiq 'docker|compose\\.ya?ml|host\\.docker\\.internal' -- '*.js' '*.cjs' '*.mjs' '*.ts' '*.sh' '*.ps1' '*.yml' '*.yaml' '*.json' '*.prisma'; then
+          if git grep -nEiq 'docker|compose\\.ya?ml|host\\.docker\\.internal' -- '*.js' '*.cjs' '*.mjs' '*.ts' '*.sh' '*.ps1' '*.yml' '*.yaml' '*.json' '*.prisma' ':(exclude).github/workflows/ci.yml'; then
             echo "Container-specific runtime references are prohibited."
             exit 1
           fi
