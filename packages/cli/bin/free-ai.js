@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { createWriteStream } from "node:fs";
-import { chmod, cp, lstat, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { chmod, lstat, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -131,13 +131,11 @@ async function download(url, destination) {
 
 function sha256(file) {
   return new Promise((resolve, reject) => {
-    import("node:fs").then(({ createReadStream }) => {
-      const hash = createHash("sha256");
-      const stream = createReadStream(file);
-      stream.on("data", chunk => hash.update(chunk));
-      stream.on("error", reject);
-      stream.on("end", () => resolve(hash.digest("hex")));
-    }).catch(reject);
+    const hash = createHash("sha256");
+    const stream = createReadStream(file);
+    stream.on("data", chunk => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
   });
 }
 
@@ -149,6 +147,13 @@ function safeTarEntries(archive) {
     const normalized = entry.replace(/^\.\//, "");
     if (normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized) || normalized.split("/").includes("..")) {
       throw new Error("The release archive contains an unsafe path; extraction was blocked.");
+    }
+  }
+  const verbose = spawnSync("tar", ["-tvzf", archive], { encoding: "utf8", maxBuffer: 20 * 1024 * 1024, windowsHide: true });
+  if (verbose.error || verbose.status !== 0) throw new Error("The release archive file metadata could not be inspected.");
+  for (const line of verbose.stdout.split(/\r?\n/).filter(Boolean)) {
+    if (!["-", "d"].includes(line[0])) {
+      throw new Error("The release archive contains a link or special file; extraction was blocked.");
     }
   }
 }
@@ -203,6 +208,10 @@ async function installFromRelease(noStart) {
     if (manifest.name !== "free-ai-mr-joe-platform-workspace") {
       throw new Error("The release archive has an unexpected workspace identity.");
     }
+    const releaseVersion = release.tag_name.replace(/^v/, "");
+    if (manifest.version !== releaseVersion) {
+      throw new Error("The release tag and source archive version do not match.");
+    }
     await rename(stage, root);
     moved = true;
     process.stdout.write(`Verified ${APP_NAME} ${release.tag_name} installed at ${root}.\n`);
@@ -224,11 +233,14 @@ async function main() {
   if (command === "install") {
     const noStart = args.includes("--no-start");
     if (args.some(arg => arg !== "--no-start")) throw new Error("Supported install option: --no-start");
-    try {
-      await lstat(path.join(root, "compose.yaml"));
+    const exists = await lstat(path.join(root, "compose.yaml")).then(() => true).catch(() => false);
+    if (exists) {
+      if (noStart) {
+        process.stdout.write(`Platform files already exist at ${root}. No changes were made.\n`);
+        return;
+      }
       await runInstalled(root, ["install"]);
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error;
+    } else {
       await installFromRelease(noStart);
     }
     return;
