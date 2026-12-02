@@ -52,8 +52,10 @@ The source archive checksum detects transfer corruption; it is not a publisher s
 Before enabling publication, configure npm Trusted Publishing for:
 - npm package: `free-ai-mr-joe-platform`
 - GitHub owner/repository: `online-life/free-ai-platform`
-- Workflow file: `.github/workflows/npm-publish.yml`
+- Workflow filename: `npm-publish.yml` (enter the filename only, not the `.github/workflows/` path)
 - GitHub environment: `npm-publish`
+
+npm's current Trusted Publishing flow requires npm CLI 11.5.1+ and Node.js 22.14+. The publishing workflow installs the latest npm CLI before publishing. A newly created Trusted Publisher configuration must complete its first successful publish within two days; configure it only when the first release is ready. Allow direct `npm publish` for this workflow and set the environment name to `npm-publish`.
 
 If the package name is already owned by another publisher, do not rename or publish over it. Select and approve a distinct package name first. No npm token or publishing credential is stored in this repository.
 
