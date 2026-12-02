@@ -24,9 +24,9 @@ No evidence supports a promise of 100 trillion free tokens per month. Treat that
 
 ## Repository hygiene
 
-At the reviewed merge commit, the Git tree contains **300 tracked blobs** and **75 Markdown files under docs/**. No path matches a test/tests directory, __tests__, fixture directory, *.test.*, *.spec.*, Vitest configuration or Jest configuration. This confirms the requested no-test-file policy in this tree; it does not establish behavioral correctness.
+At the PR #45 merge baseline, the Git tree contained 300 tracked blobs. A reference scan then found 12 superseded legacy documentation files with no inbound references outside the obsolete inventory: one old governance document, old architecture/security/data/API/event documents, and five superseded ADRs. Those 12 files were removed on the hardening branch. Two obsolete internal report artifacts (the stale publication inventory and an unsubmitted Claude application brief) were also removed. The resulting hardening-branch tree contains **286 tracked blobs** and **68 Markdown files under docs/**.
 
-The documentation tree contains overlapping generations of numbered architecture, data, security and ADR material (for example older `docs/02-architecture`, `docs/04-security`, `docs/08-data-design`, `docs/11-security`, `docs/14-technology-decisions` alongside newer `docs/17-architecture`, `docs/18-data-design`, `docs/20-security`, and `docs/21-technology-decisions`). These files must be reference-scanned against source, workflows, root instructions, docs indexes and other documents before deletion. They are not deleted blindly in this audit.
+No path in the resulting tree matches a test/tests directory, __tests__, fixture directory, *.test.*, *.spec.*, Vitest configuration or Jest configuration. This confirms the requested no-test-file policy in the reviewed tree; it does not establish behavioral correctness. The canonical architecture, data, contract, security and ADR documents remain under docs/17 through docs/21, and the documentation index/developer guide were updated to point to the current contracts.
 
 ## Architecture and data
 
