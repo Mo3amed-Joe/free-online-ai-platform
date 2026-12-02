@@ -38,13 +38,13 @@ switch ($Command) {
         $manifest = Get-Content (Join-Path $Root "package.json") -Raw | ConvertFrom-Json
         $revision = git -C $Root rev-parse --short HEAD 2>$null
         if ($LASTEXITCODE -ne 0) { $revision = "source archive" }
-        Write-Host "Free AI Platform $($manifest.version)"
+        Write-Host "Free AI Mr. Joe Platform $($manifest.version)"
         Write-Host "Git: $revision"
     }
     "config" { Compose @("config","--quiet"); Write-Host "Compose configuration: valid" }
     "doctor" {
         $errors = 0
-        Write-Host "Free AI Platform system diagnostics"
+        Write-Host "Free AI Mr. Joe Platform system diagnostics"
         foreach ($tool in @("docker","git","openssl")) {
             if (Get-Command $tool -ErrorAction SilentlyContinue) { Write-Host "  [OK] $tool" }
             else { Write-Host "  [MISSING] $tool"; $errors++ }

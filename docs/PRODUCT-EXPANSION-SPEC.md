@@ -27,10 +27,10 @@ Keep the current Bash and PowerShell installers. They install the managed applic
 Publish a small cross-platform bootstrap/management package. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
 
 Required package contract:
-- Package: `@online-life/free-ai-platform`
+- Package: `free-ai-mr-joe-platform`
 - Binary: `free-ai`
-- Install: `npm install --global @online-life/free-ai-platform`
-- One-shot: `npx @online-life/free-ai-platform --help`
+- Install: `npm install --global free-ai-mr-joe-platform`
+- One-shot: `npx free-ai-mr-joe-platform --help`
 - Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `update`, `backup`, `restore`, `uninstall`, `version`, `providers`, `models`, `config`.
 - Support Windows PowerShell, macOS, and Linux; detect unsupported shells/architectures clearly.
 - Resolve install root independently of current working directory and symlinks.
@@ -81,7 +81,7 @@ Initial adapter families:
 7. LM Studio local OpenAI-compatible API.
 8. llama.cpp server.
 9. vLLM OpenAI-compatible server.
-10. Additional community adapters behind the same interface and contract tests.
+10. Additional community adapters behind the same interface and documented protocol verification.
 
 Provider presets are metadata, not proof of a free tier. A provider may change its prices, limits, models, privacy terms, or availability without notice.
 
@@ -185,17 +185,17 @@ Core user flows:
 ### Phase A — contracts and baseline
 - Keep the current repository as the single source of truth.
 - Define provider metadata, quota, key/account, usage ledger, and routing reason contracts.
-- Add migration and backward-compatibility tests.
+- Add migration and backward-compatibility verification.
 - Record provider evidence and verification expiry.
 
 ### Phase B — npm CLI and SDK
 - Publishable package manifests, CLI entrypoint, cross-platform command dispatch, SDK, release download verification.
-- CI tests on Linux, Windows, and macOS.
+- CI build, package-integrity, and platform syntax checks on Linux, Windows, and macOS; do not claim behavioral acceptance without an approved replacement verification process.
 - `npm pack --dry-run`, package contents audit, no secrets, no private workspace dependency.
 - Test global install, npx, upgrade, rollback, uninstall, and interrupted download.
 
 ### Phase C — provider coverage
-- Add native adapters incrementally with contract fixtures and real opt-in smoke tests.
+- Add native adapters incrementally with documented protocol fixtures and explicitly authorized real-provider validation.
 - Implement quota reservation/settlement, key health, cooldown, safe failover, and free-policy enforcement.
 - Test stale metadata and unknown pricing block paths.
 
@@ -205,8 +205,8 @@ Core user flows:
 - Produce signed platform-specific packages and update rollback.
 
 ### Phase E — production readiness
-- Authenticated browser and desktop end-to-end flows.
-- Provider reliability and quota acceptance under load.
+- Authenticated browser and desktop journey verification.
+- Provider reliability and quota acceptance under controlled load.
 - OS support matrix, SBOM, provenance, signed releases, recovery drills, threat-model sign-off.
 - Only then publish stable 1.0.
 
@@ -222,4 +222,4 @@ Core user flows:
 
 ## 10. Coding-agent client gateways
 
-Claude Code and Codex are external client applications, not model providers. Integrate them through separately implemented Anthropic Messages and OpenAI Responses compatibility endpoints. Do not treat the current OpenAI Chat Completions adapter as sufficient. See [Coding-agent client compatibility](integrations/CODING-AGENT-CLIENTS.md). This remains a design requirement until protocol-level implementation and client-version acceptance are complete.
+Claude Code and Codex are external client applications, not model providers. Integrate them through separately implemented Anthropic Messages and OpenAI Responses compatibility endpoints. Do not treat the current OpenAI Chat Completions adapter as sufficient. See [Coding-agent client compatibility](integrations/CODING-AGENT-CLIENTS.md). This remains a design requirement until protocol-level implementation and client-version acceptance evidence are complete.

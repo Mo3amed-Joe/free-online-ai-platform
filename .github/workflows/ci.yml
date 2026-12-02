@@ -56,6 +56,10 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Validate local documentation links
+        run: node scripts/check-public-doc-links.mjs $(git ls-files '*.md')
+      - name: Validate release archive script syntax
+        run: bash -n scripts/build-release-package.sh
       - name: Validate Prisma schema and generate client
         run: |
           pnpm prisma:validate

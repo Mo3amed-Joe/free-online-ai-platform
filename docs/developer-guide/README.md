@@ -20,10 +20,11 @@ pnpm typecheck
 pnpm web:typecheck
 pnpm api:build
 pnpm web:build
-pnpm audit --prod --audit-level=high
 ```
 
-The repository intentionally contains no automated test suite by product-owner direction. Current CI runs build, type/static, dependency, source-security, installer-syntax, and Compose-configuration checks only. This does not replace regression, integration, or E2E coverage. Use disposable data for any manual migration or operational validation.
+Automated test suites and test files have been removed from the current repository tree by product direction. Build/type/static checks are not substitutes for regression, integration, browser, or Runtime acceptance coverage.bash
+pnpm test:e2e
+```
 
 ## Repository structure
 
@@ -82,7 +83,7 @@ not provider-brand integrations. Connection checks perform health/catalog
 discovery rather than inference; streaming is not supported.
 
 When adding an adapter, follow the existing registry, schema, credential
-handling, policy checks, and provider validation. Keep secrets server-side, validate
+handling, policy checks, and documented protocol verification. Keep secrets server-side, validate
 remote URL boundaries, and do not mark model pricing or privacy as verified
 without evidence. See the [provider operations guide](../13-operations/provider-setup-and-execution.md)
 and [provider gateway specification](../03-specifications/layer-05-provider-gateway/README.md).
@@ -100,7 +101,7 @@ documents the intended boundary.
 Project workflow definitions and persisted runs are available. Current
 workflow validation only connects `APPROVAL`, `CONDITION`, and `WAIT` steps;
 other step types are declared in the schema but rejected as not connected.
-Do not document or implement them as executable until an executor and documented manual acceptance evidence exist. See the [workflow specification](../03-specifications/layer-07-workflow-orchestration/README.md).
+Do not document or implement them as executable until an executor and verified acceptance evidence exists. See the [workflow specification](../03-specifications/layer-07-workflow-orchestration/README.md).
 
 ## Runtime and sandbox
 
@@ -115,10 +116,11 @@ configuration, not API-provided host paths. See the
 
 - Check `/api/v1/health` for API/database health and
   `/api/v1/openapi.json` for the live API schema.
-- Keep secrets out of logs, command arguments, screenshots, and diagnostics.
+- Keep secrets out of logs, command arguments, screenshots, and validation.
 - Preserve tenant, project, provider, and Runtime authorization boundaries.
-- Use a disposable database for manual migration and operational work.
-- Document focused manual acceptance steps and report only checks actually run.
+- Use a disposable database for migration and destructive development operations.
+- Add focused tests for behavior changes and report only checks actually run.
 
 Read [CONTRIBUTING.md](../../CONTRIBUTING.md),
-[engineering standards](../16-standards/engineering-standards.md), before opening a change.
+[engineering standards](../16-standards/engineering-standards.md), and the
+[current release status](../STATUS.md) before opening a change.
