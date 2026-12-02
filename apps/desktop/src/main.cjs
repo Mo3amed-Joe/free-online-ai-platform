@@ -40,9 +40,12 @@ function runCli(args, timeout = 15 * 60 * 1000) {
 async function npmAvailable() {
   try {
     const command = process.platform === "win32" ? "npm.cmd" : "npm";
-    const result = await execFileAsync(command, ["--version"], { windowsHide: true });
-    const nodeMajor = Number(process.versions.node.split(".")[0]);
-    return nodeMajor >= 22 && /^\d+\./.test(result.stdout.trim());
+    const [nodeVersion, npmVersion] = await Promise.all([
+      execFileAsync(process.platform === "win32" ? "node.exe" : "node", ["--version"], { windowsHide: true }),
+      execFileAsync(command, ["--version"], { windowsHide: true })
+    ]);
+    const nodeMajor = Number(nodeVersion.stdout.trim().replace(/^v/, "").split(".")[0]);
+    return nodeMajor >= 22 && /^[0-9]+[.]/.test(npmVersion.stdout.trim());
   } catch { return false; }
 }
 
