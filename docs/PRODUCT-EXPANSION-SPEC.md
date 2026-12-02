@@ -18,9 +18,9 @@ Product identity:
 
 ## 2. Distribution targets
 
-### 2.1 System installer (existing; hardening required)
+### 2.1 System installation (npm CLI is the intended entry point)
 
-Keep the current Bash and PowerShell installers. They install the managed application and register `free-ai` on PATH. Improve them to consume versioned, checksummed release artifacts rather than cloning a moving `main` branch. Preserve existing data on upgrades and uninstall unless the user explicitly requests destructive removal.
+The legacy Bash/PowerShell scripts that cloned a moving `main` branch have been removed because they did not provide a verified release installation path. The current `scripts/docker-setup.sh` and `scripts/docker-setup.ps1` remain source-evaluation tools for a repository checkout. After the first stable npm publication, `npm install --global free-online-ai-platform` followed by `free-ai install` is the supported user-facing installation path. The CLI must consume versioned release archives, verify checksum and manifest identity, and preserve existing data on upgrades/uninstall unless the user explicitly requests destructive removal.
 
 ### 2.2 NPM CLI package (initial source implementation added; publication pending)
 
