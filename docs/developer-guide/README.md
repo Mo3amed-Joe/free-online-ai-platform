@@ -1,6 +1,6 @@
 # Developer guide
 
-Free AI Platform is a Node.js/TypeScript modular monolith with a separate
+Free AI Mr. Joe Platform is a Node.js/TypeScript modular monolith with a separate
 Runtime service. This guide points to the implementation and commands that
 exist in the repository. The project is **not production-ready**; see
 [current status](../STATUS.md) before treating a feature or deployment path as
@@ -20,17 +20,10 @@ pnpm typecheck
 pnpm web:typecheck
 pnpm api:build
 pnpm web:build
-pnpm exec vitest run
+pnpm audit --prod --audit-level=high
 ```
 
-Database-backed E2E tests require an explicitly disposable database. Read the
-[testing strategy](../12-testing/testing-strategy.md) before running them; do
-not point test or migration commands at production or valuable data. With the
-disposable database configured in `DATABASE_URL`, the E2E command is:
-
-```bash
-pnpm test:e2e
-```
+The repository intentionally contains no automated test suite by product-owner direction. Current CI runs build, type/static, dependency, source-security, installer-syntax, and Compose-configuration checks only. This does not replace regression, integration, or E2E coverage. Use disposable data for any manual migration or operational validation.
 
 ## Repository structure
 
@@ -40,7 +33,6 @@ pnpm test:e2e
 | `apps/web/` | Static browser client and Node.js web server. |
 | `services/ai-runtime/` | Outbound paired Runtime, workspace handlers, and Linux process sandbox. |
 | `packages/` | Shared contracts, configuration, and TypeScript packages. |
-| `tests/` | Unit, integration, and E2E test suites. |
 | `docs/` | User, developer, architecture, operations, security, and project documentation. |
 
 For the architectural boundaries and diagrams, see
@@ -90,7 +82,7 @@ not provider-brand integrations. Connection checks perform health/catalog
 discovery rather than inference; streaming is not supported.
 
 When adding an adapter, follow the existing registry, schema, credential
-handling, policy checks, and provider tests. Keep secrets server-side, validate
+handling, policy checks, and provider validation. Keep secrets server-side, validate
 remote URL boundaries, and do not mark model pricing or privacy as verified
 without evidence. See the [provider operations guide](../13-operations/provider-setup-and-execution.md)
 and [provider gateway specification](../03-specifications/layer-05-provider-gateway/README.md).
@@ -108,8 +100,7 @@ documents the intended boundary.
 Project workflow definitions and persisted runs are available. Current
 workflow validation only connects `APPROVAL`, `CONDITION`, and `WAIT` steps;
 other step types are declared in the schema but rejected as not connected.
-Do not document or implement them as executable until an executor and tests
-exist. See the [workflow specification](../03-specifications/layer-07-workflow-orchestration/README.md).
+Do not document or implement them as executable until an executor and documented manual acceptance evidence exist. See the [workflow specification](../03-specifications/layer-07-workflow-orchestration/README.md).
 
 ## Runtime and sandbox
 
@@ -124,11 +115,10 @@ configuration, not API-provided host paths. See the
 
 - Check `/api/v1/health` for API/database health and
   `/api/v1/openapi.json` for the live API schema.
-- Keep secrets out of logs, command arguments, screenshots, and tests.
+- Keep secrets out of logs, command arguments, screenshots, and diagnostics.
 - Preserve tenant, project, provider, and Runtime authorization boundaries.
-- Use a disposable database for migration and E2E work.
-- Add focused tests for behavior changes and report only checks actually run.
+- Use a disposable database for manual migration and operational work.
+- Document focused manual acceptance steps and report only checks actually run.
 
 Read [CONTRIBUTING.md](../../CONTRIBUTING.md),
-[engineering standards](../16-standards/engineering-standards.md), and the
-[testing strategy](../12-testing/testing-strategy.md) before opening a change.
+[engineering standards](../16-standards/engineering-standards.md), before opening a change.
