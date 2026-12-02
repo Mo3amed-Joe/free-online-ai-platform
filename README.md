@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Release-Pre--release-orange" alt="Pre-release">
 </p>
 
-> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, Docker Compose source-evaluation setup scripts and an unpublished npm CLI. An initial Electron desktop shell and cross-platform packaging workflow are now present; installers remain unsigned and are not yet production-certified. No stable release has been published. See [current release status](docs/STATUS.md).
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, native Node.js service processes and an unpublished npm CLI. An initial Electron desktop shell and cross-platform packaging workflow are now present; installers remain unsigned and are not yet production-certified. No stable release has been published. See [current release status](docs/STATUS.md).
 
 ## Product identity
 
@@ -46,7 +46,7 @@ It is designed to connect provider APIs and compatible AI gateways through contr
 | Runtime | Paired worker foundations, Linux workspace operations and explicitly approved Bubblewrap process execution |
 | Persistence | PostgreSQL and Prisma migrations |
 | Web | Responsive web console and public site |
-| Installation | Linux/macOS Bash and Windows PowerShell source-evaluation setup scripts for Docker Compose; stable npm installer is pending publication |
+| Installation | native per-user Node.js process management through the CLI; stable npm installer is pending publication |
 | npm | Source CLI exists; npm publication and clean-host install verification are pending |
 | Desktop | Electron shell and Windows NSIS/macOS DMG+ZIP/Linux AppImage+DEB+RPM build targets; unsigned and awaiting clean-machine validation |
 
@@ -65,13 +65,7 @@ The platform must classify every model offer independently as permanent free, li
 
 ## Installation
 
-The current installers provide a local-evaluation application stack and require Docker Compose v2.
-
-- **Linux:** Bash, Docker Engine, Docker Compose v2, Git and OpenSSL.
-- **macOS:** Bash, Docker Desktop, Docker Compose v2, Git and OpenSSL.
-- **Windows 10/11:** PowerShell 7, Docker Desktop, WSL 2/Linux containers and Git.
-
-Start with the [system installation guide](docs/getting-started/system-installation.md). Windows and macOS installation does not mean the execution Runtime is native on those platforms; the current sandbox implementation is Linux-only.
+The native installer runs the API and web console as per-user Node.js processes. It requires Node.js 22+, pnpm 9.12.0 and a separately managed PostgreSQL 16+ service configured with DATABASE_URL. No Docker daemon, container image, Compose project or container volume is used. The current execution sandbox remains Linux-only; native Windows/macOS sandbox parity is a separate release gate.
 
 ### npm CLI — publication pending
 
