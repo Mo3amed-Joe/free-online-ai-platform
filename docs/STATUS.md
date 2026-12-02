@@ -24,7 +24,7 @@ Do not advertise this repository as production-ready or publish a stable release
 - Model registry/health/evaluation metadata and constrained model-selection scoring.
 - Agent registry/versioning/evaluation and model-only workflow execution with database-backed leases/fencing.
 - Linux paired Runtime foundations, workspace operations and explicitly approved Bubblewrap process execution.
-- Docker Compose local-evaluation stack and Linux/macOS Bash plus Windows PowerShell source-evaluation setup scripts. Legacy one-shot installers that cloned a moving `main` branch have been removed; the npm CLI is the intended stable end-user entry point after publication.
+- Native Node.js process manager for API/web services, with per-user configuration and process supervision. PostgreSQL remains an independently managed host service. Legacy one-shot installers that cloned a moving `main` branch have been removed; the npm CLI is the intended stable end-user entry point after publication.
 - npm bootstrap/management CLI source under `packages/cli`; it downloads a versioned GitHub Release archive and checks SHA-256 and archive paths before installation.
 - Electron desktop shell and Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets. PR #45's three desktop package jobs passed; outputs are unsigned CI artifacts, not certified installers.
 
@@ -49,12 +49,12 @@ Do not advertise this repository as production-ready or publish a stable release
 ### Agents and Runtime
 - Agent selection and model-only workflow steps exist, but a complete autonomous multi-agent workforce is not implemented.
 - Tool-declaring agents are rejected until scoped tool grants and an isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery, mid-step checkpoints and robust cancellation/retry semantics remain incomplete.
-- Compose does not provision a Runtime worker. The restricted process/workspace Runtime is Linux-only and requires Linux sandbox facilities. Desktop packaging on Windows/macOS does not provide native Windows/macOS Runtime parity.
+- The restricted process/workspace Runtime is Linux-only and requires Linux sandbox facilities. Desktop packaging on Windows/macOS does not provide native Windows/macOS Runtime parity.
 - The human freelance marketplace, contracts, milestones, timesheets, payments, escrow and disputes are not a complete implemented domain.
 
 ### Desktop, CLI and distribution
 - Electron shell and build targets exist; clean-machine install/upgrade/uninstall, signed Windows builds, macOS signing/notarization, OS credential-store integration, auto-update and rollback are not verified.
-- Desktop bootstrap requires Node.js 22+ and npm to install the npm CLI; the desktop app does not bundle Docker, PostgreSQL or the execution Runtime.
+- Desktop bootstrap requires Node.js 22+ and npm to install the npm CLI; the desktop app does not bundle PostgreSQL or the execution Runtime.
 - The npm package has not been published. Package-name availability/ownership, first stable publication, Trusted Publisher configuration and clean-host installation are unverified. The chosen first-stable route requires a one-time owner-authenticated `0.1.0` publication before npm Trusted Publishing can be configured; that first version will not carry an OIDC provenance attestation. Subsequent versions can use OIDC provenance.
 - Release-archive upgrades are intentionally blocked until transactional migration, backup, rollback and recovery are implemented and accepted.
 - SHA-256 detects archive corruption; it is not a publisher signature. SBOM and signed source provenance are not yet included in the stable release process.
@@ -66,16 +66,16 @@ Do not advertise this repository as production-ready or publish a stable release
 
 ## Installation scope currently supported by source
 
-- Linux: Bash, Docker Engine, Docker Compose v2, Git and OpenSSL.
-- macOS: Bash, Docker Desktop, Docker Compose v2, Git and OpenSSL.
-- Windows 10/11: PowerShell 7, Docker Desktop, WSL 2/Linux containers and Git.
+- Linux: Node.js 22+, npm, Git, OpenSSL and PostgreSQL 16+.
+- macOS: Node.js 22+, npm, Git, OpenSSL and PostgreSQL 16+.
+- Windows 10/11: Node.js 22+, npm, Git and PostgreSQL 16+.
 - Desktop build targets: Windows x64 NSIS, macOS universal DMG/ZIP, Linux x64 AppImage/DEB/RPM; build success does not certify signed or clean-machine installation.
 
-These source-evaluation paths create a local Docker Compose stack. The npm package is not published, and no stable end-user installer is available yet. They do not establish native execution Runtime support on every OS or public production hosting.
+The native source-evaluation path prepares the workspace and starts per-user Node.js services. The npm package is not published, and no stable end-user installer is available yet. It does not establish native execution Runtime support on every OS or public production hosting.
 
 ## Repository hygiene and validation policy
 
-The PR #45 merge baseline contained 300 tracked blobs and 81 Markdown files under `docs/`. The hardening branch now contains 284 tracked blobs and 69 Markdown files after reference-checked removal of 12 superseded documentation files, two obsolete internal report artifacts, two moving-branch installers and one hardcoded host preflight script. The current tree has no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for the current branch; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma/Compose and packaging checks, not regression or end-to-end test coverage.
+The PR #45 merge baseline contained 300 tracked blobs and 81 Markdown files under `docs/`. The hardening branch now contains 284 tracked blobs and 69 Markdown files after reference-checked removal of 12 superseded documentation files, two obsolete internal report artifacts, two moving-branch installers and one hardcoded host preflight script. The current tree has no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for the current branch; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma and packaging checks, not regression or end-to-end test coverage.
 
 ## npm first-stable-release policy
 
