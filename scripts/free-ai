@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+COMPOSE=(docker compose --project-directory "$ROOT" -f "$ROOT/compose.yaml")
+APP="Free AI Platform"
+VERSION="$(node -p "require('$ROOT/package.json').version" 2>/dev/null || printf 'source')"
+cyan=$'\033[38;2;66;214;255m'; violet=$'\033[38;2;145;128;255m'; teal=$'\033[38;2;54;217;208m'; reset=$'\033[0m'
+if [[ ! -t 1 || "${NO_COLOR:-}" != "" ]]; then cyan=""; violet=""; teal=""; reset=""; fi
+logo() {
+  printf '%s  ███████╗██████╗ ███████╗███████╗   █████╗ ██╗%s\n' "$cyan" "$reset"
+  printf '%s  ██╔════╝██╔══██╗██╔════╝██╔════╝  ██╔══██╗██║%s\n' "$cyan" "$reset"
+  printf '%s  █████╗  ██████╔╝█████╗  █████╗    ███████║██║%s\n' "$violet" "$reset"
+  printf '%s  ██╔══╝  ██╔══██╗██╔══╝  ██╔══╝    ██╔══██║██║%s\n' "$violet" "$reset"
+  printf '%s  ██║     ██║  ██║███████╗███████╗  ██║  ██║██║%s\n' "$teal" "$reset"
+  printf '%s  ╚═╝     ╚═╝  ╚═╝╚══════╝╚══════╝  ╚═╝  ╚═╝╚═╝%s\n' "$teal" "$reset"
+  printf '  %sPLATFORM%s  %s· %s\n\n' "$violet" "$reset" "$APP" "$VERSION"
+}
+need_docker(){ command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 2; }; docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is required." >&2; exit 2; }; }
+usage(){
+  logo
+  cat <<'EOF'
+Usage: free-ai <command>
+
+  install       Start the platform (first run creates secure local secrets)
+  start         Start services
+  stop          Stop services without deleting data
+  restart       Restart API and web services
+  status        Show service and health status
+  logs [svc]    Follow logs (default: api web)
+  update        Pull the selected Git ref and rebuild services
+  backup [file] Create a compressed PostgreSQL backup
+  config        Validate Docker Compose configuration
+  url           Print the local console URL
+  version       Print installed version and Git revision
+  uninstall     Remove this installation (database data is preserved)
+  help          Show this help
+
+Data is preserved by stop/down/uninstall. Use Docker volumes commands only
+when you intentionally want to permanently erase the database.
+EOF
+}
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  help|-h|--help) usage ;;
+  version) logo; printf 'Git: '; git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'source archive';;
+  url) printf 'http://127.0.0.1:4173\n';;
+  config) need_docker; "${COMPOSE[@]}" config --quiet && echo "Compose configuration: valid";;
+  install|start) need_docker; bash "$ROOT/scripts/docker-setup.sh";;
+  stop) need_docker; "${COMPOSE[@]}" down;;
+  restart) need_docker; "${COMPOSE[@]}" restart api web;;
+  status) need_docker; "${COMPOSE[@]}" ps; printf '\nAPI: '; curl -fsS http://127.0.0.1:3000/api/v1/health >/dev/null && echo healthy || echo unavailable; printf 'Web: '; curl -fsS http://127.0.0.1:4173/health >/dev/null && echo healthy || echo unavailable;;
+  logs) need_docker; if (($#)); then "${COMPOSE[@]}" logs -f --tail=200 "$@"; else "${COMPOSE[@]}" logs -f --tail=200 api web; fi;;
+  update)
+    need_docker
+    git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "This installation has no Git metadata; reinstall from a versioned release." >&2; exit 2; }
+    git -C "$ROOT" pull --ff-only
+    "${COMPOSE[@]}" up --build --detach
+    ;;
+  backup)
+    need_docker
+    dest="${1:-$HOME/free-ai-backup-$(date +%Y%m%d-%H%M%S).sql.gz}"
+    mkdir -p "$(dirname "$dest")"
+    "${COMPOSE[@]}" exec -T db pg_dump -U postgres -d free_ai_platform | gzip -c > "$dest"
+    chmod 600 "$dest"
+    printf 'Backup created: %s\n' "$dest"
+    ;;
+  uninstall)
+    need_docker
+    echo "This stops the services and removes the installed program. PostgreSQL volume is preserved."
+    read -r -p "Continue? [y/N] " answer
+    [[ "$answer" =~ ^[Yy]$ ]] || exit 0
+    "${COMPOSE[@]}" down
+    printf 'Remove the program directory manually if desired: %s\n' "$ROOT"
+    ;;
+  *) echo "Unknown command: $cmd"; usage; exit 2;;
+esac
