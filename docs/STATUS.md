@@ -1,7 +1,7 @@
 # Free Online AI Platform — Release Status
 
 Last reviewed: 2 December 2026  
-Source baseline: `main` at `57bc184a10bc0de75f4415ada963d1972031649e`; desktop and per-user runtime work is tracked in PR #44.  
+Source baseline: `main` at `281c037be5dbbfba5216277b0f80adce2930fc3f`; desktop and per-user runtime work is tracked in PR #45.  
 Product name: **Free Online AI Platform**  
 Planned npm package: `free-online-ai-platform` — not published; registry ownership is unverified.  
 CLI executable: `free-ai`  
@@ -13,7 +13,7 @@ Release state: **PRE-RELEASE — NO STABLE TAG OR PUBLISHED PACKAGE**.
 
 Do not claim production readiness, publish a stable release, or advertise the npm installation command as available. The current source is a development/local-evaluation platform. A successful build is not proof of live inference, end-to-end agent operation, clean-host installation, backup recovery, native desktop behavior, or production security.
 
-The repository rename from `online-life/free-ai-platform` to `online-life/free-online-ai-platform` is an owner-level GitHub repository setting change. Source URLs and release configuration are prepared for the target identity, but the GitHub repository itself has not been renamed by this code change.
+The GitHub repository has been renamed to `online-life/free-online-ai-platform`; verify canonical URLs, clone URL, webhooks and workflow links after repository-level changes.
 
 The npm package name is not reserved by the repository. The owner must verify and claim it in the npm registry. A web search result or an npm 404 is not proof that the name is publishable or that the owner controls it.
 
@@ -59,11 +59,11 @@ Historical test results from commits before removal are historical evidence only
 
 ## Required release gates
 
-1. Complete the GitHub repository rename to `online-life/free-online-ai-platform`, then verify the canonical URL, default branch, clone URL, webhooks and workflow links.
+1. Verify the renamed GitHub repository's canonical URL, default branch, clone URL, webhooks and workflow links.
 2. Verify that `free-online-ai-platform` is available and can be owned by the intended npm account; create/claim it and enable account-level 2FA.
 3. Configure npm Trusted Publishing for the exact repository, workflow filename `npm-publish.yml`, and GitHub environment `npm-publish`. Verify the first OIDC publish within npm's two-day trust-configuration window. Do not store a long-lived npm write token in GitHub.
 4. Configure main branch rules, protected release tags, and the `npm-publish` environment approval policy.
-5. Update root and CLI package versions together; build the release archive, checksum and manifest from the exact tagged commit.
+5. Update root, CLI and desktop package versions together; build the release archive, checksum and manifest from the exact tagged commit.
 6. Verify the source archive contains the expected product version, package identity, LICENSE, NOTICE and install scripts; verify checksum and manifest identity before publishing the GitHub Release.
 7. Complete clean-host install, owner bootstrap, provider-key configuration, one real authenticated provider inference, CLI lifecycle, and data-preserving backup/restore on disposable infrastructure.
 8. Complete production deployment controls: TLS/reverse proxy, firewall/egress policy, external secret management, monitoring, service supervision, scheduled backups, restore drills and recovery procedures.
