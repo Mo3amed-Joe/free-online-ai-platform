@@ -39,7 +39,7 @@ Do not advertise this repository as production-ready or publish a stable release
 ### Quotas, usage and the 100-trillion objective
 - `ProviderQuotaService` currently exposes a reservation/release interface; a persistent atomic quota ledger is not wired through the production unified gateway.
 - The gateway blocks provider-wide limited-free offers when quota enforcement is unavailable. There is no demonstrated per-user, per-provider-key, per-model, per-agent, per-project and per-tenant quota reservation/settlement lifecycle.
-- Provider usage metadata and FreeLLMAPI snapshots are not a fully reconciled accounting ledger.
+- `ProviderUsage` currently records tenant/project/provider/model/request/task and usage metadata, but does not persist the credential ID, requesting user ID or agent ID, and the request ID is not a unique idempotency key. Provider usage metadata and FreeLLMAPI snapshots are not a fully reconciled accounting ledger.
 - No evidence supports a promise of 100 trillion free tokens per month. This is a capacity objective, not an available entitlement. Actual free capacity depends on provider-issued quotas, regions, terms, rate limits and availability; local inference must be measured separately.
 
 ### Chat, conversations and project lifecycle
@@ -61,7 +61,7 @@ Do not advertise this repository as production-ready or publish a stable release
 
 ### Production operations and security
 - The repository is a local-evaluation/self-hosting foundation, not a certified public multi-tenant production deployment.
-- Distributed rate limiting, external secret management, master-key rotation/recovery, deployment TLS/reverse proxy, firewall/egress policy, monitoring, HA, scheduled backups, restore drills and disaster recovery require implementation and deployment-specific verification.
+- The encryption schema stores `keyVersion`, but decryption currently uses only the single `SECRETS_MASTER_KEY` environment value and does not select a versioned keyring. Master-key rotation/recovery is not implemented. Distributed rate limiting, external secret management, deployment TLS/reverse proxy, firewall/egress policy, monitoring, HA, scheduled backups, restore drills and disaster recovery require implementation and deployment-specific verification.
 - No live provider inference, clean-host browser journey, backup/restore drill or penetration test was performed as part of this remote GitHub review.
 
 ## Installation scope currently supported by source
