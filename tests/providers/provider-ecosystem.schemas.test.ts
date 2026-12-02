@@ -39,6 +39,44 @@ const verifiedOffer = {
 describe("provider ecosystem contracts", () => {
 
 
+  it("maps trial and paid offers to non-free legacy states", () => {
+    const trial = ProviderOfferMetadataSchema.parse({ ...verifiedOffer, billingClass: "TRIAL_CREDIT" });
+    const paid = ProviderOfferMetadataSchema.parse({ ...verifiedOffer, billingClass: "PAID" });
+    expect(toLegacyOfferPolicy(trial)).toEqual({
+      billingMode: "FREE_TRIAL",
+      freeTierStatus: "TRIAL",
+    });
+    expect(toLegacyOfferPolicy(paid)).toEqual({
+      billingMode: "UNKNOWN",
+      freeTierStatus: "PAID",
+    });
+  });
+
+  it("maps verified permanent-free offers only with official pricing evidence", () => {
+    const permanent = ProviderOfferMetadataSchema.parse({
+      ...verifiedOffer,
+      billingClass: "FREE_PERMANENT",
+      evidence: [{
+        kind: "PRICING",
+        url: "https://provider.example.com/pricing",
+        source: "OFFICIAL_PROVIDER",
+        capturedAt: "2026-12-02T09:00:00Z",
+      }],
+    });
+    expect(toLegacyOfferPolicy(permanent)).toEqual({
+      billingMode: "FREE",
+      freeTierStatus: "VERIFIED_FREE",
+    });
+  });
+
+  it("does not allow callers to bypass the dedicated ecosystem validator through metadata", () => {
+    expect(ProviderModelDefinitionSchema.safeParse({
+      modelId: "model-a",
+      displayName: "Model A",
+      metadata: { ecosystem: verifiedOffer },
+    }).success).toBe(false);
+  });
+
   it("maps stale hosted offers to UNKNOWN so the free-only gateway blocks them", () => {
     const stale = ProviderOfferMetadataSchema.parse({
       ...verifiedOffer,
