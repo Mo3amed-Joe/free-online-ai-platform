@@ -41,7 +41,7 @@ function Get-FreePort {
             return $candidate
         }
         catch { }
-        finally { $listener.Stop() }
+        finally { try { $listener.Stop() } catch { } }
     }
     throw "No free host port was found in the requested local port range."
 }
