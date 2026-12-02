@@ -86,16 +86,97 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
     return row ? mapRun(row) : null;
   }
 
-  async updateRun(tenantId: string, runId: string, projectId: string, update: Partial<WorkflowRunRecord>): Promise<void> {
+  async claimRun(input: { tenantId: string; runId: string; projectId: string; workerId: string; leaseMs: number }) {
+    if (!Number.isSafeInteger(input.leaseMs) || input.leaseMs < 5_000 || input.leaseMs > 120_000) {
+      throw new Error("WORKFLOW_LEASE_DURATION_INVALID");
+    }
+    return withTenantTransaction({ tenantId: input.tenantId, projectId: input.projectId }, async (tx) => {
+      const now = new Date();
+      const changed = await tx.workflowRun.updateMany({
+        where: {
+          tenantId: input.tenantId,
+          id: input.runId,
+          projectId: input.projectId,
+          status: { in: ["PENDING", "RUNNING", "PAUSED"] },
+          OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: now } }],
+        },
+        data: {
+          leaseOwner: input.workerId,
+          leaseExpiresAt: new Date(now.getTime() + input.leaseMs),
+          leaseFencingToken: { increment: 1n },
+          status: "RUNNING",
+          startedAt: now,
+        },
+      });
+      if (changed.count !== 1) return null;
+      const row = await tx.workflowRun.findFirst({ where: { tenantId: input.tenantId, id: input.runId, projectId: input.projectId } });
+      if (!row) return null;
+      await trace(tx, input.tenantId, input.runId, "RUN_CLAIMED", {
+        workerId: input.workerId,
+        fencingToken: row.leaseFencingToken.toString(),
+        leaseExpiresAt: row.leaseExpiresAt?.toISOString(),
+      });
+      return { run: mapRun(row), fencingToken: row.leaseFencingToken };
+    });
+  }
+
+  async renewRunLease(input: { tenantId: string; runId: string; projectId: string; workerId: string; fencingToken: bigint; leaseMs: number }): Promise<boolean> {
+    const now = new Date();
+    const changed = await withTenantTransaction({ tenantId: input.tenantId, projectId: input.projectId }, (tx) =>
+      tx.workflowRun.updateMany({
+        where: {
+          tenantId: input.tenantId,
+          id: input.runId,
+          projectId: input.projectId,
+          status: "RUNNING",
+          leaseOwner: input.workerId,
+          leaseFencingToken: input.fencingToken,
+          leaseExpiresAt: { gt: now },
+        },
+        data: { leaseExpiresAt: new Date(now.getTime() + input.leaseMs) },
+      }),
+    );
+    return changed.count === 1;
+  }
+
+  async releaseRunLease(input: { tenantId: string; runId: string; projectId: string; workerId: string; fencingToken: bigint }): Promise<void> {
+    await withTenantTransaction({ tenantId: input.tenantId, projectId: input.projectId }, (tx) =>
+      tx.workflowRun.updateMany({
+        where: {
+          tenantId: input.tenantId,
+          id: input.runId,
+          projectId: input.projectId,
+          leaseOwner: input.workerId,
+          leaseFencingToken: input.fencingToken,
+        },
+        data: { leaseOwner: null, leaseExpiresAt: null },
+      }),
+    );
+  }
+
+  async updateRun(tenantId: string, runId: string, projectId: string, update: Partial<WorkflowRunRecord>, lease?: { workerId: string; fencingToken: bigint }): Promise<void> {
     await withTenantTransaction({ tenantId, projectId }, async (tx) => {
       const data: Prisma.WorkflowRunUpdateManyMutationInput = {
         ...(update.status !== undefined ? { status: update.status } : {}),
+        ...(!lease && (update.status === "PAUSED" || update.status === "CANCELLED")
+          ? { leaseOwner: null, leaseExpiresAt: null, leaseFencingToken: { increment: 1n } }
+          : {}),
         ...(update.currentStepId !== undefined ? { currentStepId: update.currentStepId } : {}),
         ...(update.state !== undefined ? { state: toPrismaJson(update.state) } : {}),
         ...(update.status === "RUNNING" ? { startedAt: new Date() } : {}),
         ...(update.status === "SUCCEEDED" || update.status === "FAILED" || update.status === "CANCELLED" ? { completedAt: new Date() } : {}),
       };
-      const changed = await tx.workflowRun.updateMany({ where: { tenantId, id: runId, projectId }, data });
+      const changed = await tx.workflowRun.updateMany({
+        where: {
+          tenantId, id: runId, projectId,
+          ...(lease ? {
+            leaseOwner: lease.workerId,
+            leaseFencingToken: lease.fencingToken,
+            leaseExpiresAt: { gt: new Date() },
+          } : {}),
+        },
+        data,
+      });
       if (changed.count !== 1) throw new Error("WORKFLOW_RUN_NOT_FOUND");
       const metadata: Record<string, unknown> = {};
       if (update.status) metadata.status = update.status;
