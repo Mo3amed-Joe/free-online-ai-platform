@@ -19,6 +19,13 @@ if (Test-Path -LiteralPath $EnvPath) {
     }
 }
 
+if (Test-Path -LiteralPath $EnvPath) {
+    $projectLine = Get-Content -LiteralPath $EnvPath | Where-Object { $_ -match '^COMPOSE_PROJECT_NAME=(.+)$' } | Select-Object -Last 1
+    if ($projectLine -and $projectLine -match '^COMPOSE_PROJECT_NAME=([a-z0-9][a-z0-9_-]*)$') {
+        $env:COMPOSE_PROJECT_NAME = $Matches[1]
+    }
+}
+
 function Compose([string[]]$ComposeArgs) {
     docker compose --project-directory $Root -f (Join-Path $Root "compose.yaml") @ComposeArgs
     if ($LASTEXITCODE -ne 0) { throw "Docker Compose command failed." }
