@@ -138,11 +138,13 @@ not a certified internet-facing production deployment.
 
 ## Platform command line
 
-After installation, use `free-ai help` to see the management commands.
+After installation, use `free-ai help` to see the management commands. The product identity is `free-ai-platform`; `free-ai` is the installed system command. This is a managed system installation, not an npm package. Run `free-ai doctor` to check host prerequisites and local service health.
+
 Common operations:
 
 ```bash
 free-ai status
+free-ai doctor
 free-ai logs
 free-ai restart
 free-ai backup
