@@ -20,11 +20,11 @@ Product identity:
 
 ### 2.1 System installation (npm CLI is the intended entry point)
 
-The legacy Bash/PowerShell scripts that cloned a moving `main` branch have been removed because they did not provide a verified release installation path. The current `scripts/docker-setup.sh` and `scripts/docker-setup.ps1` remain source-evaluation tools for a repository checkout. After the first stable npm publication, `npm install --global free-online-ai-platform` followed by `free-ai install` is the supported user-facing installation path. The CLI must consume versioned release archives, verify checksum and manifest identity, and preserve existing data on upgrades/uninstall unless the user explicitly requests destructive removal.
+The legacy source-evaluation installers have been removed. The native CLI is the intended user-facing installation path after the first stable npm publication. The CLI must consume versioned release archives, verify checksum and manifest identity, and preserve existing data on upgrades/uninstall unless the user explicitly requests destructive removal.
 
 ### 2.2 NPM CLI package (initial source implementation added; publication pending)
 
-A small cross-platform bootstrap/management package now exists under `packages/cli`. It is designed to be published separately from the private root monorepo. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
+A small cross-platform bootstrap/management package now exists under `packages/cli`. It is designed to be published separately from the private root monorepo. It is not the whole server compressed into npm and must not run privileged commands.
 
 Required package contract:
 - Package: `free-online-ai-platform`
@@ -64,7 +64,7 @@ Desktop requirements:
 - No silent port exposure, firewall changes, privilege escalation, or automatic account creation.
 - Signed release artifacts and update rollback.
 
-The first desktop release may use the existing Docker Compose runtime if Docker Desktop/Engine is present. The UX must clearly explain that prerequisite. A later bundled local runtime may remove that prerequisite, but it must be designed and tested rather than implied by a desktop wrapper.
+The desktop application delegates to native per-user Node.js processes. PostgreSQL is separately installed and managed by the operator. The execution sandbox and service lifecycle must pass platform-specific acceptance tests before release.
 
 ## 3. Provider and model ecosystem
 
