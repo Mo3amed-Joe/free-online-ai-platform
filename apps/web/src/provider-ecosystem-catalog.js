@@ -25,3 +25,5 @@ export const ecosystemCatalogItems = Object.freeze(
     verificationState: "UNVERIFIED",
   }))),
 );
+
+export const ecosystemCatalogUniqueCount = new Set(ecosystemCatalogItems.map((item) => item.name)).size;
