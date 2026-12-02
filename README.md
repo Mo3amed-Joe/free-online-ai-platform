@@ -2,7 +2,7 @@
   <img src="docs/assets/brand/repository-banner.png" alt="Free AI Platform brand banner" width="100%">
 </p>
 
-<h1 align="center">Free AI Platform</h1>
+<h1 align="center"><img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Platform" width="520"></h1>
 
 <p align="center">
   An open-source, self-hosted control plane for AI projects, provider routing, and restricted task execution.
@@ -84,58 +84,73 @@ flow. The platform does not claim a complete autonomous agent system.
 
 ## Installation
 
-The Docker Compose evaluation stack runs PostgreSQL, API, and web console.
-It binds ports to loopback and is intended for local evaluation, not direct
-public-internet exposure.
+Free AI Platform is installed as a self-hosted application in a managed
+system directory. It is **not** installed inside another Node.js project and
+is not currently published as an npm package. Docker Compose runs the API,
+web console, and PostgreSQL with ports bound to loopback for local evaluation.
+
+### Linux and macOS
+
+Requirements: Docker Engine/Desktop with Compose v2, Git, and OpenSSL.
+
+User installation (no sudo):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.sh | bash
+```
+
+The app is placed in `~/.local/share/free-ai-platform` and the command in
+`~/.local/bin/free-ai`. If needed, add `export PATH="$HOME/.local/bin:$PATH"`
+to your shell profile.
+
+For a shared Linux installation under `/opt`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.sh | sudo bash -s -- --system
+```
 
 ### Windows 10/11
 
-Requirements: Docker Desktop with WSL 2/Linux containers and PowerShell 7+.
+Requirements: Docker Desktop using WSL 2/Linux containers, Git for Windows,
+and PowerShell 7+.
 
-\`\`\`powershell
-git clone https://github.com/online-life/free-ai-platform.git
-Set-Location free-ai-platform
-pwsh -NoProfile -File .\scripts\docker-setup.ps1
-\`\`\`
+```powershell
+irm https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.ps1 | iex
+```
 
-Full instructions: [Windows installation](docs/getting-started/windows-installation.md).
+The application is placed under `%LOCALAPPDATA%\Programs\FreeAIPlatform`.
+The installer adds the `free-ai` command to the current user's PATH; open a
+new PowerShell window after installation.
 
-### macOS
+### First run and operations
 
-Requirements: Docker Desktop with Compose v2 and OpenSSL.
+The installer generates a private `.env` containing random database
+credentials, a one-time owner bootstrap token, and a 32-byte provider-secret
+encryption key. It builds and starts the containers, then waits for health
+checks. Open http://127.0.0.1:4173, complete owner setup, save the generated
+credentials, sign in, and change the temporary password.
 
-\`\`\`bash
-git clone https://github.com/online-life/free-ai-platform.git
-cd free-ai-platform
-bash scripts/docker-setup.sh
-\`\`\`
+Read the [system installation guide](docs/getting-started/system-installation.md)
+for first-run token handling and the full `free-ai` command reference.
+The separate restricted Runtime worker remains Linux-only and is not started
+by this Compose setup. This is a pre-release local-evaluation installation,
+not a certified internet-facing production deployment.
 
-### Linux
+## Platform command line
 
-Requirements: Docker Engine with Compose v2 and OpenSSL.
+After installation, use `free-ai help` to see the management commands.
+Common operations:
 
-\`\`\`bash
-git clone https://github.com/online-life/free-ai-platform.git
-cd free-ai-platform
-bash scripts/docker-setup.sh
-\`\`\`
+```bash
+free-ai status
+free-ai logs
+free-ai restart
+free-ai backup
+free-ai stop
+```
 
-The setup creates a private .env with random database credentials, a
-one-time bootstrap token, and a 32-byte provider-secret encryption key.
-Open http://127.0.0.1:4173, complete the one-time owner setup, save the
-generated credentials, sign in, and change the temporary password. Keep the
-original SECRETS_MASTER_KEY backed up securely; losing it makes saved
-provider credentials unreadable.
-
-See the [installation and first-run guide](docs/getting-started/installation.md)
-and [Docker Compose guide](docs/getting-started/docker-compose.md).
-
-### Runtime platform boundary
-
-The API/web/database evaluation stack runs in Docker on Windows, macOS, and
-Linux. The separate restricted Runtime worker currently requires Linux,
-Bubblewrap, and prlimit; the Docker Compose setup does not start it.
-Native Windows/macOS Runtime parity is not claimed.
+The same command set is available in Windows PowerShell. `free-ai stop`
+preserves PostgreSQL data.
 
 ## First use
 

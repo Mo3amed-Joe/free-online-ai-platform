@@ -1,35 +1,43 @@
 # Free AI Platform — Current Release Status
 
 Last reviewed: 2026-12-02  
-Main baseline: 0245cce94b990c33ba3f262c096775645b8338ec  
+Main baseline: be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0  
 Current release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
-This file distinguishes repository CI evidence from full product and
+This file separates repository CI evidence from complete product and
 deployment acceptance. A green CI run does not certify live provider
-connectivity, every supported host operating system, or an internet-facing
-production deployment.
+connectivity, every supported host operating system, or internet-facing
+production readiness.
 
 ## Repository and CI baseline
 
-The production-hardening PR was merged into main as commit
-0245cce94b990c33ba3f262c096775645b8338ec. Immediately before merge, its
-candidate commit passed:
+The cross-platform Docker Compose installer hardening was merged through
+[PR #9](https://github.com/online-life/free-ai-platform/pull/9) as
+`be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0`. The post-merge main checks all
+completed successfully on that exact commit:
 
-- CI #56: build, unit, integration, PostgreSQL backup/restore, Linux sandbox,
-  Docker image and clean Compose startup acceptance.
-- CodeQL #38: passed.
-- Dependency Audit #38: passed.
-- Gitleaks: passed in the CI security job.
+- CI run 46894587897: PASS — build, unit, integration, PostgreSQL,
+  Linux sandbox, Docker image, and installer-backed Compose acceptance.
+- CodeQL run 46894587804: PASS.
+- Dependency Audit run 46894587935: PASS.
+- Windows PowerShell installer validation and secret/source scan: PASS.
 
-The merge commit itself did not have a separately recorded post-merge CI run
-at the time of this review.
+A follow-up product-installation PR is open:
+[PR #11 — Branded system installer and free-ai CLI](https://github.com/online-life/free-ai-platform/pull/11).
+It adds Linux/macOS and Windows one-command installers, a managed application
+directory, a `free-ai` operations command, a gradient SVG wordmark, and a
+system-installation guide. Its checks must pass on its latest head before
+merge; do not infer results from earlier commits.
 
-A follow-up installer PR is open:
-[PR #9 — Cross-platform desktop setup and release readiness corrections](https://github.com/online-life/free-ai-platform/pull/9).
-It adds a Windows PowerShell 7 installer, Windows first-run instructions,
-macOS/Linux health-wait behavior, and clearer release/platform claims.
-Its CI evidence must be read from the PR's current head, not inferred from the
-main baseline above.
+## Release decision
+
+**Do not publish a stable or internet-facing production release yet.**
+
+The Docker Compose path is a local-evaluation installation. The current
+installer defaults to the moving `main` branch because no stable signed
+release tag has been published. Do not treat that channel as reproducible
+production software. The separate Runtime worker remains Linux-only and is
+not started by the Compose installer.
 
 ## Current product capabilities
 

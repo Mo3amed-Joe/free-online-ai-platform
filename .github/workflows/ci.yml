@@ -36,6 +36,11 @@ jobs:
             exit 1
           }
           if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 or newer is required.' }
+          foreach ($file in @('scripts/install.ps1','scripts/free-ai.ps1')) {
+            $errors = $null; $tokens = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          }
       - name: Exercise secret generation and idempotent rerun with mocked Docker
         shell: pwsh
         run: |
@@ -136,6 +141,7 @@ jobs:
           pnpm web:build
           node --check scripts/live-provider-smoke.mjs
           bash -n scripts/docker-setup.sh
+          bash -n scripts/install.sh scripts/free-ai
       - name: Use PostgreSQL 16 client tools for PostgreSQL 16 backup/restore acceptance
         shell: bash
         run: |

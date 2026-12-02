@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-labelledby="title desc">
+  <title id="title">Free AI Platform</title>
+  <desc id="desc">Free AI in a blue, violet and teal gradient, with Platform beneath.</desc>
+  <defs>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#42D6FF"/>
+      <stop offset=".48" stop-color="#7B83FF"/>
+      <stop offset="1" stop-color="#B58CFF"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#36D9D0"/>
+      <stop offset=".55" stop-color="#668CFF"/>
+      <stop offset="1" stop-color="#A879FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="24" width="190" height="190" rx="48" fill="#101827"/>
+  <path d="M64 84h98M64 119h75M64 154h55" fill="none" stroke="url(#mark)" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="158" cy="154" r="15" fill="#42D6FF"/>
+  <text x="250" y="126" fill="url(#word)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="104" font-weight="800" letter-spacing="-5">FREE AI</text>
+  <text x="258" y="190" fill="#9AA8BD" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="36" font-weight="600" letter-spacing="13">PLATFORM</text>
+</svg>
