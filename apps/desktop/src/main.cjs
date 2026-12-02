@@ -74,9 +74,12 @@ async function ensureCli() {
   try { await findCli(); return; } catch {}
   if (!(await npmAvailable())) throw new Error("Install Node.js 22 or newer (npm is included), then reopen this desktop application.");
   const command = process.platform === "win32" ? "npm.cmd" : "npm";
+  const userPrefix = path.join(app.getPath("userData"), "npm-global");
+  const binaryDirectory = process.platform === "win32" ? userPrefix : path.join(userPrefix, "bin");
+  const installEnv = { ...process.env, npm_config_prefix: userPrefix, PATH: binaryDirectory + path.delimiter + process.env.PATH };
   await new Promise((resolve, reject) => {
     const child = spawn(command, ["install", "--global", "free-online-ai-platform"], {
-      shell: process.platform === "win32", windowsHide: true, stdio: "inherit"
+      shell: process.platform === "win32", windowsHide: true, stdio: "inherit", env: installEnv
     });
     child.once("error", reject);
     child.once("close", code => code === 0 ? resolve() : reject(new Error("Could not install the free-ai command from npm. Check network access and npm registry permissions.")));
