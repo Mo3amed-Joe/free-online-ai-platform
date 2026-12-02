@@ -46,17 +46,22 @@ if (-not (Test-Path -LiteralPath $EnvPath)) {
     $encoding = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllLines($EnvPath, $lines, $encoding)
 
-    # Restrict the generated secret file to the current Windows account.
-    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-    & icacls.exe $EnvPath /inheritance:r /grant:r "$($identity):(R,W)" | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        Remove-Item -LiteralPath $EnvPath -Force
-        throw "Could not restrict .env permissions. No setup was started."
-    }
-    Write-Host "Created .env with cryptographically random secrets and restricted Windows ACLs."
+    Write-Host "Created .env with cryptographically random secrets."
 }
 else {
     Write-Host "Using existing .env; it was not overwritten."
+}
+
+# Apply the private ACL to both new and pre-existing configuration files.
+# An existing .env may have been copied from an unsafe location or inherited
+# broad permissions; never start services until its ACL is restricted.
+$envItem = Get-Item -LiteralPath $EnvPath -Force
+if ($envItem.PSIsContainer) { throw ".env must be a regular file, not a directory." }
+$identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+& icacls.exe $EnvPath /inheritance:r /grant:r "$($identity):(R,W)" | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    if ($lines) { Remove-Item -LiteralPath $EnvPath -Force }
+    throw "Could not restrict .env permissions. No setup was started."
 }
 
 docker compose config --quiet
