@@ -77,7 +77,7 @@ export const ProviderOfferMetadataSchema = z.object({
     retention: z.enum(["NONE", "LIMITED", "INDEFINITE", "UNKNOWN"]).default("UNKNOWN"),
     processingRegion: z.string().max(80).optional(),
     privacyPolicyUrl: z.string().url().optional(),
-  }).strict().default({}),
+  }).strict().default({ trainingUse: "UNKNOWN", retention: "UNKNOWN" }),
   evidence: z.array(ProviderEvidenceSchema).default([]),
   verifiedAt: z.string().refine((value) => Number.isFinite(Date.parse(value)), "Invalid verification timestamp").optional(),
   expiresAt: z.string().refine((value) => Number.isFinite(Date.parse(value)), "Invalid expiry timestamp").optional(),
@@ -240,7 +240,5 @@ export function toLegacyOfferPolicy(offer: ProviderOfferMetadata): {
       return { billingMode: "UNKNOWN", freeTierStatus: "PAID" };
     case "UNKNOWN":
       return { billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" };
-    case "SELF_HOSTED":
-      return { billingMode: "SELF_HOSTED", freeTierStatus: "UNKNOWN" };
   }
 }
