@@ -4,6 +4,8 @@ Status: **Architecture and gap assessment.** The repository already has an agent
 
 ## 1. Existing foundations
 
+The current runtime is not yet a working autonomous agent workforce. The API can register/version/evaluate agents and select a matching candidate, but selection does not dispatch a durable worker. The current workflow schema explicitly rejects AGENT, MODEL, TOOL and EXECUTION step types, and the persisted executor only implements APPROVAL, CONDITION and WAIT. This is a hard implementation gap, not a documentation-only limitation.
+
 Current code includes tenant-scoped Agent and AgentVersion records; agent capabilities, allowed tools, schemas and configuration; version publication/activation; evaluation history; project-isolated memory; project tasks and dependencies; versioned workflows, persisted runs, approval checkpoints and traces; paired Runtime devices, project grants, isolated workspaces and runtime jobs; and a provider gateway with project scope, privacy approval and free-only policy.
 
 These remain the source of truth. Do not create a second agent registry, task table, provider gateway or permission system.
