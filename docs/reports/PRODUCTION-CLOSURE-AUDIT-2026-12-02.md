@@ -2,7 +2,7 @@
 
 Repository: `online-life/free-online-ai-platform`  
 Reviewed baseline: `366d7290a69511bf755fdd5193b39180b0281ed2`  
-Review method: remote GitHub tree and reference inventory, plus targeted inspection of critical provider, quota, secret-vault, authentication, authorization, Runtime, CLI, desktop, migration, workflow and documentation paths. This is not yet a line-by-line manual review of every one of the 283 tracked files; a complete module-by-module file review remains open. No local deployment, live provider API call, penetration test, or clean-host install was performed.
+Review method: remote GitHub tree and reference inventory, plus targeted inspection of critical provider, quota, secret-vault, authentication, authorization, Runtime, CLI, desktop, migration, workflow and documentation paths. This is not yet a line-by-line manual review of every one of the 284 tracked files; a complete module-by-module file review remains open. No local deployment, live provider API call, penetration test, or clean-host install was performed.
 
 ## Executive decision
 
@@ -24,9 +24,9 @@ No evidence supports a promise of 100 trillion free tokens per month. Treat that
 
 ## Repository hygiene
 
-At the PR #45 merge baseline, the Git tree contained 300 tracked blobs and 81 Markdown files under `docs/`. A reference scan then found 12 superseded legacy documentation files with no inbound references outside the obsolete inventory: one old governance document, old architecture/security/data/API/event documents, and five superseded ADRs. Those 12 files were removed on the hardening branch. Two obsolete internal report artifacts (the stale publication inventory and an unsubmitted Claude application brief) were also removed. The resulting hardening-branch tree contains **283 tracked blobs** and **68 Markdown files under docs/**. Two legacy one-shot installers that cloned a moving `main` branch and one hardcoded `/opt/free-ai` preflight script were also removed. The source-release builder now requires the Compose setup scripts and the actual `free-ai` lifecycle scripts instead of the deleted installers.
+At the PR #45 merge baseline, the Git tree contained 300 tracked blobs and 81 Markdown files under `docs/`. A reference scan then found 12 superseded legacy documentation files with no inbound references outside the obsolete inventory: one old governance document, old architecture/security/data/API/event documents, and five superseded ADRs. Those 12 files were removed on the hardening branch. Two obsolete internal report artifacts (the stale publication inventory and an unsubmitted Claude application brief) were also removed. The resulting hardening-branch tree contains **284 tracked blobs** and **69 Markdown files under docs/**. Two legacy one-shot installers that cloned a moving `main` branch and one hardcoded `/opt/free-ai` preflight script were also removed. The source-release builder now requires the Compose setup scripts and the actual `free-ai` lifecycle scripts instead of the deleted installers.
 
-No path in the resulting tree matches a test/tests directory, __tests__, fixture directory, *.test.*, *.spec.*, Vitest configuration or Jest configuration. This confirms the requested no-test-file policy in the reviewed tree; it does not establish behavioral correctness. The canonical architecture, data, contract, security and ADR documents remain under docs/17 through docs/21, and the documentation index/developer guide were updated to point to the current contracts.
+No path in the resulting tree matches a test/tests directory, __tests__, fixture directory, *.test.*, *.spec.*, Vitest configuration or Jest configuration. This confirms the requested no-test-file policy in the reviewed tree; it does not establish behavioral correctness. The canonical architecture, data, contract, security and ADR documents remain under docs/17 through docs/21, and the documentation index/developer guide were updated to point to the current contracts. A dedicated OmniRoute connector guide was added; OpenCode is documented as a coding-agent client rather than an inference provider.
 
 ## Architecture and data
 
