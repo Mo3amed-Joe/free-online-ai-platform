@@ -113,6 +113,27 @@ been added to the source tree but is **not published yet**. The npm bootstrap is
 release-gated and will not install a moving `main` branch. Docker Compose runs the API,
 web console, and PostgreSQL with ports bound to loopback for local evaluation.
 
+### npm CLI (after publication)
+
+The dedicated package name is `free-ai-mr-joe-platform` and the command is
+`free-ai`. The package is not published yet, so these are **future commands**
+and will work only after a stable GitHub Release and npm publication:
+
+```bash
+npm install --global free-ai-mr-joe-platform
+free-ai doctor
+free-ai install
+```
+
+For one-time help without a global installation:
+
+```bash
+npx free-ai-mr-joe-platform --help
+```
+
+Until publication, use the current platform installer below. Do not attempt to
+install the npm package before it appears in the public npm registry.
+
 ### Linux and macOS
 
 Requirements: Docker Engine/Desktop with Compose v2, Git, and OpenSSL.
