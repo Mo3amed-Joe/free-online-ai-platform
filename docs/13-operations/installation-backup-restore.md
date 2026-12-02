@@ -41,7 +41,7 @@ Create a new, verified-empty PostgreSQL database. Set `RESTORE_DATABASE_URL` to 
 
 ## Validation limits
 
-The current repository intentionally contains no tracked automated test suite or test fixtures. CI performs build, type/static, source-security, dependency, documentation-link, package dry-run, Prisma and desktop packaging validation only. These checks do not prove clean-host installation, migration behavior, backup/restore correctness, browser workflows, or Runtime sandbox behavior. Those operational capabilities must not be advertised as verified until separately exercised on disposable, isolated infrastructure and recorded with commit-specific evidence.
+CI runs the tracked Node.js test suite plus build, type/static, source-security, dependency, documentation-link, package dry-run, Prisma and desktop packaging validation. These checks do not prove clean-host installation, migration behavior, backup/restore correctness, browser workflows, provider inference, or Runtime sandbox behavior. Those operational capabilities must not be advertised as verified until separately exercised on disposable, isolated infrastructure and recorded with commit-specific evidence.
 
 ## Production limits
 
