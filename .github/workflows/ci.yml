@@ -60,6 +60,19 @@ jobs:
         run: node scripts/check-public-doc-links.mjs $(git ls-files '*.md')
       - name: Validate release archive script syntax
         run: bash -n scripts/build-release-package.sh
+      - name: Build and inspect source release archive
+        run: |
+          output="$(mktemp -d)"
+          trap 'rm -rf "$output"' EXIT
+          bash scripts/build-release-package.sh "$output"
+          archive="$(find "$output" -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          test -n "$archive"
+          tar -tzf "$archive" >/dev/null
+          if tar -tzf "$archive" | grep -E '(^|/)(tests|__tests__)(/|$)|(^|/)vitest\\.config'; then
+            echo "Unexpected test assets found in release archive" >&2
+            exit 1
+          fi
+          (cd "$output" && sha256sum -c "$(basename "$archive").sha256")
       - name: Validate Prisma schema and generate client
         run: |
           pnpm prisma:validate
