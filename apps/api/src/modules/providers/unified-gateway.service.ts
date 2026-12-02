@@ -66,6 +66,9 @@ export class UnifiedGatewayService {
     const model = await this.providers.findModel(provider.id, input.modelKey, scope);
     if (!model || !model.enabled) throw new Error("MODEL_NOT_AVAILABLE");
     if (!model.privacyApproved) throw new Error("MODEL_PRIVACY_NOT_APPROVED");
+    if (provider.key === "freellmapi" && /^(?:auto(?::|$)|fusion$)/i.test(input.modelKey)) {
+      throw new Error("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
+    }
     if (!isFreeModel(model)) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
     const requiredCapability: Record<string, string[]> = {
       CHAT: ["TEXT_GENERATION"],
