@@ -418,6 +418,7 @@ async function installFromRelease(noStart) {
     await rename(stage, root);
     moved = true;
     const values = await ensureConfig(root);
+    await prepareApplication(root, values);
     process.stdout.write(`Verified ${APP_NAME} ${release.tag_name} installed at ${root}.\n`);
     process.stdout.write("Configure DATABASE_URL in the private .env file, then run free-ai start.\n");
     if (!values.DATABASE_URL) process.stdout.write("DATABASE_URL is intentionally blank; no database service was installed.\n");
