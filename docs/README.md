@@ -40,6 +40,10 @@ check [current status](STATUS.md) before relying on them.
 - [Provider gateway specification](03-specifications/layer-05-provider-gateway/README.md)
 - [Provider policy decision](21-technology-decisions/ADR-0008-free-provider-policy.md)
 
+## Product direction
+
+- [Product expansion specification](PRODUCT-EXPANSION-SPEC.md) — npm distribution, desktop apps, free-provider ecosystem, quota accounting, and production acceptance gates.
+
 ## Deployment and operations
 
 - [Docker Compose quick start](getting-started/docker-compose.md)\n- [Manual installation and first run](getting-started/installation.md)
