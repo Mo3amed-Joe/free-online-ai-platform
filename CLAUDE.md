@@ -1,8 +1,8 @@
-# Free AI Mr. Joe Platform Engineering Instructions
+# Free Online AI Platform Engineering Instructions
 
 ## Project Identity
 
-Free AI Mr. Joe Platform is a general-purpose AI platform.
+Free Online AI Platform is a general-purpose AI platform.
 It is not tied to one programming language, project, industry,
 database, model provider, or execution environment.
 

@@ -1,6 +1,6 @@
 # npm CLI distribution
 
-**Package:** `free-ai-mr-joe-platform`  
+**Package:** `free-online-ai-platform`  
 **Executable:** `free-ai`  
 **Current status:** source package implemented; npm publication and stable release are pending.
 
@@ -8,14 +8,14 @@
 
 The npm package is a small Node.js 22+ bootstrap and management client. It does not bundle PostgreSQL, Docker, the API, or the web application. It downloads a versioned source archive from the project's published GitHub Releases, verifies its SHA-256 checksum, checks archive paths and required files, and then delegates service lifecycle operations to the installed platform.
 
-The root workspace package remains private and is named `free-ai-mr-joe-platform-workspace`. The publishable package is isolated under `packages/cli` and owns the npm name `free-ai-mr-joe-platform`.
+The root workspace package remains private and is named `free-online-ai-platform-workspace`. The publishable package is isolated under `packages/cli` and owns the npm name `free-online-ai-platform`.
 
 ## Publication status and intended commands
 
-The npm package has not been published and the project has no stable release. The commands below are therefore **future commands**, not currently executable installation instructions:
+The npm package has not been published and the project has no stable release. The npm registry name and ownership must be verified by the package owner before the first publication; web search results are not authoritative registry availability evidence. The commands below are therefore **future commands**, not currently executable installation instructions:
 
 ```bash
-npm install --global free-ai-mr-joe-platform
+npm install --global free-online-ai-platform
 free-ai doctor
 free-ai install
 ```
@@ -23,7 +23,7 @@ free-ai install
 One-shot help after publication:
 
 ```bash
-npx free-ai-mr-joe-platform --help
+npx free-online-ai-platform --help
 ```
 
 Do not publish an npm install command in marketing material until the package name has been checked and the package is visible on the npm registry.
@@ -49,15 +49,15 @@ The source archive checksum detects transfer corruption; it is not a publisher s
 
 ## npm trusted publisher configuration
 
-Before enabling publication, configure npm Trusted Publishing for:
-- npm package: `free-ai-mr-joe-platform`
-- GitHub owner/repository: `online-life/free-ai-platform`
+Before the first publish, claim/create the package on npm under the intended owner account, enable account-level 2FA, then configure npm Trusted Publishing for:
+- npm package: `free-online-ai-platform`
+- GitHub owner/repository: `online-life/free-online-ai-platform`
 - Workflow filename: `npm-publish.yml` (enter the filename only, not the `.github/workflows/` path)
 - GitHub environment: `npm-publish`
 
-npm's current Trusted Publishing flow requires npm CLI 11.5.1+ and Node.js 22.14+. The publishing workflow installs the latest npm CLI before publishing. A newly created Trusted Publisher configuration must complete its first successful publish within two days; configure it only when the first release is ready. Allow direct `npm publish` for this workflow and set the environment name to `npm-publish`.
+npm's current Trusted Publishing flow requires npm CLI 11.5.1+ and Node.js 22.14+. The GitHub workflow uses GitHub-hosted runners, grants only `contents: read` and `id-token: write`, and targets the `npm-publish` deployment environment. npm automatically creates provenance for public packages published from public GitHub repositories using Trusted Publishing; no long-lived npm write token belongs in GitHub Secrets. The publishing workflow installs the latest npm CLI before publishing. A newly created Trusted Publisher configuration must complete its first successful publish within two days; configure it only when the first release is ready. Allow direct `npm publish` for this workflow and set the environment name to `npm-publish`.
 
-If the package name is already owned by another publisher, do not rename or publish over it. Select and approve a distinct package name first. No npm token or publishing credential is stored in this repository.
+If the package name is already owned by another publisher, do not rename or publish over it. Stop release preparation and obtain an available name approved by the product owner. The package name is a registry namespace, not a reservation made by the GitHub repository. No npm token or publishing credential is stored in this repository.
 
 ## Platform prerequisites
 

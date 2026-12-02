@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-REPO="https://github.com/online-life/free-ai-platform.git"
+REPO="https://github.com/online-life/free-online-ai-platform.git"
 REF="${FREE_AI_REF:-main}"
 MODE="user"
 START=1
@@ -21,11 +21,20 @@ docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is required.
 command -v openssl >/dev/null 2>&1 || { echo "OpenSSL is required." >&2; exit 2; }
 if [[ "$MODE" == "system" ]]; then
   [[ "$EUID" -eq 0 ]] || { echo "Run with sudo for --system, or use the default --user install." >&2; exit 2; }
-  TARGET="/opt/free-ai-platform"
+  TARGET="/opt/free-online-ai-platform"
   BIN="/usr/local/bin"
 else
-  TARGET="${FREE_AI_HOME:-$HOME/.local/share/free-ai-platform}"
+  TARGET="${FREE_AI_HOME:-$HOME/.local/share/free-online-ai-platform}"
   BIN="${FREE_AI_BIN:-$HOME/.local/bin}"
+fi
+if [[ -z "${FREE_AI_HOME:-}" ]]; then
+  LEGACY_TARGET="$HOME/.local/share/free-ai-platform"
+  [[ "$MODE" == "system" ]] && LEGACY_TARGET="/opt/free-ai-platform"
+  if [[ -e "$LEGACY_TARGET" && "$LEGACY_TARGET" != "$TARGET" ]]; then
+    echo "A legacy Free AI installation exists at $LEGACY_TARGET." >&2
+    echo "Use its existing free-ai command and back up its database before any migration." >&2
+    exit 2
+  fi
 fi
 if [[ -e "$TARGET" ]]; then
   echo "Install directory already exists: $TARGET" >&2
@@ -42,6 +51,6 @@ if [[ "$MODE" == "user" && ":$PATH:" != *":$BIN:"* ]]; then
   echo "  export PATH=\"$BIN:\$PATH\""
 fi
 echo
-echo "Free AI Mr. Joe Platform installed in: $TARGET"
+echo "Free Online AI Platform installed in: $TARGET"
 echo "Command: $BIN/free-ai"
 if [[ "$START" -eq 1 ]]; then "$BIN/free-ai" install; else echo "Start later with: $BIN/free-ai install"; fi

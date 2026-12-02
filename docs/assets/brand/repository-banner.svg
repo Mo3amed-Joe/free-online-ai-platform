@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">Free Online AI Platform</title>
+  <desc id="desc">A secure, self-hosted workspace for AI models, providers, agents and projects.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08111F"/><stop offset=".55" stop-color="#111D37"/><stop offset="1" stop-color="#1A1740"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#42D6FF"/><stop offset=".5" stop-color="#7B83FF"/><stop offset="1" stop-color="#B58CFF"/></linearGradient>
+    <radialGradient id="orb"><stop stop-color="#6E7DFF" stop-opacity=".35"/><stop offset="1" stop-color="#6E7DFF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="520" rx="34" fill="url(#bg)"/>
+  <circle cx="1340" cy="90" r="390" fill="url(#orb)"/>
+  <g opacity=".22" stroke="#9DB5E8" fill="none"><path d="M0 390 390 0M160 520 680 0M940 520 1460 0M1220 520 1600 140"/><path d="M0 120H1600M0 260H1600M0 400H1600"/></g>
+  <g transform="translate(126 138)"><rect width="184" height="184" rx="48" fill="#101827" stroke="#40547C"/><path d="M40 56h104M40 92h78M40 128h52" fill="none" stroke="url(#glow)" stroke-width="14" stroke-linecap="round"/><circle cx="140" cy="128" r="14" fill="#42D6FF"/></g>
+  <text x="360" y="224" fill="url(#glow)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="88" font-weight="800" letter-spacing="-3">FREE ONLINE AI</text>
+  <text x="368" y="302" fill="#E8F0FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="56" font-weight="700" letter-spacing="8">PLATFORM</text>
+  <text x="370" y="374" fill="#AABBD8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25">Models · Providers · Agents · Projects · Controlled Execution</text>
+  <rect x="370" y="416" width="250" height="4" rx="2" fill="url(#glow)"/>
+</svg>

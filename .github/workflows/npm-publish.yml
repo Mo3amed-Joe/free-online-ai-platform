@@ -33,7 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ARCHIVE="free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz"
+          ARCHIVE="free-online-ai-platform-${GITHUB_REF_NAME#v}.tar.gz"
           CHECKSUM="$ARCHIVE.sha256"
           mkdir -p "$RUNNER_TEMP/verified-release"
           gh release download "$GITHUB_REF_NAME" --pattern "$ARCHIVE" --pattern "$CHECKSUM" --dir "$RUNNER_TEMP/verified-release"
@@ -49,6 +49,8 @@ jobs:
           [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$VERSION" = "$TAG"
           test "$WORKSPACE_VERSION" = "$TAG"
+          PACKAGE_NAME="$(node -p "require('./packages/cli/package.json').name")"
+          test "$PACKAGE_NAME" = "free-online-ai-platform"
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)
       - name: Publish with npm Trusted Publishing and provenance

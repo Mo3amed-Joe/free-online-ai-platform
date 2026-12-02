@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve Free AI Mr. Joe Platform. This repository is under active development and is not production-ready.
+Thank you for helping improve Free Online AI Platform. This repository is under active development and is not production-ready.
 
 ## Before contributing
 

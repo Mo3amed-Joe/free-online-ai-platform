@@ -1,106 +1,131 @@
 <p align="center">
-  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Mr. Joe Platform" width="100%">
+  <img src="docs/assets/brand/repository-banner.svg" alt="Free Online AI Platform brand banner" width="100%">
 </p>
 
-<h1 align="center">
-  <img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Mr. Joe Platform" width="520">
-</h1>
+<h1 align="center"><img src="docs/assets/brand/free-ai-logo.svg" alt="Free Online AI Platform" width="520"></h1>
 
 <p align="center">
-  <strong>Your self-hosted AI workspace. Your providers. Your policies. Your control.</strong>
+  <strong>One workspace for free AI models, providers, agents, projects and controlled execution.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/online-life/free-ai-platform/actions/workflows/ci.yml"><img src="https://github.com/online-life/free-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22+">
+  <a href="https://github.com/online-life/free-online-ai-platform/actions/workflows/ci.yml"><img src="https://github.com/online-life/free-online-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI workflow status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache License 2.0"></a>
+  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
   <img src="https://img.shields.io/badge/Release-Pre--release-orange" alt="Pre-release">
 </p>
 
-> **Pre-release software — not production-certified.** No stable release or npm package has been published. The current repository contains a web console, API, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, a Linux execution Runtime, system-installation scripts, and an unpublished npm CLI source package. Native desktop applications, complete multi-platform Runtime parity, and several advanced integrations remain under development. See [current status](docs/STATUS.md).
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, system installers and an unpublished npm CLI. There is no native desktop application in this repository and no stable release has been published. See [current release status](docs/STATUS.md).
+
+## Product identity
+
+- Product and project: **Free Online AI Platform**
+- npm package (planned; registry ownership not yet verified): `free-online-ai-platform`
+- Terminal command: `free-ai`
+- GitHub repository target: [online-life/free-online-ai-platform](https://github.com/online-life/free-online-ai-platform)
+- Copyright: **Copyright 2026 Mr. Joe**
+- License: **Apache-2.0**
+
+The GitHub repository rename and npm package claim are external account/registry operations. The source configuration is being prepared for the new identity; do not publish or rely on the new repository URL until the repository owner completes the rename and verifies the npm name.
 
 ## What it is
 
-**Free AI Mr. Joe Platform** is a self-hosted control plane for AI projects and model providers. Connect eligible provider accounts and API keys, manage model eligibility, route requests through a central policy layer, organize project work, and dispatch explicitly approved execution jobs to a restricted Runtime.
+Free Online AI Platform is a self-hostable AI control plane for connecting eligible model providers, managing user-owned API credentials, selecting models under billing/privacy/quota policies, organizing projects and agents, and dispatching explicitly approved work to a restricted Runtime.
 
-The platform is designed to support user-owned provider credentials and local inference. It does not create free provider quotas, bypass provider limits, or turn paid models into free models.
+It is designed to connect provider APIs and compatible AI gateways through controlled adapters. A connector or provider preset is not proof that every upstream model is free, available, or compatible.
 
-## Platform foundations
+## Current implementation
 
-| Area | Current scope |
+| Area | Current state |
 | --- | --- |
+| Identity and projects | First-owner bootstrap, sessions, tenant/project APIs and permission-checked project access |
 | Provider gateway | Generic OpenAI-compatible remote/local adapters and provider presets |
-| Model intelligence | Model registry, eligibility metadata, health and smart selection foundations |
-| Agents and workflows | Agent registry/evaluation and constrained model-only workflow steps |
-| Projects | Tenant/project foundations, project context and task management |
-| Execution | Paired Runtime and restricted Linux execution boundaries |
-| Security | Server-side provider secrets, sessions, permissions, audit and policy checks |
-| Operations | PostgreSQL, Docker Compose local-evaluation stack, backup/restore scripts |
-| CLI | `free-ai` management command; npm source package prepared but unpublished |
+| Model routing | Eligibility metadata, privacy and free/self-hosted policy foundations |
+| Usage and quotas | Provider usage metadata exists; a complete reconciled per-user/per-key quota ledger is not complete |
+| Agents and workflows | Constrained model-only workflow steps; tool bridge and full durable orchestration remain incomplete |
+| Runtime | Paired worker foundations, Linux workspace operations and explicitly approved Bubblewrap process execution |
+| Persistence | PostgreSQL and Prisma migrations |
+| Web | Responsive web console and public site |
+| Installation | Linux/macOS Bash and Windows PowerShell installers for a Docker Compose local-evaluation stack |
+| npm | Source CLI exists; npm publication and clean-host install verification are pending |
+| Desktop | Native Windows/macOS/Linux desktop application is not implemented |
 
-See [architecture](docs/ARCHITECTURE.md), [provider ecosystem contracts](docs/PROVIDER-ECOSYSTEM-CONTRACTS.md), and the [product expansion specification](docs/PRODUCT-EXPANSION-SPEC.md) for implementation detail and planned work.
+See [architecture](docs/ARCHITECTURE.md), [current status](docs/STATUS.md), and the [product expansion specification](docs/PRODUCT-EXPANSION-SPEC.md).
 
 ## Provider ecosystem
 
-The repository currently includes presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama, and LM Studio. Most cloud presets use the generic OpenAI-compatible protocol; a preset is not proof of a complete native provider integration.
+Current presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and LM Studio. Most cloud providers currently use the generic OpenAI-compatible adapter; this is not a complete native integration for every provider.
 
-The platform must classify each upstream model independently. Unknown pricing, paid routes, trial credits, and exhausted quotas must not be silently represented as free. Local gateways do not make their upstream models free. Provider usage, quota, terms, and model availability are controlled by their respective providers.
+The platform must classify every model offer independently as permanent free, limited free, trial, paid, self-hosted or unknown. Unknown pricing is never treated as free. Quotas, rate limits, regional access, terms and model availability are controlled by upstream providers.
 
 - [Provider setup and execution](docs/13-operations/provider-setup-and-execution.md)
 - [FreeLLMAPI integration](docs/integrations/FREELLMAPI.md)
 - [Gateway compatibility](docs/integrations/AI-GATEWAY-COMPATIBILITY.md)
+- [Provider ecosystem contracts](docs/PROVIDER-ECOSYSTEM-CONTRACTS.md)
 
 ## Installation
 
-The current installation paths are intended for local evaluation and require Docker Compose v2.
+The current installers provide a local-evaluation application stack and require Docker Compose v2.
 
-- **Linux:** Bash, Docker Engine, and Docker Compose v2.
-- **macOS:** Bash, Docker Desktop, and Docker Compose v2.
-- **Windows 10/11:** PowerShell 7, Docker Desktop, and WSL 2/Linux containers.
+- **Linux:** Bash, Docker Engine, Docker Compose v2, Git and OpenSSL.
+- **macOS:** Bash, Docker Desktop, Docker Compose v2, Git and OpenSSL.
+- **Windows 10/11:** PowerShell 7, Docker Desktop, WSL 2/Linux containers and Git.
 
-Start with the [installation guide](docs/INSTALLATION.md) and the [system installation guide](docs/getting-started/system-installation.md). The current system installers are separate from the npm CLI package.
+Start with the [system installation guide](docs/getting-started/system-installation.md). Windows and macOS installation does not mean the execution Runtime is native on those platforms; the current sandbox implementation is Linux-only.
 
-### npm CLI (not yet published)
+### npm CLI — publication pending
 
-The intended package is `free-ai-mr-joe-platform`, with the `free-ai` executable. These commands become available only after npm publication and a stable release:
+The planned package is `free-online-ai-platform`, exposing the `free-ai` command. The package is not published yet. After the repository rename, npm name availability/ownership verification, and a stable release, the intended commands are:
 
 ```bash
-npm install --global free-ai-mr-joe-platform
+npm install --global free-online-ai-platform
 free-ai doctor
 free-ai install
 ```
 
-Do not run the npm install command until the package is visible in the public npm registry. See [npm CLI distribution](docs/NPM-CLI.md).
+One-time CLI help:
 
-## Desktop availability
+```bash
+npx free-online-ai-platform --help
+```
 
-Native Windows, macOS, and Linux desktop application packages are **not present in the current repository**. The web console can be used through the locally installed application stack; this is not the same as a signed native desktop application. Desktop packaging and its update/signing lifecycle remain release work.
+Do not run these install commands until the package is visible in the public npm registry. See [npm CLI distribution](docs/NPM-CLI.md).
+
+## Desktop application
+
+Native desktop packaging is a separate release target, not currently delivered. Windows MSI/EXE, macOS signed/notarized DMG/APP and Linux AppImage/DEB/RPM must not be advertised as available until a real desktop shell, local service lifecycle, secure OS credential storage, signed builds, update/rollback behavior and clean-machine smoke checks exist for each target.
 
 ## Security and data ownership
 
-- Provider credentials are managed server-side and encrypted by the platform.
-- Provider calls must pass through model eligibility, privacy, and project policy checks.
-- Unknown model pricing is not treated as free.
-- Runtime operations must be explicitly authorized and restricted.
-- Installation and uninstall flows must preserve user data unless destructive removal is explicitly requested.
+- Provider credentials are stored server-side; raw secrets must never be exposed to browser code or logs.
+- Every model request must pass the central gateway and model eligibility/policy checks.
+- Paid, trial and unknown-billing routes must not be silently counted as free.
+- Runtime operations require scoped authorization and explicit approval.
+- Never use account creation, credential rotation or gateway chaining to evade provider quotas, identity checks or terms.
+- Back up PostgreSQL and the exact encryption master key before upgrades.
 
-Read [security policy](SECURITY.md), [privacy](PRIVACY.md), [acceptable use](ACCEPTABLE-USE.md), and [threat model](docs/11-security/threat-model.md).
+Read [security policy](SECURITY.md), [privacy policy](PRIVACY.md), and [threat model](docs/20-security/threat-model.md).
 
-## License and ownership
+## Release and distribution
 
-Copyright 2026 Mr. Joe. Licensed under the [Apache License 2.0](LICENSE). The license permits use, modification, and redistribution subject to its terms, including preservation of required notices and attribution. It does not grant rights to the project's trademarks or imply endorsement. See [NOTICE](NOTICE).
+The release pipeline is designed around a version-matched Git tag, a reproducible source archive, SHA-256 verification, a draft GitHub Release, and npm Trusted Publishing through GitHub Actions OIDC. A published npm package requires the npm-side trusted publisher to be configured for the exact repository, workflow filename and GitHub environment. npm provenance is generated by trusted publishing; a source archive checksum is not a publisher signature.
+
+No stable release is published. Do not create a release tag or publish the package until the repository rename, npm package ownership, clean-host installation, platform validation, release evidence and all applicable production gates are complete.
+
+See [npm CLI release guide](docs/NPM-CLI.md) and [current release status](docs/STATUS.md).
 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Current release status](docs/STATUS.md)
+- [Installation](docs/getting-started/system-installation.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Installation](docs/INSTALLATION.md)
-- [Security](docs/SECURITY.md)
-- [Provider contracts](docs/PROVIDER-ECOSYSTEM-CONTRACTS.md)
+- [Provider operations](docs/13-operations/provider-setup-and-execution.md)
+- [Security](SECURITY.md)
+- [Acceptable use policy](ACCEPTABLE-USE.md)
+- [Privacy](PRIVACY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 
----
+## License
 
-<p align="center"><sub>Free AI Mr. Joe Platform · Built for controlled, self-hosted AI work.</sub></p>
+Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Mr. Joe. The license permits use, modification and redistribution subject to its terms and required notices; it does not grant rights to project trademarks or imply endorsement. See [NOTICE](NOTICE).

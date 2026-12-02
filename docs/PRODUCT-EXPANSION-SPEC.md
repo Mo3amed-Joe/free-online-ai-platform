@@ -7,13 +7,13 @@ This document extends the existing repository. It does not replace the current A
 
 ## 1. Product outcome
 
-Free AI Mr. Joe Platform is a self-hosted, local-first AI workspace and provider control plane. It must remain useful with no paid subscription and no mandatory hosted account. Users may connect their own eligible free provider accounts, use local inference, or combine both. The software is open source; model inference, electricity, hardware, network, and third-party services are not guaranteed to be cost-free.
+Free Online AI Platform is a self-hosted, local-first AI workspace and provider control plane. It must remain useful with no paid subscription and no mandatory hosted account. Users may connect their own eligible free provider accounts, use local inference, or combine both. The software is open source; model inference, electricity, hardware, network, and third-party services are not guaranteed to be cost-free.
 
 Product identity:
-- Display name: **Free AI Mr. Joe Platform**
-- Intended npm distribution: **`free-ai-mr-joe-platform`** (not yet published; package ownership and availability must be checked before release)
+- Display name: **Free Online AI Platform**
+- Intended npm distribution: **`free-online-ai-platform`** (not yet published; package ownership and availability must be checked before release)
 - CLI executable: **`free-ai`**
-- Desktop application: **Free AI Mr. Joe Platform**
+- Desktop application: **Free Online AI Platform**
 - Existing repository and backend remain the source of truth.
 
 ## 2. Distribution targets
@@ -27,10 +27,10 @@ Keep the current Bash and PowerShell installers. They install the managed applic
 A small cross-platform bootstrap/management package now exists under `packages/cli`. It is designed to be published separately from the private root monorepo. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
 
 Required package contract:
-- Package: `free-ai-mr-joe-platform`
+- Package: `free-online-ai-platform`
 - Binary: `free-ai`
-- Install: `npm install --global free-ai-mr-joe-platform`
-- One-shot: `npx free-ai-mr-joe-platform --help`
+- Install: `npm install --global free-online-ai-platform`
+- One-shot: `npx free-online-ai-platform --help`
 - Initial implemented commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `update`, `uninstall`, `version`, `help`.
 - Planned future commands: `restore`, `providers`, and `models`; these are not exposed by the current CLI.
 - Support Windows PowerShell, macOS, and Linux; detect unsupported shells/architectures clearly.

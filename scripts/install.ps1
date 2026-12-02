@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\FreeAIPlatform"),
+    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\FreeOnlineAIPlatform"),
     [string]$Ref = "main",
     [switch]$NoStart
 )
@@ -13,11 +13,15 @@ Assert-Command "docker" "Install Docker Desktop, enable WSL 2 Linux containers, 
 docker compose version | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Docker Compose v2 is required." }
 Assert-Command "git" "Install Git for Windows and reopen PowerShell 7."
+$legacyInstallDir = Join-Path $env:LOCALAPPDATA "Programs\FreeAIPlatform"
+if (-not $PSBoundParameters.ContainsKey("InstallDir") -and (Test-Path -LiteralPath $legacyInstallDir) -and $legacyInstallDir -ne $InstallDir) {
+    throw "A legacy Free AI installation exists at $legacyInstallDir. Use its existing free-ai command and back up its database before any migration."
+}
 if (Test-Path -LiteralPath $InstallDir) { throw "Install directory already exists: $InstallDir. Use the installed free-ai command to update." }
 $parent = Split-Path -Parent $InstallDir
 New-Item -ItemType Directory -Path $parent -Force | Out-Null
-git clone --depth 1 --branch $Ref https://github.com/online-life/free-ai-platform.git $InstallDir
-if ($LASTEXITCODE -ne 0) { throw "Could not download Free AI Mr. Joe Platform source." }
+git clone --depth 1 --branch $Ref https://github.com/online-life/free-online-ai-platform.git $InstallDir
+if ($LASTEXITCODE -ne 0) { throw "Could not download Free Online AI Platform source." }
 $cli = Join-Path $InstallDir "scripts\free-ai.ps1"
 $bin = Join-Path $InstallDir "bin"
 New-Item -ItemType Directory -Path $bin -Force | Out-Null

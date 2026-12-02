@@ -20,8 +20,8 @@ running and that docker compose version succeeds.
 Open PowerShell 7:
 
 \`\`\`powershell
-git clone https://github.com/online-life/free-ai-platform.git
-Set-Location free-ai-platform
+git clone https://github.com/online-life/free-online-ai-platform.git
+Set-Location free-online-ai-platform
 pwsh -NoProfile -File .\scripts\docker-setup.ps1
 \`\`\`
 
