@@ -21,12 +21,44 @@
     "appId": "com.onlinelife.freeonlineaiplatform",
     "productName": "Free Online AI Platform",
     "asar": true,
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
     "artifactName": "Free-Online-AI-Platform-${version}-${os}-${arch}.${ext}",
-    "mac": { "category": "public.app-category.developer-tools", "target": ["dmg", "zip"] },
-    "win": { "target": ["nsis"], "artifactName": "Free-Online-AI-Platform-${version}-win-${arch}.${ext}" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true },
-    "linux": { "category": "Development", "target": ["AppImage", "deb", "rpm"], "artifactName": "Free-Online-AI-Platform-${version}-linux-${arch}.${ext}" }
-  }
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Free-Online-AI-Platform-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "category": "Development",
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "artifactName": "Free-Online-AI-Platform-${version}-linux-${arch}.${ext}",
+      "maintainer": "Mr. Joe"
+    }
+  },
+  "homepage": "https://github.com/online-life/free-ai-platform"
 }
