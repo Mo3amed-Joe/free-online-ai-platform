@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
 </p>
 
-> **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and CI-tested build, security, database, Runtime, and container checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
+> **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and build, static validation, security scans, dependency audit, and container configuration checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
 
 **Explore:** [Capabilities](#capabilities) · [Architecture](#architecture) · [Providers](#providers-and-models) · [Installation](#installation) · [Documentation](docs/README.md)
 
