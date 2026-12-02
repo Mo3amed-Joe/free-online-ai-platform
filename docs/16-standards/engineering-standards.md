@@ -1,4 +1,4 @@
-# Free AI Mr. Joe Platform Engineering Standards
+# Free Online AI Platform Engineering Standards
 
 Status: Project engineering baseline. These standards distinguish required design quality from the repository's current validation policy.
 
