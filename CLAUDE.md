@@ -1,8 +1,8 @@
-# Free AI Platform Engineering Instructions
+# Free AI Mr. Joe Platform Engineering Instructions
 
 ## Project Identity
 
-Free AI Platform is a general-purpose AI platform.
+Free AI Mr. Joe Platform is a general-purpose AI platform.
 It is not tied to one programming language, project, industry,
 database, model provider, or execution environment.
 
@@ -19,8 +19,8 @@ database, model provider, or execution environment.
 9. All provider communication must pass through the approved gateway.
 10. Paid models and paid services must not be routed or exposed.
 11. Verify current pricing and licensing before enabling any service.
-12. Every component needs technical specifications and acceptance tests.
-13. Run relevant tests after each implementation task.
+12. Every component needs technical specifications and explicit acceptance criteria.
+13. Run the available build, type, dependency, and security validations after each implementation task. The owner has explicitly removed automated test files and suites; do not recreate them without approval, and document the resulting regression risk.
 14. Report failures honestly.
 15. Record incomplete work and unresolved risks.
 16. Keep project contexts and files isolated.
@@ -34,7 +34,7 @@ database, model provider, or execution environment.
 3. Identify dependencies.
 4. Propose the smallest safe implementation plan.
 5. Implement only the approved scope.
-6. Run tests and security checks.
+6. Run build, type, dependency, and security checks.
 7. Review changed files.
 8. Report exact results.
 
@@ -45,8 +45,8 @@ database, model provider, or execution environment.
 - Files created or modified.
 - Implementation details.
 - Commands executed.
-- Tests executed.
-- Test results.
+- Validation commands executed.
+- Validation results and any checks not available.
 - Security considerations.
 - Known limitations.
 - Remaining work.
