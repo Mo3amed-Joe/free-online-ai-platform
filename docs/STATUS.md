@@ -1,7 +1,7 @@
 # Free AI Mr. Joe Platform — Current Release Status
 
 Last reviewed: 2 December 2026  
-Main baseline reviewed: `36181c7226395d61111f68567aa9f09b0acac7df`  
+Main baseline reviewed: `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`  
 Latest main change: documentation alignment for Claude Code and Codex guidance  
 Product display name: **Free AI Mr. Joe Platform**  
 npm CLI package: `free-ai-mr-joe-platform` (source package version 0.1.0; not published)  
@@ -21,7 +21,7 @@ The latest fully completed main-branch validation evidence available during this
 - CodeQL: passed.
 - Dependency Audit: passed.
 
-Main subsequently advanced to `36181c7226395d61111f68567aa9f09b0acac7df` with a documentation-only alignment change. Do not describe the earlier check results as a run against the later commit. Re-check CI and security workflows against the exact release candidate before publishing.
+Main subsequently advanced through documentation-only changes to `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`. No workflow run is associated with this final documentation commit in the available run evidence. Do not describe the earlier check results as a run against the later commit. Re-check CI and security workflows against the exact release candidate before publishing.
 
 Current CI validation includes frozen dependency installation, no-test-assets policy, documentation-link checks, Prisma validation/client generation, API/Runtime/Web builds, installer and CLI syntax checks, npm package dry-run, production dependency audit, and Docker Compose configuration. Windows installer PowerShell syntax is checked separately. Gitleaks and CodeQL run in dedicated workflows.
 

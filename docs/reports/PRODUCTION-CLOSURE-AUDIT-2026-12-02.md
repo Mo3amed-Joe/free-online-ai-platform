@@ -1,7 +1,7 @@
 # Production Closure Audit — 2 December 2026
 
 Repository: `online-life/free-ai-platform`  
-Reviewed main commit: `36181c7226395d61111f68567aa9f09b0acac7df`  
+Reviewed main commit: `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`  
 Review mode: remote source, repository-tree, workflow, package, and documentation inspection through the connected GitHub repository. The application was not executed in a local runtime during this review.
 
 ## Executive decision
@@ -91,7 +91,7 @@ The latest fully completed main-branch workflow evidence available during this r
 - CodeQL: passed.
 - Dependency Audit: passed.
 
-Main subsequently advanced to `36181c7226395d61111f68567aa9f09b0acac7df` with a documentation-only change. The earlier results must not be represented as checks on the later commit.
+Main subsequently advanced through documentation-only changes to `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`. No workflow run is associated with this final documentation commit in the available run evidence. The earlier results must not be represented as checks on the later commit.
 
 The current CI includes locked dependency installation, no-test-assets enforcement, documentation-link validation, Prisma validation/client generation, API/Runtime/Web builds, installer and CLI syntax validation, npm package dry-run, production dependency audit, Compose configuration validation, and Windows PowerShell syntax parsing. Gitleaks and CodeQL are separate workflows.
 
@@ -99,7 +99,7 @@ The product owner explicitly requires no tracked automated test files, test fixt
 
 ## Repository hygiene findings
 
-The main tree reviewed contains 422 tree entries and no test directories, fixtures, test/spec source files, or Vitest configuration. It does contain obsolete one-off layer/prelaunch generator scripts and internal historical planning artifacts that refer to removed test trees. PR #39 proposes removing 19 obsolete files and correcting stale Runtime/operations documentation; that cleanup is not part of `main` until the PR is merged.
+The main tree reviewed contains 399 tree entries and no test directories, fixtures, test/spec source files, or Vitest configuration. PR #39 was merged at `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`; it removed 19 obsolete generator/validator scripts and superseded internal prelaunch artifacts, corrected stale Runtime/operations documentation, and reconciled the public README and release status.
 
 ## Required closure gates
 
