@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT_DIR="${1:-$ROOT/release-artifacts}"
 OUTPUT_DIR="$(mkdir -p "$OUTPUT_DIR" && cd "$OUTPUT_DIR" && pwd)"
 VERSION="${RELEASE_VERSION:-$(node -p "require('$ROOT/package.json').version")}"
-ARCHIVE="$OUTPUT_DIR/free-ai-platform-$VERSION.tar.gz"
+ARCHIVE="$OUTPUT_DIR/free-ai-mr-joe-platform-$VERSION.tar.gz"
 CHECKSUM="$ARCHIVE.sha256"
 
 command -v tar >/dev/null || { echo "TAR_REQUIRED" >&2; exit 2; }
@@ -35,8 +35,8 @@ tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
   -C "$ROOT" -cf "$TEMP_TAR" \
   README.md LICENSE NOTICE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md \
   Dockerfile compose.yaml .dockerignore .env.docker.example \
-  package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json vitest.config.ts \
-  .npmrc .env.example apps packages services scripts tests docs docker
+  package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json \
+  .npmrc .env.example apps packages services scripts docs docker
 gzip -n -9 -c "$TEMP_TAR" > "$TEMP_GZ"
 mv -- "$TEMP_GZ" "$ARCHIVE"
 (cd "$OUTPUT_DIR" && sha256sum "$(basename "$ARCHIVE")") > "$TEMP_SUM"
