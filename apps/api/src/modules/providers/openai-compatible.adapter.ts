@@ -73,12 +73,13 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       const message = object(choice.message);
       const usage = object(response.usage);
       const normalizedUsage = numericUsage(usage);
+      const routing = normalizeRoutingMetadata(envelope.headers);
       return {
         output: message.content ?? message,
         ...(typeof response.id === "string" ? { providerRequestId: response.id } : {}),
         ...(typeof choice.finish_reason === "string" ? { finishReason: choice.finish_reason } : {}),
         ...(normalizedUsage ? { usage: normalizedUsage } : {}),
-        ...(normalizeRoutingMetadata(envelope.headers) ? { routing: normalizeRoutingMetadata(envelope.headers) } : {}),
+        ...(routing ? { routing } : {}),
       };
     }
 
@@ -92,11 +93,12 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       const response = envelope.payload;
       const usage = object(response.usage);
       const normalizedUsage = numericUsage(usage);
+      const routing = normalizeRoutingMetadata(envelope.headers);
       return {
         output: array(response.data).map((item) => object(item).embedding),
         ...(typeof response.id === "string" ? { providerRequestId: response.id } : {}),
         ...(normalizedUsage ? { usage: normalizedUsage } : {}),
-        ...(normalizeRoutingMetadata(envelope.headers) ? { routing: normalizeRoutingMetadata(envelope.headers) } : {}),
+        ...(routing ? { routing } : {}),
       };
     }
 
