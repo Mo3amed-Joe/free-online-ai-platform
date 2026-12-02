@@ -125,6 +125,8 @@ See [npm CLI release guide](docs/NPM-CLI.md) and [current release status](docs/S
 - [Privacy](PRIVACY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security reporting policy](SECURITY.md)
 
 ## License
 
