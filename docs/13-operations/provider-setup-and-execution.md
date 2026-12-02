@@ -29,6 +29,8 @@ URL; you must supply your own provider API key.
 | Mistral | https://api.mistral.ai/openai/v1 | https://docs.mistral.ai/inference/conversations/chat-completion |
 | Fireworks AI | https://api.fireworks.ai/inference/v1 | https://docs.fireworks.ai/ |
 | OpenAI | https://api.openai.com/v1 | https://platform.openai.com/docs/api-reference |
+| Ollama (local host) | http://host.docker.internal:11434/v1 | https://docs.ollama.com/openai |
+| LM Studio (local host) | http://host.docker.internal:1234/v1 | https://lmstudio.ai/docs/app/api/endpoints/openai |
 
 These are endpoint presets for the generic OpenAI-compatible adapter, not
 dedicated native integrations. Provider/model feature support may differ.
@@ -37,6 +39,23 @@ UNKNOWN. A preset is not evidence of a free tier. Review the provider's
 current official pricing, quotas, and privacy terms before changing those
 fields or enabling a model. Paid usage must remain blocked unless explicitly
 allowed by platform policy.
+
+### Local models from the host machine
+
+The Docker Compose API service maps host.docker.internal to the Docker host
+gateway. This lets the local connector reach Ollama on port 11434 or LM Studio
+on port 1234 without treating those addresses as public remote providers.
+
+The model server must listen on an interface reachable from Docker, not only
+127.0.0.1. For Ollama, configure OLLAMA_HOST=0.0.0.0:11434 before starting
+the service. For LM Studio, enable its local server and allow access from the
+Docker host network. Restrict the host firewall to the Docker bridge/Desktop
+network and do not expose these model ports to the public internet or an
+untrusted LAN. The gateway pins DNS resolution and accepts only RFC1918/ULA
+addresses for this explicit host-gateway connector.
+
+Local models are classified SELF_HOSTED, not VERIFIED_FREE. Hardware,
+electricity, model licenses, and data-handling obligations still apply.
 
 ## Configure a provider
 
