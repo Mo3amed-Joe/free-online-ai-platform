@@ -15,8 +15,9 @@ Two protocol families are required:
 | Claude Code | Anthropic Messages API | `/v1/messages` | Translate Anthropic message/content blocks, tool-use/tool-result turns, streaming events, stop reasons, and usage into the platform's normalized request/response contract. |
 | Codex CLI | OpenAI Responses API | `/v1/responses` | Implement Responses input items, output items, tool calls, streaming events, response lifecycle, and usage semantics. |
 | OpenAI-compatible coding clients | Chat Completions | `/v1/chat/completions` | Use the existing compatible adapter only where the client and selected model support the required feature set. |
+| OpenCode | Client-configured OpenAI-compatible or Anthropic provider, depending on selected mode/version | Future authenticated gateway endpoint | Add OpenCode configuration and verify streaming, tool calls, model IDs, cancellation and usage attribution; not currently certified. |
 
-A Chat Completions endpoint alone is not sufficient to claim Claude Code or Codex compatibility.
+A Chat Completions endpoint alone is not sufficient to claim Claude Code or Codex compatibility. OpenCode is a coding-agent client, not an upstream inference provider; its presence does not add model supply or quota.
 
 ## 2. Claude Code
 
@@ -44,7 +45,22 @@ Before enabling a model, verify:
 - Usage accounting, retries, cancellation, and idempotency.
 - Any client-version-specific custom provider configuration requirements.
 
-## 4. Free-only policy and user consent
+## 4. OpenCode
+
+OpenCode is an external coding-agent client. It must connect to a user-owned Free Online AI Platform gateway credential and must not receive any upstream provider API key. The platform's current API does not yet expose a certified OpenAI-compatible gateway endpoint for OpenCode; the existing project AI endpoint is an application API, not a drop-in OpenAI/Anthropic endpoint.
+
+Required before claiming OpenCode support:
+- Implement a dedicated, authenticated gateway token with tenant/user/project scope and revocation.
+- Expose the exact protocol endpoint(s) required by supported OpenCode versions.
+- Preserve streaming, tool/function calls, structured output, context limits, cancellation and usage.
+- Return the actual upstream provider/model and billing classification.
+- Enforce per-user/project/agent quota reservations before forwarding requests.
+- Keep all upstream credentials in the server-side Secret Vault.
+- Document a versioned OpenCode configuration example only after a clean client smoke test.
+
+Do not configure OpenCode directly with a provider key if the intent is to enforce Free AI policy and quotas.
+
+## 5. Free-only policy and user consent
 
 - The platform routes only to models whose current billing classification is verified as eligible under the selected policy.
 - Unknown pricing, trial-only credits, paid fallback routes, and stale eligibility evidence are blocked by default.
@@ -54,7 +70,7 @@ Before enabling a model, verify:
 - Users see the real upstream provider, model, billing classification, data-transfer destination, and quota impact before enabling a route.
 - Project-level tool permissions and approval gates remain enforced by the platform Runtime; the gateway must not bypass them.
 
-## 5. Rollout gates
+## 6. Rollout gates
 
 1. Publish versioned protocol contracts and a capability matrix.
 2. Implement the Anthropic Messages and OpenAI Responses gateway adapters separately from upstream provider adapters.
