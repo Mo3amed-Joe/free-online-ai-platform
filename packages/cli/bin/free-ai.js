@@ -460,6 +460,10 @@ async function main() {
     process.stdout.write("Native runtime configuration is valid.\n");
     return;
   }
+  if (command === "config-path") {
+    process.stdout.write(path.join(root, ".env") + "\n");
+    return;
+  }
   if (command === "url" || command === "api-url") {
     const { values } = await loadConfig(root);
     process.stdout.write(`http://127.0.0.1:${command === "url" ? values.WEB_PORT || 4173 : values.API_PORT || 3000}\n`);
