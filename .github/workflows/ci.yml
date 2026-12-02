@@ -36,6 +36,33 @@ jobs:
             exit 1
           }
           if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 or newer is required.' }
+      - name: Exercise secret generation and idempotent rerun with mocked Docker
+        shell: pwsh
+        run: |
+          $temp = Join-Path $env:RUNNER_TEMP ('freeai-installer-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path (Join-Path $temp 'scripts') -Force | Out-Null
+          Copy-Item (Join-Path $PWD 'scripts/docker-setup.ps1') (Join-Path $temp 'scripts/docker-setup.ps1')
+          function docker { $global:LASTEXITCODE = 0 }
+          & (Join-Path $temp 'scripts/docker-setup.ps1') -SkipHealthWait
+          $envFile = Join-Path $temp '.env'
+          if (-not (Test-Path $envFile)) { throw 'Installer did not create .env.' }
+          $values = @{}
+          Get-Content $envFile | ForEach-Object {
+            $parts = $_ -split '=', 2
+            if ($parts.Count -ne 2) { throw 'Malformed .env entry.' }
+            $values[$parts[0]] = $parts[1]
+          }
+          $expected = @('POSTGRES_ADMIN_PASSWORD','APP_DB_PASSWORD','BOOTSTRAP_TOKEN','SECRETS_MASTER_KEY')
+          if ($values.Count -ne 4 -or @($expected | Where-Object { -not $values.ContainsKey($_) }).Count -ne 0) { throw 'Required secrets are missing.' }
+          if ($values.POSTGRES_ADMIN_PASSWORD.Length -ne 64 -or $values.APP_DB_PASSWORD.Length -ne 64 -or $values.BOOTSTRAP_TOKEN.Length -ne 64) { throw 'Hex secrets have an invalid length.' }
+          if ([Convert]::FromBase64String($values.SECRETS_MASTER_KEY).Length -ne 32) { throw 'Master key must decode to 32 bytes.' }
+          $before = (Get-FileHash $envFile -Algorithm SHA256).Hash
+          & (Join-Path $temp 'scripts/docker-setup.ps1') -SkipHealthWait
+          $after = (Get-FileHash $envFile -Algorithm SHA256).Hash
+          if ($before -ne $after) { throw 'Installer overwrote an existing .env file.' }
+          $acl = (icacls.exe $envFile) -join ' '
+          if ($LASTEXITCODE -ne 0 -or $acl -match 'Everyone|BUILTIN\\Users') { throw 'Generated .env ACL is not sufficiently restricted.' }
+          Remove-Item $temp -Recurse -Force
 
   validate:
     name: Build, unit, integration and release checks
