@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ProviderOfferMetadataSchema } from "./provider-ecosystem.schemas";
 import { isIP } from "node:net";
 
 export const ProviderStatusSchema = z.enum([
@@ -116,6 +117,7 @@ export const GatewayRequestSchema = z.object({
 });
 
 export const ProviderModelDefinitionSchema = z.object({
+  ecosystem: ProviderOfferMetadataSchema.optional(),
   modelId: z.string().trim().min(1).max(160),
   displayName: z.string().trim().min(1).max(180),
   family: z.string().max(100).optional(),
