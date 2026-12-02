@@ -54,7 +54,7 @@ See [architecture](docs/ARCHITECTURE.md), [current status](docs/STATUS.md), and 
 
 ## Provider ecosystem
 
-Current presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, NVIDIA NIM, xAI/Grok, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, OmniRoute, LiteLLM, Bifrost, Ollama, LM Studio, vLLM and SGLang. See [provider presets and gateway connectors](docs/integrations/PROVIDER-PRESETS.md). Most cloud providers currently use the generic OpenAI-compatible adapter; this is not a complete native integration for every provider.
+The searchable ecosystem inventory includes coding-agent clients, hosted aggregators, self-hosted gateways, direct providers, inference providers, cloud AI platforms, local model servers, multimodal APIs and API-management gateways. The application inventory is maintained in `apps/web/src/provider-ecosystem-catalog.js`; see [provider ecosystem and connector coverage](docs/integrations/PROVIDER-PRESETS.md). Executable presets remain a smaller verified subset. Most cloud providers currently use the generic OpenAI-compatible adapter; this is not a complete native integration for every provider.
 
 The platform must classify every model offer independently as permanent free, limited free, trial, paid, self-hosted or unknown. Unknown pricing is never treated as free. Quotas, rate limits, regional access, terms and model availability are controlled by upstream providers.
 
