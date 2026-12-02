@@ -31,6 +31,19 @@ A verified offer requires evidence plus a bounded verification lifetime.
 A `FREE_PERMANENT` classification is rejected unless the record is verified.
 Absence of a quota value means **unknown**, not unlimited.
 
+A model can submit this contract through the dedicated top-level `ecosystem`
+field in the existing model-definition API. The management service persists it
+inside the existing model `metadata` JSON field and preserves older metadata
+when legacy clients update a model without sending the new field.
+
+The normalized offer is mapped into the legacy execution-policy columns:
+verified permanent-free offers map to the existing verified-free state;
+verified limited offers map to the existing limited state (which remains
+blocked until quota enforcement is implemented); trials and paid offers
+remain blocked by the free-only gateway; stale or unverified hosted offers
+are downgraded to `UNKNOWN`. Self-hosted offers are accepted only for an
+explicit local provider connector.
+
 ## Usage attribution and the 100T objective
 
 Usage is classified independently as hosted-free, local, trial/promotional,
