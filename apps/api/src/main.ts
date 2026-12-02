@@ -90,6 +90,7 @@ const openApi = {
     },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
+    "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
     "/api/v1/models": { get: { security: [{ bearerAuth: [] }], summary: "List currently available models", responses: { "200": { description: "Available models" } } } },
     "/api/v1/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Get global model visibility policy", responses: { "200": { description: "Model visibility settings" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update global model visibility policy", responses: { "200": { description: "Updated model visibility settings" } } } },
     "/api/v1/platform/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Read platform-wide model policy (platform owner)", responses: { "200": { description: "Platform model policy" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update platform-wide model policy (platform owner)", responses: { "200": { description: "Updated platform model policy" } } } },
@@ -758,6 +759,11 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   }
   if (path === "/api/v1/providers" && method === "POST") {
     send(response, 201, await providers.create(actor, await readJson(request)), requestId);
+    return;
+  }
+  const providerUsageMatch = path.match(/^\\/api\\/v1\\/providers\\/([a-zA-Z0-9_-]+)\\/usage$/);
+  if (providerUsageMatch && method === "GET") {
+    send(response, 200, await providers.getFreeLLMAPIUsage(actor, providerUsageMatch[1]!), requestId);
     return;
   }
   const providerActionMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/(test-connection|enable|disable|rotate-key|revoke-key)$/);
