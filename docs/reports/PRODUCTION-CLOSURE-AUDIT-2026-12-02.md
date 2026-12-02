@@ -17,8 +17,8 @@ No claim of zero vulnerabilities, bug-free behavior, complete provider compatibi
 - Default branch: `main`.
 - Latest main commit reviewed: `36181c7226395d61111f68567aa9f09b0acac7df`.
 - Public repository; no stable GitHub Release/tag was found.
-- Root workspace is private and named `free-ai-mr-joe-platform-workspace`.
-- Publishable CLI source package: `free-ai-mr-joe-platform`, version `0.1.0`, executable `free-ai`; not published to npm.
+- Root workspace is private and named `free-online-ai-platform-workspace`.
+- Publishable CLI source package: `free-online-ai-platform`, version `0.1.0`, executable `free-ai`; not published to npm.
 - License: Apache-2.0. Copyright notice: `Copyright 2026 Mr. Joe`.
 - No native desktop application project or signed desktop packages are present.
 - Current installers provide application-container/local-evaluation paths; they do not establish native Runtime parity on Windows or macOS.
