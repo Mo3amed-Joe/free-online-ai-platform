@@ -67,7 +67,7 @@ Do not advertise this repository as production-ready or publish a stable release
 - Windows 10/11: PowerShell 7, Docker Desktop, WSL 2/Linux containers and Git.
 - Desktop build targets: Windows x64 NSIS, macOS universal DMG/ZIP, Linux x64 AppImage/DEB/RPM; build success does not certify signed or clean-machine installation.
 
-These paths create a local Docker Compose stack. They do not establish native execution Runtime support on every OS or public production hosting.
+These source-evaluation paths create a local Docker Compose stack. The npm package is not published, and no stable end-user installer is available yet. They do not establish native execution Runtime support on every OS or public production hosting.
 
 ## Repository hygiene and validation policy
 
