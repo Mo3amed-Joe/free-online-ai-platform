@@ -79,7 +79,7 @@ export const providerPresets = Object.freeze([
     baseUrl: "http://host.docker.internal:4000/v1",
     documentationUrl: "https://docs.litellm.ai/docs/simple_proxy",
     requiresApiKey: true,
-    pricingMode: "SELF_HOSTED",
+    pricingMode: "UNKNOWN",
     freeTierStatus: "UNKNOWN",
   }),
   Object.freeze({
@@ -89,7 +89,7 @@ export const providerPresets = Object.freeze([
     baseUrl: "http://host.docker.internal:8080/v1",
     documentationUrl: "https://github.com/maximhq/bifrost",
     requiresApiKey: true,
-    pricingMode: "SELF_HOSTED",
+    pricingMode: "UNKNOWN",
     freeTierStatus: "UNKNOWN",
   }),
   Object.freeze({
@@ -99,7 +99,7 @@ export const providerPresets = Object.freeze([
     baseUrl: "http://host.docker.internal:3001/v1",
     documentationUrl: "https://freellmapi.co/",
     requiresApiKey: true,
-    pricingMode: "SELF_HOSTED",
+    pricingMode: "UNKNOWN",
     freeTierStatus: "UNKNOWN",
   }),
   Object.freeze({
@@ -190,7 +190,7 @@ export const providerPresets = Object.freeze([
     baseUrl: "http://host.docker.internal:20128/v1",
     documentationUrl: "https://github.com/cheaper-inference/OmniRoute",
     requiresApiKey: true,
-    pricingMode: "SELF_HOSTED",
+    pricingMode: "UNKNOWN",
     freeTierStatus: "UNKNOWN",
   }),
 ]);
