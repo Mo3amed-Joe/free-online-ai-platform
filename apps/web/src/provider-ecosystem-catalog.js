@@ -1,6 +1,7 @@
 // Ecosystem coverage inventory. Catalog membership is not proof of a working
 // connector, free quota, pricing, availability, or upstream compatibility.
-// Imported ecosystem lists are discovery leads only; each entry remains unverified.\n// A provider becomes executable only after its connector and model offer pass
+// Imported ecosystem lists are discovery leads only; each entry remains unverified.
+// A provider becomes executable only after its connector and model offer pass
 // protocol, auth, terms, pricing, quota, privacy and security verification.
 export const ecosystemCatalog = Object.freeze([
   { category: "Coding-agent clients", kind: "CLIENT", names: ["Claude Code","Codex CLI","Cline","OpenCode","Qwen Code","Roo Code","Goose","DeepSeek Harness","Crush","Kilo","MiMo Code","OpenClaw","Reasonix","Pi","Hermes","ZCode","Cursor"] },
