@@ -31,6 +31,7 @@ Commands:
   backup [file]         Create and verify a PostgreSQL backup
   config                Validate the Docker Compose configuration
   url                   Print the local web-console URL
+  api-url               Print the local API base URL
   version               Show CLI and installed platform versions
   update                Update a Git-based installation only
   uninstall             Remove application files; preserve database volume
@@ -298,7 +299,7 @@ async function main() {
     if (await lstat(path.join(root, ".git")).then(() => true).catch(() => false)) return runInstalled(root, ["update", ...args]);
     throw new Error("This installation was created from a release archive. Transactional release upgrades are not enabled yet; back up your data and wait for a verified upgrade workflow. Do not use git pull inside this installation.");
   }
-  if (!["start", "stop", "restart", "status", "logs", "backup", "config", "url", "uninstall"].includes(command)) {
+  if (!["start", "stop", "restart", "status", "logs", "backup", "config", "url", "api-url", "uninstall"].includes(command)) {
     throw new Error(`Unknown command: ${command}. Run 'free-ai --help'.`);
   }
   if (!(await lstat(path.join(root, "compose.yaml")).then(() => true).catch(() => false))) {
