@@ -113,6 +113,16 @@ export const providerPresets = Object.freeze([
     freeTierStatus: "UNKNOWN",
   }),
   Object.freeze({
+    key: "bifrost-local",
+    name: "Bifrost Gateway (local)",
+    providerType: "LOCAL_OPENAI_COMPATIBLE",
+    baseUrl: "http://host.docker.internal:8080/v1",
+    documentationUrl: "https://docs.getbifrost.ai/quickstart/gateway/setting-up",
+    requiresApiKey: true,
+    pricingMode: "SELF_HOSTED",
+    freeTierStatus: "UNKNOWN",
+  }),
+  Object.freeze({
     key: "ollama-local",
     name: "Ollama (local host)",
     providerType: "LOCAL_OPENAI_COMPATIBLE",
