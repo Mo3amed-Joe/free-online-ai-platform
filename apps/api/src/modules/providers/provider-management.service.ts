@@ -459,11 +459,8 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      if (provider.billingMode === "FREE_LIMITED" || provider.freeTierStatus === "VERIFIED_LIMITED") {
-        throw new Error("PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE");
-      }
-      // Mixed gateways are enabled at the connection level. Each model remains
-      // UNKNOWN by default and must pass the model-level free-only policy.
+      // Mixed-tier gateways can be enabled as connections. Each model is
+      // independently checked before it enters the free execution pool.
     }
     return withTenantTransaction(actor, async (tx) => {
       const updated = await tx.providerConnection.update({
@@ -619,10 +616,9 @@ export class ProviderManagementService {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
       const freeVerified = (model.billingMode === "SELF_HOSTED" && !isLocalAggregatorProviderKey(model.provider.key)) ||
-        (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
-      if (model.billingMode === "FREE_LIMITED" || model.freeTierStatus === "VERIFIED_LIMITED") {
-        throw new Error("MODEL_QUOTA_ENFORCEMENT_UNAVAILABLE");
-      }
+        (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
+        (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" &&
+          hasConfiguredQuotaLimits(model.rateLimits));
       if (!freeVerified) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
       const availableCapabilities = new Set([
         "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "STRUCTURED_OUTPUT",
@@ -729,5 +725,14 @@ async function recordAudit(
       metadata: toPrismaJson({ ...metadata, projectId: actor.projectId || null }),
     },
     select: { id: true },
+  });
+}
+
+function hasConfiguredQuotaLimits(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const keys = ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"];
+  return keys.some((key) => {
+    const candidate = (value as Record<string, unknown>)[key];
+    return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0;
   });
 }
