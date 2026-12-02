@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "Free AI Platform installer: validating environment and applying database migrations."
+echo "Free Online AI Platform source setup: validating environment and applying database migrations."
 fail() { echo "$1" >&2; exit 2; }
 command -v node >/dev/null || fail "NODE_REQUIRED"
 command -v pnpm >/dev/null || fail "PNPM_REQUIRED"
@@ -22,4 +22,4 @@ pnpm prisma:migrate:deploy
 pnpm api:build
 pnpm web:build
 pnpm --filter @free-ai/ai-runtime build
-echo "FREE_AI_PLATFORM_INSTALLATION_READY: migrations and builds passed; configure the API service and complete owner bootstrap before use."
+echo "FREE_ONLINE_AI_PLATFORM_SOURCE_SETUP_READY: migrations and builds passed; configure the API service and complete owner bootstrap before use."
