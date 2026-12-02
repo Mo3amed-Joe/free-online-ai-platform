@@ -44,9 +44,7 @@ cd free-online-ai-platform
 bash scripts/docker-setup.sh
 \`\`\`
 
-The Bash setup script creates a private .env (mode 0600) with fresh random
-database passwords, a one-time bootstrap token, and a 32-byte secret-encryption
-key. It does not print those values and never overwrites an existing .env.
+The Bash setup script creates a private .env (mode 0600) with a per-user Compose project name, available loopback ports, fresh random database passwords, a one-time bootstrap token, and a 32-byte secret-encryption key. It does not print those values and never overwrites an existing .env.
 Keep a secure backup of .env: losing SECRETS_MASTER_KEY makes stored provider
 credentials unreadable.
 
@@ -54,11 +52,13 @@ credentials unreadable.
 
 \`\`\`bash
 docker compose ps
-curl --fail --silent --show-error http://127.0.0.1:3000/api/v1/health
-curl --fail --silent --show-error http://127.0.0.1:4173/health
+API_URL="$(bash scripts/free-ai api-url)"
+WEB_URL="$(bash scripts/free-ai url)"
+curl --fail --silent --show-error "$API_URL/api/v1/health"
+curl --fail --silent --show-error "$WEB_URL/health"
 \`\`\`
 
-Open http://127.0.0.1:4173. Read the bootstrap token from .env using the
+Open the URL printed by `bash scripts/free-ai url`. Read the bootstrap token from .env using the
 platform-appropriate command:
 
 Windows PowerShell:
@@ -145,8 +145,7 @@ or certified.
 ## Troubleshooting
 
 - Docker daemon unavailable: start Docker Desktop/Engine and retry.
-- Port already in use: stop the conflicting service or change the loopback
-  port mappings in compose.yaml; keep WEB_ORIGIN and API_BASE_URL consistent.
+- Port already in use: the installer searches for an available port in the per-user range. If all ports are occupied, edit `FREE_AI_API_PORT` and `FREE_AI_WEB_PORT` in `.env`, then restart Compose.
 - API unhealthy: inspect docker compose logs api db. The API waits for
   PostgreSQL, applies migrations, then starts.
 - Owner bootstrap unavailable: confirm the bootstrap token is present and
