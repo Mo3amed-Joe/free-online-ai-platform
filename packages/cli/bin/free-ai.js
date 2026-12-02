@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash, randomBytes } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, createWriteStream, closeSync, openSync } from "node:fs";
+import { createReadStream, createWriteStream, closeSync, existsSync, openSync } from "node:fs";
 import { chmod, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -163,14 +163,29 @@ function assertConfig(values) {
   }
 }
 
-function pnpm(args, root) {
-  if (!commandExists(process.platform === "win32" ? "pnpm.cmd" : "pnpm")) {
-    throw new Error("pnpm 9.12.0 is required. Install the repository-pinned package manager with Corepack, then retry.");
-  }
-  run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, { cwd: root });
+async function ensurePnpm(root) {
+  const entry = path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs");
+  if (existsSync(entry)) return entry;
+  const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+  if (!commandExists(npmCommand)) throw new Error("npm is required to provision the pinned package manager in the private application directory.");
+  const toolsRoot = path.join(root, ".runtime");
+  await mkdir(toolsRoot, { recursive: true, mode: 0o700 });
+  run(npmCommand, ["install", "--prefix", toolsRoot, "--no-save", "--no-package-lock", "pnpm@9.12.0"], {
+    cwd: root,
+    shell: process.platform === "win32",
+  });
+  if (!existsSync(entry)) throw new Error("The pinned pnpm 9.12.0 runtime could not be provisioned.");
+  return entry;
+}
+
+function pnpm(args, root, env = process.env) {
+  const entry = path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs");
+  if (!existsSync(entry)) throw new Error("The private pnpm runtime is missing. Run 'free-ai install' to repair it.");
+  run(process.execPath, [entry, ...args], { cwd: root, env, shell: false });
 }
 
 async function prepareApplication(root, values) {
+  await ensurePnpm(root);
   pnpm(["install", "--frozen-lockfile"], root);
   const env = {
     ...process.env,
@@ -258,7 +273,8 @@ async function startPlatform(root) {
     throw new Error("Dependencies are not installed. Run 'free-ai install' first.");
   }
   const env = { ...process.env, ...values, NODE_ENV: "production" };
-  run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["prisma:migrate:deploy"], { cwd: root, env, shell: process.platform === "win32" });
+  await ensurePnpm(root);
+  pnpm(["prisma:migrate:deploy"], root, env);
   await startService(root, "api", values);
   if (!await waitHealth(`http://127.0.0.1:${values.API_PORT || 3000}/api/v1/health`)) {
     throw new Error("API did not become healthy. Inspect var/log/api.log; the PostgreSQL connection and migrations must be valid.");
@@ -355,9 +371,6 @@ async function installFromRelease(noStart) {
   if (!commandExists("node")) throw new Error("Node.js 22+ is required.");
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   if (nodeMajor < 22) throw new Error("Node.js 22 or newer is required.");
-  if (!commandExists(process.platform === "win32" ? "pnpm.cmd" : "pnpm")) {
-    throw new Error("pnpm 9.12.0 is required. Enable Corepack and activate the repository-pinned package manager.");
-  }
   if (!commandExists("tar")) throw new Error("The tar utility is required.");
   const release = await requestJson(RELEASE_API);
   if (release.draft || release.prerelease || !/^v?\d+\.\d+\.\d+$/.test(release.tag_name || "")) {
@@ -471,7 +484,8 @@ async function main() {
     process.stdout.write(`${APP_NAME} native runtime diagnostics\n`);
     for (const [label, ok] of [
       ["Node.js 22+", Number(process.versions.node.split(".")[0]) >= 22],
-      ["pnpm", commandExists(process.platform === "win32" ? "pnpm.cmd" : "pnpm")],
+      ["npm (for private package-manager bootstrap)", commandExists(process.platform === "win32" ? "npm.cmd" : "npm")],
+      ["private pnpm runtime", existsSync(path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs"))],
       ["PostgreSQL connection configured", Boolean(values.DATABASE_URL)],
       ["pg_dump backup utility", commandExists("pg_dump")],
     ]) process.stdout.write(`  [${ok ? "OK" : "MISSING"}] ${label}\n`);
