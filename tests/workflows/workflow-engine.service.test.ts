@@ -67,7 +67,7 @@ describe("WorkflowEngineService durable run control", () => {
     expect(repository.claimRun).toHaveBeenCalledWith(expect.objectContaining({
       tenantId: actor.tenantId, runId, projectId, leaseMs: 30_000,
     }));
-    expect(repository.updateRun.mock.calls.every((call) => call[4]?.fencingToken === 1n)).toBe(true);
+    expect(vi.mocked(repository.updateRun).mock.calls.every((call) => call[4]?.fencingToken === 1n)).toBe(true);
     expect(repository.releaseRunLease).toHaveBeenCalledWith(expect.objectContaining({
       tenantId: actor.tenantId, runId, projectId, fencingToken: 1n,
     }));
@@ -93,7 +93,8 @@ describe("WorkflowEngineService durable run control", () => {
   it("aborts an active provider-backed step when the run is cancelled", async () => {
     const { run, repository } = fixtures({ id: "agent", type: "AGENT", config: { agentId: "agent-a" } });
     const executor: WorkflowStepExecutor = {
-      execute: vi.fn(({ signal }) => new Promise((_resolve, reject) => {
+      execute: vi.fn((input: Parameters<WorkflowStepExecutor["execute"]>[0]) => new Promise((_resolve, reject) => {
+        const { signal } = input;
         signal.addEventListener("abort", () => reject(new Error("PROVIDER_CANCELLED")), { once: true });
       })),
     };
