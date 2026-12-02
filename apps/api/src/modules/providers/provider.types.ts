@@ -30,6 +30,8 @@ export interface ProviderModelRecord {
   contextWindow: number | null;
   maxOutputTokens: number | null;
   rateLimits: Record<string, unknown>;
+  offerVerified: boolean;
+  offerExpiresAt: string | null;
 }
 
 export interface ProviderRequestScope {
