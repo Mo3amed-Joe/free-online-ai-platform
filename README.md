@@ -98,6 +98,15 @@ are checkpointed, but an interrupted active model step is rerun from its last
 completed boundary. A durable outbox/worker service, fair scheduling,
 mid-step checkpoints and tool execution remain incomplete.
 
+## Coding-agent clients
+
+Claude Code and Codex are planned client integrations, not currently certified
+features. The platform must provide separate Anthropic Messages and OpenAI
+Responses compatibility interfaces before either client can be pointed at its
+free-model router. The existing Chat Completions adapter is not sufficient.
+No paid subscription, OAuth entitlement, quota, or rate limit is bypassed.
+See [Claude Code and Codex compatibility requirements](docs/integrations/CODING-AGENT-CLIENTS.md).
+
 ## Freelance workspace
 
 A full freelancer marketplace is not yet implemented. Profiles, service
