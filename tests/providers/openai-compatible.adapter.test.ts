@@ -54,6 +54,44 @@ describe("OpenAI-compatible adapter", () => {
     );
   });
 
+  it("reads the authenticated FreeLLMAPI monthly usage ledger with per-key caps", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      month: "2026-12",
+      resetsAt: "2027-01-01T00:00:00.000Z",
+      requests: 152,
+      tokens: 104000000,
+      byPlatform: [{ platform: "opencode", requests: 90, tokens: 80000000 }],
+      byKey: [{
+        keyId: 3, platform: "opencode", label: "work laptop", enabled: true,
+        requests: 90, tokens: 80000000, requestCap: null, tokenCap: 50000000,
+      }],
+    }), { status: 200 }));
+    const adapter = new OpenAICompatibleAdapter(
+      "freellmapi", "http://host.docker.internal:3001/v1", fetcher,
+      { authenticationType: "BEARER", allowLocal: true }, async () => ["192.168.65.254"],
+    );
+    await expect(adapter.getUsage?.("unified-key")).resolves.toMatchObject({
+      month: "2026-12", requests: 152, tokens: 104000000,
+      byPlatform: [{ platform: "opencode", requests: 90, tokens: 80000000 }],
+      byKey: [{ keyId: 3, requestCap: null, tokenCap: 50000000 }],
+    });
+    expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe("http://host.docker.internal:3001/v1/usage");
+    expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer unified-key");
+  });
+
+  it("rejects malformed FreeLLMAPI usage snapshots and does not expose usage on other adapters", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      month: "not-a-month", resetsAt: "invalid", requests: -1, tokens: "unknown", byPlatform: [], byKey: [],
+    }), { status: 200 }));
+    const adapter = new OpenAICompatibleAdapter(
+      "freellmapi", "http://host.docker.internal:3001/v1", fetcher,
+      { authenticationType: "BEARER", allowLocal: true }, async () => ["192.168.65.254"],
+    );
+    await expect(adapter.getUsage?.("unified-key")).rejects.toThrow("PROVIDER_USAGE_RESPONSE_INVALID");
+    const other = new OpenAICompatibleAdapter("other-provider", "https://example.test/v1", fetcher, {}, publicDns);
+    await expect(other.getUsage?.("key")).rejects.toThrow("PROVIDER_USAGE_UNSUPPORTED");
+  });
+
   it("supports model discovery and embeddings, but rejects unsupported modalities", async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ id: "alpha" }, { id: "beta" }] })))
