@@ -20,7 +20,7 @@
 
 > **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and CI-tested build, security, database, Runtime, and container checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
 
-**Explore:** [Capabilities](#capabilities) · [Architecture](#architecture) · [Providers](#providers-and-models) · [Installation](#installation) · [Documentation](docs/README.md)
+**Explore:** [Capabilities](#capabilities) · [Architecture](#architecture) · [Providers](#providers-and-models) · [Installation](#installation) · [Product expansion](docs/PRODUCT-EXPANSION-SPEC.md) · [Documentation](docs/README.md)
 
 ## Overview
 
@@ -84,10 +84,12 @@ flow. The platform does not claim a complete autonomous agent system.
 
 ## Installation
 
-Free AI Platform is installed as a self-hosted application in a managed
-system directory. It is **not** installed inside another Node.js project and
-is not currently published as an npm package. Docker Compose runs the API,
-web console, and PostgreSQL with ports bound to loopback for local evaluation.
+Free AI Platform is currently installed as a self-hosted application in a managed
+system directory. The existing system installer and `free-ai` CLI are available;
+the npm distribution package and native desktop applications are planned and
+not yet published. Do not run `npm install -g @online-life/free-ai-platform`
+until a versioned npm release is announced. Docker Compose currently runs the
+API, web console, and PostgreSQL with ports bound to loopback for local evaluation.
 
 ### Linux and macOS
 
@@ -164,6 +166,10 @@ preserves PostgreSQL data.
 
 A real external inference test has not yet been certified on a clean
 installation. Provider setup is not proof of successful inference.
+
+## Product distribution roadmap
+
+The product direction includes three distribution channels: managed system installation, a publishable npm CLI/TypeScript SDK, and native desktop applications for Windows, macOS, and Linux. The npm and desktop deliverables are not yet implemented or released. See the [Product Expansion Specification](docs/PRODUCT-EXPANSION-SPEC.md) and [Roadmap](docs/ROADMAP.md) for the contracts, provider ecosystem, quota model, and acceptance gates.
 
 ## Technology stack
 
