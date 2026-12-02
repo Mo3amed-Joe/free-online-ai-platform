@@ -27,6 +27,9 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Install npm with OIDC trusted publishing support
+        run: npm install --global npm@^11.5.1
       - name: Verify CLI version matches release tag
         shell: bash
         run: |
@@ -35,6 +38,7 @@ jobs:
           TAG="${GITHUB_REF_NAME#v}"
           test "$VERSION" = "$TAG"
           test "$WORKSPACE_VERSION" = "$TAG"
+          npm --version
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)
       - name: Publish with npm provenance
