@@ -32,7 +32,8 @@ function Show-Help {
     Write-Host "  update         Pull latest selected Git ref and rebuild"
     Write-Host "  backup [file]  Create and verify PostgreSQL backup"
     Write-Host "  config         Validate Compose"
-    Write-Host "  url            Print local console URL\n  api-url        Print local API base URL"
+    Write-Host "  url            Print local console URL"
+    Write-Host "  api-url        Print local API base URL"
     Write-Host "  version        Print product version and Git revision"
     Write-Host "  uninstall      Remove app; preserve database volume"
     Write-Host "Options: --help, -h, --version, -v"
@@ -83,8 +84,8 @@ switch ($Command) {
     "restart" { Compose @("restart","api","web") }
     "status" {
         Compose @("ps")
-        try { Invoke-WebRequest "http://127.0.0.1:3000/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
-        try { Invoke-WebRequest "http://127.0.0.1:4173/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$ApiPort/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$WebPort/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
     }
     "logs" { if ($Argument) { Compose @("logs","-f","--tail=200",$Argument) } else { Compose @("logs","-f","--tail=200","api","web") } }
     "update" {
@@ -200,8 +201,8 @@ switch ($Command) {
         if (Test-Path (Join-Path $Root ".env")) { Write-Host "  [OK] Private environment file exists" }
         else { Write-Host "  [WARN] .env not created yet; run free-ai install" }
         foreach ($endpoint in @(
-            @{ Name = "API"; Url = "http://127.0.0.1:3000/api/v1/health" },
-            @{ Name = "Web"; Url = "http://127.0.0.1:4173/health" }
+            @{ Name = "API"; Url = "http://127.0.0.1:$ApiPort/api/v1/health" },
+            @{ Name = "Web"; Url = "http://127.0.0.1:$WebPort/health" }
         )) {
             try { Invoke-WebRequest $endpoint.Url -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "  [OK] $($endpoint.Name) health" }
             catch { Write-Host "  [INFO] $($endpoint.Name) is not healthy (services may be stopped)" }
@@ -214,8 +215,8 @@ switch ($Command) {
     "restart" { Compose @("restart","api","web") }
     "status" {
         Compose @("ps")
-        try { Invoke-WebRequest "http://127.0.0.1:3000/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
-        try { Invoke-WebRequest "http://127.0.0.1:4173/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$ApiPort/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$WebPort/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
     }
     "logs" { if ($Argument) { Compose @("logs","-f","--tail=200",$Argument) } else { Compose @("logs","-f","--tail=200","api","web") } }
     "update" {
@@ -333,8 +334,8 @@ switch ($Command) {
         if (Test-Path (Join-Path $Root ".env")) { Write-Host "  [OK] Private environment file exists" }
         else { Write-Host "  [WARN] .env not created yet; run free-ai install" }
         foreach ($endpoint in @(
-            @{ Name = "API"; Url = "http://127.0.0.1:3000/api/v1/health" },
-            @{ Name = "Web"; Url = "http://127.0.0.1:4173/health" }
+            @{ Name = "API"; Url = "http://127.0.0.1:$ApiPort/api/v1/health" },
+            @{ Name = "Web"; Url = "http://127.0.0.1:$WebPort/health" }
         )) {
             try { Invoke-WebRequest $endpoint.Url -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "  [OK] $($endpoint.Name) health" }
             catch { Write-Host "  [INFO] $($endpoint.Name) is not healthy (services may be stopped)" }
@@ -347,8 +348,8 @@ switch ($Command) {
     "restart" { Compose @("restart","api","web") }
     "status" {
         Compose @("ps")
-        try { Invoke-WebRequest "http://127.0.0.1:3000/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
-        try { Invoke-WebRequest "http://127.0.0.1:4173/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$ApiPort/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$WebPort/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
     }
     "logs" { if ($Argument) { Compose @("logs","-f","--tail=200",$Argument) } else { Compose @("logs","-f","--tail=200","api","web") } }
     "update" {
