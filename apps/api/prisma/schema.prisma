@@ -1238,6 +1238,7 @@ model ProviderQuotaReservation {
   window ProviderQuotaWindow @relation(fields: [tenantId, windowId], references: [tenantId, id], onDelete: Cascade)
   ledgerEntries ProviderQuotaLedgerEntry[]
 
+  @@unique([tenantId, id])
   @@unique([tenantId, requestId])
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, status, expiresAt])
@@ -1267,7 +1268,7 @@ model ProviderQuotaLedgerEntry {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   offer ProviderQuotaOffer @relation(fields: [tenantId, offerId], references: [tenantId, id], onDelete: Cascade)
   window ProviderQuotaWindow @relation(fields: [tenantId, windowId], references: [tenantId, id], onDelete: Cascade)
-  reservation ProviderQuotaReservation? @relation(fields: [tenantId, reservationId], references: [tenantId, id], onDelete: SetNull)
+  reservation ProviderQuotaReservation? @relation(fields: [tenantId, reservationId], references: [tenantId, id], onDelete: Restrict)
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, requestId, createdAt])
