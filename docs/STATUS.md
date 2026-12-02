@@ -1,7 +1,7 @@
 # Free Online AI Platform — Release Status
 
 Last reviewed: 2 December 2026  
-Source baseline: `main` at `281c037be5dbbfba5216277b0f80adce2930fc3f`; desktop and per-user runtime work is tracked in PR #45.  
+Source baseline: `main` at `3f30e2100b62a101b12d48b9e5248e24c6764948`; desktop and per-user runtime work is tracked in PR #45.  
 Product name: **Free Online AI Platform**  
 Planned npm package: `free-online-ai-platform` — not published; registry ownership is unverified.  
 CLI executable: `free-ai`  
@@ -13,7 +13,7 @@ Release state: **PRE-RELEASE — NO STABLE TAG OR PUBLISHED PACKAGE**.
 
 Do not claim production readiness, publish a stable release, or advertise the npm installation command as available. The current source is a development/local-evaluation platform. A successful build is not proof of live inference, end-to-end agent operation, clean-host installation, backup recovery, native desktop behavior, or production security.
 
-The GitHub repository has been renamed to `online-life/free-online-ai-platform`; verify canonical URLs, clone URL, webhooks and workflow links after repository-level changes.
+The GitHub repository rename from `online-life/free-ai-platform` to `online-life/free-online-ai-platform` is complete and the canonical repository URL is live. Verify external integrations, webhooks, clone remotes and any cached links against the new URL.
 
 The npm package name is not reserved by the repository. The owner must verify and claim it in the npm registry. A web search result or an npm 404 is not proof that the name is publishable or that the owner controls it.
 
@@ -36,8 +36,7 @@ The npm package name is not reserved by the repository. The owner must verify an
 - Provider usage snapshots are not reconciled into a complete local quota ledger for each user, provider account, API key, model, and agent.
 - Tool-declaring agents are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery and mid-step checkpoints remain incomplete.
 - Compose does not provision or start a Runtime worker. The current workspace/process sandbox is Linux-only and requires Linux sandbox prerequisites. Native Windows/macOS Runtime parity is not implemented or certified.
-- A first Electron desktop shell now exists under `apps/desktop`, with Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets plus a manual/matrix packaging workflow. These are unsigned build targets, not yet verified release installers; clean-machine smoke checks, signing, notarization, auto-update and rollback remain incomplete.
-- The desktop shell currently bootstraps the npm CLI (Node.js 22+ and npm required) and delegates local services to Docker Compose. It does not bundle Docker or a database engine.
+- A first Electron desktop shell exists under `apps/desktop`, with Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets plus a CI packaging matrix. These are unsigned build outputs, not verified release installers; clean-machine smoke checks, signing, notarization, auto-update and rollback remain incomplete.
 - The freelance marketplace, human workforce contracts, payments, disputes, escrow and payouts are not implemented as a complete product domain.
 - The npm package has not been published. npm name ownership, Trusted Publisher configuration, first OIDC publish, clean-host install, upgrade and rollback are unverified.
 - The source archive checksum detects corruption but is not a publisher signature. The release workflow emits a manifest and SHA-256 file; signed source provenance and an SBOM still need to be added and verified before a stable production release.
@@ -59,7 +58,7 @@ Historical test results from commits before removal are historical evidence only
 
 ## Required release gates
 
-1. Verify the renamed GitHub repository's canonical URL, default branch, clone URL, webhooks and workflow links.
+1. Verify the completed repository rename across external integrations, webhooks, clone remotes, badges, documentation links and workflow references.
 2. Verify that `free-online-ai-platform` is available and can be owned by the intended npm account; create/claim it and enable account-level 2FA.
 3. Configure npm Trusted Publishing for the exact repository, workflow filename `npm-publish.yml`, and GitHub environment `npm-publish`. Verify the first OIDC publish within npm's two-day trust-configuration window. Do not store a long-lived npm write token in GitHub.
 4. Configure main branch rules, protected release tags, and the `npm-publish` environment approval policy.
