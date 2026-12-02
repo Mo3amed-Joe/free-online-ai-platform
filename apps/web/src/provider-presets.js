@@ -79,7 +79,7 @@ export const providerPresets = Object.freeze([
     baseUrl: "http://host.docker.internal:3001/v1",
     documentationUrl: "https://freellmapi.co/",
     requiresApiKey: true,
-    pricingMode: "UNKNOWN",
+    pricingMode: "SELF_HOSTED",
     freeTierStatus: "UNKNOWN",
   }),
   Object.freeze({
