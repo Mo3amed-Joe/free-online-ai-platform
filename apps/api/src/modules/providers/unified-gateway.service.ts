@@ -20,6 +20,7 @@ export interface GatewayUsageRecorder {
     success: boolean;
     durationMs: number;
     usage?: ProviderExecutionResult["usage"];
+    routing?: ProviderExecutionResult["routing"];
     errorCode?: string;
   }): Promise<void>;
 }
@@ -139,6 +140,7 @@ export class UnifiedGatewayService {
       success: true,
       durationMs: Date.now() - started,
       ...(result.usage ? { usage: result.usage } : {}),
+      ...(result.routing ? { routing: result.routing } : {}),
     });
     return result;
   }
