@@ -5,6 +5,7 @@ import {
   QuotaWindowSchema,
   mergeProviderModelMetadata,
   readProviderOfferMetadata,
+  toLegacyOfferPolicy,
   UsageAttributionSchema,
 } from "../../apps/api/src/modules/providers/provider-ecosystem.schemas";
 
@@ -36,6 +37,39 @@ const verifiedOffer = {
 };
 
 describe("provider ecosystem contracts", () => {
+
+
+  it("maps stale hosted offers to UNKNOWN so the free-only gateway blocks them", () => {
+    const stale = ProviderOfferMetadataSchema.parse({
+      ...verifiedOffer,
+      verificationState: "STALE",
+    });
+    expect(toLegacyOfferPolicy(stale)).toEqual({
+      billingMode: "UNKNOWN",
+      freeTierStatus: "UNKNOWN",
+    });
+  });
+
+  it("maps verified limited offers to the existing quota-blocked state", () => {
+    const limited = ProviderOfferMetadataSchema.parse(verifiedOffer);
+    expect(toLegacyOfferPolicy(limited)).toEqual({
+      billingMode: "FREE_LIMITED",
+      freeTierStatus: "VERIFIED_LIMITED",
+    });
+  });
+
+  it("keeps self-hosted inference distinct from hosted free offers", () => {
+    const local = ProviderOfferMetadataSchema.parse({
+      schemaVersion: 1,
+      billingClass: "SELF_HOSTED",
+      verificationState: "UNVERIFIED",
+      provenance: { sourceKind: "LOCAL_RUNTIME", sourceId: "ollama-local" },
+    });
+    expect(toLegacyOfferPolicy(local)).toEqual({
+      billingMode: "SELF_HOSTED",
+      freeTierStatus: "UNKNOWN",
+    });
+  });
 
   it("preserves validated ecosystem metadata when legacy model forms omit it", () => {
     const existing = { ecosystem: verifiedOffer, legacyTag: "keep-me" };
