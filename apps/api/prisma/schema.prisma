@@ -1140,3 +1140,79 @@ model RuntimeLog {
   @@index([tenantId, deviceId, createdAt])
   @@map("runtime_logs")
 }
+
+
+// Provider quota accounting is scoped to a tenant, project, model offer and
+// opaque credential fingerprint. Provider-reported snapshots are kept
+// separately from locally reserved/consumed usage.
+model ProviderQuotaWindow {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  projectId String
+  providerId String
+  providerModelId String
+  credentialScopeHash String
+  windowKind String
+  windowStart DateTime
+  windowEnd DateTime
+  source String
+  requestLimit Int?
+  tokenLimit BigInt?
+  requestsReserved Int @default(0)
+  tokensReserved BigInt @default(0)
+  requestsConsumed Int @default(0)
+  tokensConsumed BigInt @default(0)
+  observedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, projectId, providerModelId, credentialScopeHash, windowKind, windowStart])
+  @@index([tenantId, projectId, providerModelId, windowEnd])
+  @@index([providerId, providerModelId, credentialScopeHash])
+  @@map("provider_quota_windows")
+}
+
+model ProviderQuotaReservation {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  projectId String
+  providerId String
+  providerModelId String
+  credentialScopeHash String
+  requestId String
+  idempotencyKey String
+  status String @default("RESERVED")
+  reservedInputTokens Int @default(0)
+  reservedOutputTokens Int @default(0)
+  actualInputTokens Int?
+  actualOutputTokens Int?
+  windowIds String[] @default([])
+  expiresAt DateTime
+  settledAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, idempotencyKey])
+  @@unique([tenantId, requestId])
+  @@index([tenantId, projectId, status, expiresAt])
+  @@index([providerId, providerModelId, credentialScopeHash, createdAt])
+  @@map("provider_quota_reservations")
+}
+
+model ProviderQuotaSnapshot {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  projectId String
+  providerId String
+  providerModelId String
+  credentialScopeHash String
+  source String
+  snapshot Json
+  observedAt DateTime
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, projectId, providerModelId, observedAt])
+  @@index([providerId, providerModelId, credentialScopeHash, observedAt])
+  @@map("provider_quota_snapshots")
+}
