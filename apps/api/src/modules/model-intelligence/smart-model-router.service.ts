@@ -31,7 +31,7 @@ export class SmartModelRouterService {
     private readonly gateway: UnifiedGatewayService,
   ) {}
 
-  async execute(raw: unknown, scope: ProviderRequestScope): Promise<SmartModelRouterResult> {
+  async execute(raw: unknown, scope: ProviderRequestScope, signal?: AbortSignal): Promise<SmartModelRouterResult> {
     const input = SmartRequestSchema.parse(raw);
     const excludedModels: string[] = [];
     const fallbackReasons: string[] = [];
@@ -69,7 +69,7 @@ export class SmartModelRouterService {
           ...(input.input !== undefined ? { input: input.input } : {}),
           parameters: input.parameters,
           requestId: input.requestId,
-        }, scope);
+        }, scope, signal);
         return {
           result,
           providerKey,

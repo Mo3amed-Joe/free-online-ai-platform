@@ -16,6 +16,7 @@ import { AgentEvaluationService } from "./modules/agents/agent-evaluation.servic
 import { AgentSelectionService } from "./modules/agents/agent-selection.service";
 import { PrismaAgentRepository, PrismaAgentMemoryRepository } from "./modules/agents/prisma-agent.repository";
 import { AgentCapabilitySchema } from "./modules/agents/agent.schemas";
+import { AgentWorkflowStepExecutor } from "./modules/workflows/agent-workflow-step.executor";
 import { ProjectSpecialistService } from "./modules/projects/project-specialist.service";
 import { PrismaWorkflowRepository, PrismaWorkflowApprovalRepository, PersistedWorkflowStepExecutor, requireWorkflowProjectAccess } from "./modules/workflows/prisma-workflow.repository";
 import { WorkflowDefinitionService } from "./modules/workflows/workflow-definition.service";
@@ -43,7 +44,8 @@ const agentMemory = new PrismaAgentMemoryRepository();
 const projectSpecialist = new ProjectSpecialistService();
 const workflowRepository = new PrismaWorkflowRepository();
 const workflowDefinitions = new WorkflowDefinitionService(workflowRepository);
-const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository));
+const workflowAgentExecutor = new AgentWorkflowStepExecutor(agentRepository, providerRouter);
+const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository, workflowAgentExecutor));
 const workflowApprovals = new WorkflowApprovalService(new PrismaWorkflowApprovalRepository(workflowRepository));
 const runtimeManagement = new RuntimeManagementService();
 const audit = new AuditService();
@@ -88,6 +90,7 @@ const openApi = {
     },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
+    "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
     "/api/v1/models": { get: { security: [{ bearerAuth: [] }], summary: "List currently available models", responses: { "200": { description: "Available models" } } } },
     "/api/v1/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Get global model visibility policy", responses: { "200": { description: "Model visibility settings" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update global model visibility policy", responses: { "200": { description: "Updated model visibility settings" } } } },
     "/api/v1/platform/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Read platform-wide model policy (platform owner)", responses: { "200": { description: "Platform model policy" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update platform-wide model policy (platform owner)", responses: { "200": { description: "Updated platform model policy" } } } },
@@ -162,12 +165,22 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     WORKFLOW_RUN_NOT_FOUND: 404,
     WORKFLOW_NOT_AVAILABLE: 409,
     WORKFLOW_STEP_NOT_CONNECTED: 409,
+    WORKFLOW_AGENT_CONFIG_INVALID: 400,
+    WORKFLOW_AGENT_INPUT_KEY_INVALID: 400,
+    WORKFLOW_AGENT_INPUT_MISSING: 400,
+    WORKFLOW_AGENT_INPUT_TOO_LARGE: 413,
+    WORKFLOW_AGENT_PARAMETERS_INVALID: 400,
+    WORKFLOW_AGENT_FALLBACK_LIMIT_INVALID: 400,
+    AGENT_TOOL_EXECUTION_NOT_ENABLED: 409,
+    AGENT_VERSION_EVALUATION_REQUIRED: 409,
+    PROVIDER_CANCELLED: 409,
     APPROVAL_NOT_FOUND: 404,
     APPROVAL_ALREADY_DECIDED: 409,
     WORKFLOW_RUN_NOT_RESUMABLE: 409,
     WORKFLOW_RUN_ALREADY_CLAIMED: 409,
+    WORKFLOW_LEASE_DURATION_INVALID: 400,
+    WORKFLOW_LEASE_LOST: 409,
     NO_COMPATIBLE_MODEL: 409,
-    AGENT_VERSION_EVALUATION_REQUIRED: 409,
     RUNTIME_DEVICE_UNAUTHORIZED: 401,
     RUNTIME_PAIRING_CODE_INVALID: 401,
     RUNTIME_DEVICE_NOT_FOUND: 404,
@@ -195,6 +208,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     PROVIDER_DESTINATION_NOT_ALLOWED: 400, PROVIDER_HEADERS_INVALID: 400, PROVIDER_KEY_INVALID: 400,
     PROVIDER_MESSAGES_REQUIRED: 400, PROVIDER_INPUT_REQUIRED: 400,
     PROVIDER_CREDENTIAL_MISSING: 409, PROVIDER_MODEL_DISCOVERY_UNSUPPORTED: 409,
+    PROVIDER_USAGE_UNSUPPORTED: 409, PROVIDER_USAGE_RESPONSE_INVALID: 502,
     PROJECT_PROVIDER_PERMISSION_DENIED: 403, PROVIDER_QUOTA_EXCEEDED: 429,
     // Upstream provider faults are gateway errors, not internal errors.
     PROVIDER_DNS_RESOLUTION_FAILED: 502, PROVIDER_RESPONSE_INVALID: 502, PROVIDER_RESPONSE_TOO_LARGE: 502,
@@ -748,6 +762,11 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     send(response, 201, await providers.create(actor, await readJson(request)), requestId);
     return;
   }
+  const providerUsageMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/usage$/);
+  if (providerUsageMatch && method === "GET") {
+    send(response, 200, await providers.getFreeLLMAPIUsage(actor, providerUsageMatch[1]!), requestId);
+    return;
+  }
   const providerActionMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/(test-connection|enable|disable|rotate-key|revoke-key)$/);
   if (providerActionMatch && method === "POST") {
     const [, providerId, action] = providerActionMatch;
@@ -823,6 +842,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       modelKey: result.modelKey,
       output: result.result.output,
       ...(result.result.usage ? { usage: result.result.usage } : {}),
+      ...(result.result.routing ? { routing: result.result.routing } : {}),
       fallbackCount: result.fallbackCount,
       selectionReasons: result.selectionReasons,
     }, requestId);

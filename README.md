@@ -34,10 +34,11 @@ console, PostgreSQL persistence, and a separately bounded Runtime service.
 | Status | Capability |
 | --- | --- |
 | Implemented | First-owner bootstrap, server-side browser sessions, tenant/project APIs, and permission-checked project access. |
-| Implemented | Provider/model administration and routing through generic remote OpenAI-compatible and explicitly local connectors. |
+| Implemented | Provider/model administration, generic OpenAI-compatible routing, FreeLLMAPI ready-model discovery and upstream route attribution. |
 | Implemented | Paired Runtime management and dispatch of approved work into restricted Linux execution boundaries. |
-| Partially verified | Project requests are tested with a mock provider; real external inference and the complete authenticated browser journey are not yet evidenced. |
-| Incomplete | End-to-end agent orchestration, workflow execution, and production service lifecycle. |
+| Partially verified | Local gateway presets for FreeLLMAPI, LiteLLM and Bifrost; real external inference and the complete authenticated browser journey are not yet evidenced. |
+| Partially implemented | Model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved model routing; tool execution and durable worker orchestration remain incomplete. |
+| Incomplete | Freelance marketplace, human workforce contracts, payments, disputes and full production service lifecycle. |
 
 These labels describe code and test coverage, not a production-readiness guarantee.
 
@@ -59,10 +60,13 @@ The current adapter registry supports:
 - LOCAL_OPENAI_COMPATIBLE for loopback endpoints or the explicitly allowlisted Docker host gateway used by local model servers.
 
 These are protocol-compatible connectors, not dedicated integrations for
-every provider brand. The remote adapter currently supports compatible chat
-completions, embeddings, and model discovery. Streaming, image/audio
-inference, and provider-specific API dialects are not supported by this
-adapter.
+every provider brand. The current presets include OpenRouter, Groq, DeepSeek,
+Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and
+LM Studio. FreeLLMAPI receives ready-model discovery filtering and sanitized
+upstream route attribution; LiteLLM and Bifrost currently use the generic
+OpenAI-compatible adapter. The adapter supports compatible chat completions,
+embeddings, and model discovery. Streaming, image/audio inference, and
+provider-specific API dialects are not supported by this adapter.
 
 The project request flow enforces enabled/available model state, privacy
 approval, and the free/self-hosted billing policy. Unknown pricing is not
@@ -70,17 +74,33 @@ treated as free. Provider health or model discovery does not prove that
 inference works or that a model is free. See
 [provider setup and project requests](docs/13-operations/provider-setup-and-execution.md).
 
-The provider form includes cloud connection presets and local-host presets for
-Ollama and LM Studio. The local presets use host.docker.internal to reach the
-host from Docker. The local model server must listen on an interface reachable
-from Docker, and the host firewall must restrict access to the Docker
-network; never expose model ports to the public internet.
+The provider form includes cloud presets and local-host presets for FreeLLMAPI,
+LiteLLM, Bifrost, Ollama and LM Studio. The local presets use
+host.docker.internal to reach the host from Docker. A local gateway process
+being self-hosted does not make its upstream models free: model billing,
+privacy, quotas and commercial terms remain separate. FreeLLMAPI auto/fusion
+virtual routes are blocked by Free-Only policy until an upstream allowlist can
+be enforced before dispatch. Configure local gateways with only the upstream
+routes allowed by your project's policy, and never expose model/gateway ports
+to the public internet.
 
 ## Agents and workflows
 
-Agent definitions and workflow-related components exist, but complete
-end-to-end agent orchestration is not wired into the current project request
-flow. The platform does not claim a complete autonomous agent system.
+The workflow engine now supports a constrained model-only AGENT step. It
+requires an active agent version with a passing evaluation and routes through
+the existing smart model router with Free-Only and privacy-approved policy.
+Agents that declare tools are rejected until server-enforced tool grants and
+the isolated Runtime tool bridge are connected. Durable distributed worker
+leases, pause/resume checkpoints and cancellation propagation are not yet
+complete; do not scale autonomous workflow execution across multiple API
+replicas yet.
+
+## Freelance workspace
+
+A full freelancer marketplace is not yet implemented. Profiles, service
+listings, proposals, contracts, milestone acceptance, timesheets, financial
+ledger, payouts, escrow and disputes remain planned domain work. The current
+projects/tasks/agents/workflows are foundations, not a complete marketplace.
 
 ## Installation
 

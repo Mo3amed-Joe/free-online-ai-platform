@@ -754,6 +754,9 @@ model WorkflowRun {
   status String @default("PENDING")
   currentStepId String?
   state Json @default("{}")
+  leaseOwner String? @map("lease_owner")
+  leaseExpiresAt DateTime? @map("lease_expires_at")
+  leaseFencingToken BigInt @default(0) @map("lease_fencing_token")
   startedAt DateTime?
   completedAt DateTime?
   createdAt DateTime @default(now())
@@ -766,6 +769,7 @@ model WorkflowRun {
   traces WorkflowTrace[]
   @@unique([tenantId, id])
   @@unique([tenantId, idempotencyKey])
+  @@index([status, leaseExpiresAt])
   @@index([tenantId, projectId, status, createdAt])
   @@map("workflow_runs")
 }
@@ -991,6 +995,7 @@ model ProviderUsage {
   cost Decimal? @db.Decimal(14, 8)
   durationMs Int
   errorCode String?
+  metadata Json @default("{}")
   createdAt DateTime @default(now())
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)

@@ -7,6 +7,7 @@ import type {
   ProviderRequestScope,
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
+import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
 
 export interface GatewayUsageRecorder {
   record(input: {
@@ -20,6 +21,7 @@ export interface GatewayUsageRecorder {
     success: boolean;
     durationMs: number;
     usage?: ProviderExecutionResult["usage"];
+    routing?: ProviderExecutionResult["routing"];
     errorCode?: string;
   }): Promise<void>;
 }
@@ -30,13 +32,11 @@ export interface ProviderCostPolicy {
 
 export class FreeOnlyProviderPolicy implements ProviderCostPolicy {
   assertAllowed(provider: import("./provider.types").ProviderRecord) {
-    const verifiedFree = provider.billingMode === "FREE" &&
-      provider.freeTierStatus === "VERIFIED_FREE";
+    // A gateway can expose mixed free, limited, trial and paid models. The
+    // selected model is the source of billing eligibility; only provider-wide
+    // limited quotas remain blocked until quota enforcement is available.
     if (provider.billingMode === "FREE_LIMITED" || provider.freeTierStatus === "VERIFIED_LIMITED") {
       throw new Error("PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE");
-    }
-    if (!verifiedFree && provider.billingMode !== "SELF_HOSTED") {
-      throw new Error("PROVIDER_BLOCKED_BY_FREE_ONLY_POLICY");
     }
   }
 }
@@ -50,7 +50,7 @@ export class UnifiedGatewayService {
     private readonly costPolicy: ProviderCostPolicy = new FreeOnlyProviderPolicy(),
   ) {}
 
-  async execute(raw: unknown, scope: ProviderRequestScope): Promise<ProviderExecutionResult> {
+  async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
     const input = GatewayRequestSchema.parse(raw);
     if (!scope.tenantId || !scope.projectId) throw new Error("PROVIDER_SCOPE_REQUIRED");
     const started = Date.now();
@@ -65,6 +65,12 @@ export class UnifiedGatewayService {
     const model = await this.providers.findModel(provider.id, input.modelKey, scope);
     if (!model || !model.enabled) throw new Error("MODEL_NOT_AVAILABLE");
     if (!model.privacyApproved) throw new Error("MODEL_PRIVACY_NOT_APPROVED");
+    if (provider.key === "freellmapi" && /^(?:auto(?::|$)|fusion$)/i.test(input.modelKey)) {
+      throw new Error("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
+    }
+    if (isLocalAggregatorProviderKey(provider.key) && model.billingMode === "SELF_HOSTED") {
+      throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
+    }
     if (!isFreeModel(model)) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
     const requiredCapability: Record<string, string[]> = {
       CHAT: ["TEXT_GENERATION"],
@@ -99,6 +105,9 @@ export class UnifiedGatewayService {
     };
 
     const controller = new AbortController();
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
     const timeout = setTimeout(() => controller.abort(), provider.timeoutMs);
     let result: ProviderExecutionResult;
     try {
@@ -107,9 +116,11 @@ export class UnifiedGatewayService {
         credential,
       );
     } catch (error) {
-      const normalizedError = controller.signal.aborted
-        ? new Error("PROVIDER_TIMEOUT")
-        : error;
+      const normalizedError = externalSignal?.aborted
+        ? new Error("PROVIDER_CANCELLED")
+        : controller.signal.aborted
+          ? new Error("PROVIDER_TIMEOUT")
+          : error;
       await this.usage.record({
         scope,
         requestId: input.requestId,
@@ -127,6 +138,7 @@ export class UnifiedGatewayService {
       throw normalizedError;
     } finally {
       clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
     }
     await this.usage.record({
       scope,
@@ -139,6 +151,7 @@ export class UnifiedGatewayService {
       success: true,
       durationMs: Date.now() - started,
       ...(result.usage ? { usage: result.usage } : {}),
+      ...(result.routing ? { routing: result.routing } : {}),
     });
     return result;
   }

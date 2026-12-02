@@ -44,10 +44,14 @@ export interface WorkflowRepository {
     input: unknown;
   }): Promise<WorkflowRunRecord>;
   findRun(tenantId: string, runId: string, projectId: string): Promise<WorkflowRunRecord | null>;
+  claimRun(input: { tenantId: string; runId: string; projectId: string; workerId: string; leaseMs: number }): Promise<{ run: WorkflowRunRecord; fencingToken: bigint } | null>;
+  renewRunLease(input: { tenantId: string; runId: string; projectId: string; workerId: string; fencingToken: bigint; leaseMs: number }): Promise<boolean>;
+  releaseRunLease(input: { tenantId: string; runId: string; projectId: string; workerId: string; fencingToken: bigint }): Promise<void>;
   updateRun(
     tenantId: string,
     runId: string,
     projectId: string,
     update: Partial<WorkflowRunRecord>,
+    lease?: { workerId: string; fencingToken: bigint },
   ): Promise<void>;
 }

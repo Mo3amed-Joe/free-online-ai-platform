@@ -2,6 +2,7 @@ import type { ModelCapability, Prisma } from "@prisma/client";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
 import type { ModelRecord, ModelRepository } from "./model.types";
+import { isLocalAggregatorProviderKey } from "../providers/provider-ecosystem.schemas";
 
 const capabilitySet = new Set<string>([
   "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "VISION",
@@ -83,7 +84,7 @@ export class PrismaModelRepository implements ModelRepository {
 }
 
 export function isModelVisibleUnderPolicy(
-  model: Pick<ModelRecord, "billingMode" | "freeTierStatus">,
+  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey">,
   policy: {
     freeModelsEnabled: boolean;
     paidModelsEnabled: boolean;
@@ -92,7 +93,11 @@ export function isModelVisibleUnderPolicy(
     platformPaidModelsEnabled?: boolean;
   },
 ): boolean {
-  if (model.billingMode === "SELF_HOSTED") return policy.localModelsEnabled === true;
+  if (model.billingMode === "SELF_HOSTED") {
+    return !model.providerKey || !isLocalAggregatorProviderKey(model.providerKey)
+      ? policy.localModelsEnabled === true
+      : false;
+  }
   const free = model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE";
   const paid = ["PAID", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].includes(model.billingMode ?? "") || model.freeTierStatus === "PAID";
   // Unknown and limited pricing is never promoted into normal selectors.

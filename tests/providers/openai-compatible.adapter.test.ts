@@ -14,16 +14,82 @@ describe("OpenAI-compatible adapter", () => {
       id: "req-1",
       choices: [{ message: { content: "hello" }, finish_reason: "stop" }],
       usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
-    }), { status: 200 }));
+    }), { status: 200, headers: {
+      "x-routed-via": "google/gemini-flash",
+      "x-fallback-attempts": "2",
+      "x-fallback-trail": "groq/llama-3 -> google/gemini-flash",
+    } }));
     const adapter = new OpenAICompatibleAdapter("test-provider", "https://example.test/v1", fetcher, {}, publicDns);
     const result = await adapter.execute({
       model: "model-a", operation: "CHAT", messages: [{ role: "user", content: "hi" }],
       parameters: {}, requestId: "req-1",
     }, "secret-value");
 
-    expect(result).toMatchObject({ output: "hello", providerRequestId: "req-1", usage: { totalTokens: 5 } });
+    expect(result).toMatchObject({
+      output: "hello",
+      providerRequestId: "req-1",
+      usage: { totalTokens: 5 },
+      routing: {
+        routedVia: "google/gemini-flash",
+        fallbackAttempts: 2,
+        fallbackTrail: "groq/llama-3 -> google/gemini-flash",
+      },
+    });
     expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe("https://example.test/v1/chat/completions");
     expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer secret-value");
+  });
+
+  it("discovers only ready models from the configured FreeLLMAPI local connector", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ data: [{ id: "auto:smart" }, { id: "gemini-flash" }] }), { status: 200 }),
+    );
+    const adapter = new OpenAICompatibleAdapter(
+      "freellmapi", "http://host.docker.internal:3001/v1", fetcher,
+      { authenticationType: "BEARER", allowLocal: true, modelDiscoveryQuery: { execution_status: "ready" } },
+      async () => ["192.168.65.254"],
+    );
+    await expect(adapter.discoverModels("unified-secret")).resolves.toEqual(["auto:smart", "gemini-flash"]);
+    expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe(
+      "http://host.docker.internal:3001/v1/models?execution_status=ready",
+    );
+  });
+
+  it("reads the authenticated FreeLLMAPI monthly usage ledger with per-key caps", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      month: "2026-12",
+      resetsAt: "2027-01-01T00:00:00.000Z",
+      requests: 152,
+      tokens: 104000000,
+      byPlatform: [{ platform: "opencode", requests: 90, tokens: 80000000 }],
+      byKey: [{
+        keyId: 3, platform: "opencode", label: "work laptop", enabled: true,
+        requests: 90, tokens: 80000000, requestCap: null, tokenCap: 50000000,
+      }],
+    }), { status: 200 }));
+    const adapter = new OpenAICompatibleAdapter(
+      "freellmapi", "http://host.docker.internal:3001/v1", fetcher,
+      { authenticationType: "BEARER", allowLocal: true }, async () => ["192.168.65.254"],
+    );
+    await expect(adapter.getUsage?.("unified-key")).resolves.toMatchObject({
+      month: "2026-12", requests: 152, tokens: 104000000,
+      byPlatform: [{ platform: "opencode", requests: 90, tokens: 80000000 }],
+      byKey: [{ keyId: 3, requestCap: null, tokenCap: 50000000 }],
+    });
+    expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe("http://host.docker.internal:3001/v1/usage");
+    expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer unified-key");
+  });
+
+  it("rejects malformed FreeLLMAPI usage snapshots and does not expose usage on other adapters", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      month: "not-a-month", resetsAt: "invalid", requests: -1, tokens: "unknown", byPlatform: [], byKey: [],
+    }), { status: 200 }));
+    const adapter = new OpenAICompatibleAdapter(
+      "freellmapi", "http://host.docker.internal:3001/v1", fetcher,
+      { authenticationType: "BEARER", allowLocal: true }, async () => ["192.168.65.254"],
+    );
+    await expect(adapter.getUsage?.("unified-key")).rejects.toThrow("PROVIDER_USAGE_RESPONSE_INVALID");
+    const other = new OpenAICompatibleAdapter("other-provider", "https://example.test/v1", fetcher, {}, publicDns);
+    await expect(other.getUsage?.("key")).rejects.toThrow("PROVIDER_USAGE_UNSUPPORTED");
   });
 
   it("supports model discovery and embeddings, but rejects unsupported modalities", async () => {
@@ -151,15 +217,109 @@ describe("gateway cost policy and model selection", () => {
     authenticationType: "BEARER", customHeaders: {}, healthStatus: "AVAILABLE",
   });
 
-  it("blocks unknown and paid providers before credential access", async () => {
+  it("allows a mixed gateway only when the selected model is independently verified free", async () => {
+    const selectedProvider = provider({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" });
+    const resolve = vi.fn(async () => "secret");
+    const adapter = {
+      providerKey: selectedProvider.key,
+      supports: (operation: string) => operation === "CHAT",
+      execute: vi.fn(async () => ({ output: "verified free model" })),
+    };
+    const registry = new ProviderAdapterRegistry();
+    registry.register(adapter);
+    const service = new UnifiedGatewayService(
+      {
+        findByKey: async () => selectedProvider,
+        listActive: async () => [selectedProvider],
+        findModel: async () => ({
+          modelId: "verified-free-model", capabilities: ["TEXT_GENERATION"], enabled: true,
+          privacyApproved: true, billingMode: "FREE", freeTierStatus: "VERIFIED_FREE",
+          contextWindow: 4096, maxOutputTokens: 1024,
+        }),
+      },
+      registry,
+      { resolve },
+      { record: async () => undefined },
+      new FreeOnlyProviderPolicy(),
+    );
+    await expect(service.execute({
+      providerKey: selectedProvider.key, modelKey: "verified-free-model", operation: "CHAT",
+      messages: [{ role: "user", content: "x" }], requestId: "r5",
+    }, { tenantId: "t", projectId: "p" })).resolves.toMatchObject({ output: "verified free model" });
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(adapter.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks unknown model pricing on a mixed gateway before credential access", async () => {
+    const selectedProvider = provider({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" });
     const resolve = vi.fn(async () => "secret");
     const service = new UnifiedGatewayService(
-      { findByKey: async () => provider({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" }), listActive: async () => [] },
-      new ProviderAdapterRegistry(), { resolve }, { record: async () => undefined }, new FreeOnlyProviderPolicy(),
+      {
+        findByKey: async () => selectedProvider,
+        listActive: async () => [],
+        findModel: async () => ({
+          modelId: "unknown-model", capabilities: ["TEXT_GENERATION"], enabled: true,
+          privacyApproved: true, billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN",
+          contextWindow: 4096, maxOutputTokens: 1024,
+        }),
+      },
+      new ProviderAdapterRegistry(),
+      { resolve },
+      { record: async () => undefined },
+      new FreeOnlyProviderPolicy(),
     );
-    await expect(service.execute({ providerKey: "test-provider", modelKey: "alpha", operation: "CHAT", messages: [{ role: "user", content: "x" }], requestId: "r5" }, { tenantId: "t", projectId: "p" }))
-      .rejects.toThrow("PROVIDER_BLOCKED_BY_FREE_ONLY_POLICY");
+    await expect(service.execute({
+      providerKey: selectedProvider.key, modelKey: "unknown-model", operation: "CHAT",
+      messages: [{ role: "user", content: "x" }], requestId: "r6",
+    }, { tenantId: "t", projectId: "p" })).rejects.toThrow("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
     expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it("blocks FreeLLMAPI virtual auto and fusion routes until upstream policy is enforceable", async () => {
+    const selectedProvider = provider({
+      key: "freellmapi",
+      providerType: "LOCAL_OPENAI_COMPATIBLE",
+      billingMode: "SELF_HOSTED",
+      freeTierStatus: "UNKNOWN",
+    });
+    const resolve = vi.fn(async () => "unified-secret");
+    const execute = vi.fn(async () => ({ output: "should not execute" }));
+    const registry = new ProviderAdapterRegistry();
+    registry.register({
+      providerKey: "freellmapi",
+      supports: (operation: string) => operation === "CHAT",
+      execute,
+    });
+    const service = new UnifiedGatewayService(
+      {
+        findByKey: async () => selectedProvider,
+        listActive: async () => [selectedProvider],
+        findModel: async (_providerId, modelId) => ({
+          modelId, capabilities: ["TEXT_GENERATION"], enabled: true,
+          privacyApproved: true,
+          billingMode: modelId === "self-hosted-upstream" ? "SELF_HOSTED" : "FREE",
+          freeTierStatus: modelId === "self-hosted-upstream" ? "UNKNOWN" : "VERIFIED_FREE",
+          contextWindow: 4096, maxOutputTokens: 1024,
+        }),
+      },
+      registry,
+      { resolve },
+      { record: async () => undefined },
+    );
+    for (const modelKey of ["auto", "auto:smart", "auto:fast", "fusion"]) {
+      await expect(service.execute({
+        providerKey: "freellmapi", modelKey, operation: "CHAT",
+        messages: [{ role: "user", content: "hello" }], requestId: `virtual-${modelKey}`,
+      }, { tenantId: "tenant-a", projectId: "project-a" }))
+        .rejects.toThrow("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
+    }
+    await expect(service.execute({
+      providerKey: "freellmapi", modelKey: "self-hosted-upstream", operation: "CHAT",
+      messages: [{ role: "user", content: "hello" }], requestId: "virtual-self-hosted-upstream",
+    }, { tenantId: "tenant-a", projectId: "project-a" }))
+      .rejects.toThrow("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
+    expect(resolve).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("runs an authorized free model through the gateway and records scoped usage", async () => {
@@ -168,7 +328,11 @@ describe("gateway cost policy and model selection", () => {
     const adapter = {
       providerKey: selectedProvider.key,
       supports: (operation: string) => operation === "CHAT",
-      execute: vi.fn(async () => ({ output: "ok", usage: { totalTokens: 8 } })),
+      execute: vi.fn(async () => ({
+        output: "ok",
+        usage: { totalTokens: 8 },
+        routing: { routedVia: "google/gemini-flash", fallbackAttempts: 1 },
+      })),
     };
     const registry = new ProviderAdapterRegistry();
     registry.register(adapter);
@@ -205,6 +369,7 @@ describe("gateway cost policy and model selection", () => {
       modelKey: "alpha",
       scope,
       success: true,
+      routing: { routedVia: "google/gemini-flash", fallbackAttempts: 1 },
     }));
   });
 

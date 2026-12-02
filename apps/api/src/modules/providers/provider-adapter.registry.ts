@@ -11,7 +11,12 @@ export class ProviderAdapterRegistry {
       provider.key,
       provider.baseUrl,
       undefined,
-      { authenticationType: provider.authenticationType, customHeaders: provider.customHeaders, allowLocal: provider.providerType === "LOCAL_OPENAI_COMPATIBLE" },
+      {
+        authenticationType: provider.authenticationType,
+        customHeaders: provider.customHeaders,
+        allowLocal: provider.providerType === "LOCAL_OPENAI_COMPATIBLE",
+        ...(provider.key === "freellmapi" ? { modelDiscoveryQuery: { execution_status: "ready" } } : {}),
+      },
     );
     this.registerFactory("OPENAI_COMPATIBLE", compatibleFactory);
     this.registerFactory("LOCAL_OPENAI_COMPATIBLE", compatibleFactory);

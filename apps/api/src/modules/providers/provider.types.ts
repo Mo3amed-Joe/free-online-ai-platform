@@ -36,6 +36,18 @@ export interface ProviderRequestScope {
   taskId?: string;
 }
 
+export interface FreeLLMAPIUsageSnapshot {
+  month: string;
+  resetsAt: string;
+  requests: number;
+  tokens: number;
+  byPlatform: Array<{ platform: string; requests: number; tokens: number }>;
+  byKey: Array<{
+    keyId: number; platform: string; label: string; enabled: boolean;
+    requests: number; tokens: number; requestCap: number | null; tokenCap: number | null;
+  }>;
+}
+
 export interface ProviderAdapter {
   readonly providerKey: string;
   supports(operation: string): boolean;
@@ -44,6 +56,7 @@ export interface ProviderAdapter {
     credential: string,
   ): Promise<ProviderExecutionResult>;
   discoverModels?(credential: string, signal?: AbortSignal): Promise<string[]>;
+  getUsage?(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot>;
 }
 
 export interface ProviderExecutionRequest {
@@ -65,6 +78,11 @@ export interface ProviderExecutionResult {
   };
   providerRequestId?: string;
   finishReason?: string;
+  routing?: {
+    routedVia?: string;
+    fallbackAttempts?: number;
+    fallbackTrail?: string;
+  };
 }
 
 export interface ProviderRepository {

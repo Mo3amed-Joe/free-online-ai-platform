@@ -36,6 +36,10 @@ check [current status](STATUS.md) before relying on them.
 
 ## Integrations
 
+- [AI gateway and provider connector compatibility](integrations/AI-GATEWAY-COMPATIBILITY.md)
+- [LiteLLM gateway integration](integrations/LITELLM.md)
+- [Bifrost gateway integration](integrations/BIFROST.md)
+- [LiteLLM local gateway integration](integrations/LITELLM.md)
 - [FreeLLMAPI local aggregator integration](integrations/FREELLMAPI.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
 - [Provider gateway specification](03-specifications/layer-05-provider-gateway/README.md)
@@ -56,6 +60,15 @@ check [current status](STATUS.md) before relying on them.
 - [Security implementation guidance](SECURITY.md)
 - [Authorization model](20-security/authorization-model.md)
 - [Threat model](20-security/threat-model.md)
+
+## Agent workforce and freelance domain
+
+- [Agent workforce and orchestration](architecture/AGENT-WORKFORCE.md)
+- [Freelance workspace and human-agent workforce](architecture/FREELANCE-WORKSPACE.md)
+
+## Product and distribution
+
+- [npm, Desktop and free-provider ecosystem specification](PRODUCT-EXPANSION-SPEC.md)
 
 ## Project
 

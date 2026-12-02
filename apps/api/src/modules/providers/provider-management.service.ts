@@ -5,7 +5,7 @@ import { encryptSecret } from "../secrets/encryption";
 import { isLocalProviderEndpoint, ProviderDefinitionSchema, ProviderModelDefinitionSchema, ProviderUpdateSchema } from "./provider.schemas";
 import type { ProviderRecord, ProviderRequestScope } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
-import { mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
+import { isLocalAggregatorProviderKey, mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
 import { SecretVaultService } from "../secrets/secret-vault.service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -371,11 +371,15 @@ export class ProviderManagementService {
     const input = ProviderModelDefinitionSchema.parse(raw);
     const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
       where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
-      select: { id: true, providerType: true },
+      select: { id: true, key: true, providerType: true },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
     if (input.ecosystem?.billingClass === "SELF_HOSTED" && !provider.providerType.startsWith("LOCAL_")) {
       throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
+    }
+    if (isLocalAggregatorProviderKey(provider.key) &&
+        (input.billingMode === "SELF_HOSTED" || input.ecosystem?.billingClass === "SELF_HOSTED")) {
+      throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
     const offerPolicy = input.ecosystem ? toLegacyOfferPolicy(input.ecosystem) : undefined;
     return withTenantTransaction(actor, async (tx) => {
@@ -455,12 +459,11 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const eligible = provider.billingMode === "SELF_HOSTED" ||
-        (provider.billingMode === "FREE" && provider.freeTierStatus === "VERIFIED_FREE");
       if (provider.billingMode === "FREE_LIMITED" || provider.freeTierStatus === "VERIFIED_LIMITED") {
         throw new Error("PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE");
       }
-      if (!eligible) throw new Error("PROVIDER_BLOCKED_BY_FREE_ONLY_POLICY");
+      // Mixed gateways are enabled at the connection level. Each model remains
+      // UNKNOWN by default and must pass the model-level free-only policy.
     }
     return withTenantTransaction(actor, async (tx) => {
       const updated = await tx.providerConnection.update({
@@ -471,6 +474,35 @@ export class ProviderManagementService {
       await recordAudit(tx, actor, enabled ? "PROVIDER_ENABLED" : "PROVIDER_DISABLED", providerId);
       return updated;
     });
+  }
+
+  async getFreeLLMAPIUsage(actor: ProviderManagerActor, providerId: string) {
+    await this.authorize(actor, "provider.manage");
+    const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
+      where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
+    }));
+    if (!provider) throw new Error("PROVIDER_NOT_FOUND");
+    if (provider.key !== "freellmapi" || provider.providerType !== "LOCAL_OPENAI_COMPATIBLE") throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    if (!provider.credentialId) throw new Error("PROVIDER_CREDENTIAL_MISSING");
+    const record: ProviderRecord = {
+      id: provider.id, key: provider.key, name: provider.displayName, baseUrl: provider.baseUrl,
+      status: provider.enabled ? provider.status as ProviderRecord["status"] : "DISABLED",
+      billingMode: provider.billingMode as ProviderRecord["billingMode"],
+      freeTierStatus: provider.freeTierStatus as ProviderRecord["freeTierStatus"],
+      timeoutMs: provider.timeoutMs,
+      secretReference: `provider-secret:/${provider.tenantId}/${provider.scopeKey}/${provider.credentialId}`,
+      providerType: provider.providerType,
+      authenticationType: provider.authenticationType as ProviderRecord["authenticationType"],
+      customHeaders: isStringRecord(provider.customHeaders) ? provider.customHeaders : {},
+      healthStatus: "UNKNOWN",
+    };
+    const credential = await this.credentials.resolve(record.secretReference, actor);
+    const adapter = this.adapters.get(record);
+    if (!adapter.getUsage) throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), Math.min(provider.timeoutMs, 15_000));
+    try { return await adapter.getUsage(credential, controller.signal); }
+    finally { clearTimeout(timeout); }
   }
 
   async testConnection(actor: ProviderManagerActor, providerId: string) {
@@ -586,7 +618,7 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const freeVerified = model.billingMode === "SELF_HOSTED" ||
+      const freeVerified = (model.billingMode === "SELF_HOSTED" && !isLocalAggregatorProviderKey(model.provider.key)) ||
         (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
       if (model.billingMode === "FREE_LIMITED" || model.freeTierStatus === "VERIFIED_LIMITED") {
         throw new Error("MODEL_QUOTA_ENFORCEMENT_UNAVAILABLE");
