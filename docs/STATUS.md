@@ -1,7 +1,7 @@
 # Free AI Platform — Current Release Status
 
 Last reviewed: 2026-12-02  
-Main baseline: 4d0e44f17e19337a6f2722a8dbb6cf6760ca8e12  
+Main baseline: 530fff54fa6cf6d9dd7ff24b4cafa0d3b8415b13  
 Current release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
 This status separates repository CI evidence from complete product and
@@ -70,8 +70,10 @@ not installed or started by the Compose installer.
 - Persisted workflows support a constrained model-only AGENT step. It requires
   an active evaluated agent version and routes only through Free-Only,
   privacy-approved model selection. Agents declaring tools are rejected until
-  scoped tool grants and the isolated Runtime tool bridge exist. Distributed
-  worker leases, pause/checkpoint and cancellation propagation remain open.
+  scoped tool grants and the isolated Runtime tool bridge exist. Database-backed
+  run leases, fencing, heartbeat renewal and pause/cancel invalidation are
+  implemented; durable queue/outbox scheduling, fairness and mid-step
+  checkpoints remain open.
 
 ## Installation and operating-system support
 
