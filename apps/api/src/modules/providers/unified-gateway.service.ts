@@ -8,6 +8,7 @@ import type {
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
 import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
+import type { QuotaReservationInput } from "./provider-quota-ledger.service";
 
 export interface GatewayUsageRecorder {
   record(input: {
@@ -30,13 +31,16 @@ export interface ProviderCostPolicy {
   assertAllowed(provider: import("./provider.types").ProviderRecord): void;
 }
 
+export interface ProviderQuotaLedger {
+  reserve(input: QuotaReservationInput): Promise<{ reservationId: string }>;
+  settle(input: { scope: ProviderRequestScope; reservationId: string; actualTokens: number }): Promise<void>;
+}
+
 export class FreeOnlyProviderPolicy implements ProviderCostPolicy {
-  assertAllowed(_provider: import("./provider.types").ProviderRecord) {
-    // Billing eligibility is model/offer scoped, never provider scoped:
-    // one provider can expose free, limited, trial and paid models together.
-    // The selected model is checked by isFreeModel() before credentials are
-    // resolved or any upstream request is sent. Limited offers stay blocked
-    // unless their own model-level policy proves them eligible.
+  assertAllowed(provider: import("./provider.types").ProviderRecord) {
+    // Provider connections may expose mixed billing tiers. Eligibility is
+    // checked against the selected model offer, never the provider aggregate.
+    void provider;
   }
 }
 
@@ -47,6 +51,7 @@ export class UnifiedGatewayService {
     private readonly credentials: CredentialResolver,
     private readonly usage: GatewayUsageRecorder,
     private readonly costPolicy: ProviderCostPolicy = new FreeOnlyProviderPolicy(),
+    private readonly quotaLedger?: ProviderQuotaLedger,
   ) {}
 
   async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
@@ -88,6 +93,23 @@ export class UnifiedGatewayService {
     }
 
     const credential = await this.credentials.resolve(provider.secretReference, scope);
+    let quotaReservationId: string | undefined;
+    let quotaEstimate = 0;
+    if (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED") {
+      if (!this.quotaLedger) throw new Error("PROVIDER_QUOTA_LEDGER_UNAVAILABLE");
+      const limits = readQuotaLimits(model.rateLimits);
+      quotaEstimate = estimateRequestTokens(input.messages, input.input, input.parameters, model.maxOutputTokens);
+      const reservation = await this.quotaLedger.reserve({
+        scope,
+        providerId: provider.id,
+        providerModelId: model.id,
+        credentialReference: provider.secretReference,
+        requestId: input.requestId,
+        estimatedTokens: quotaEstimate,
+        limits,
+      });
+      quotaReservationId = reservation.reservationId;
+    }
 
     const request: ProviderExecutionRequest = {
       model: input.modelKey,
@@ -120,6 +142,16 @@ export class UnifiedGatewayService {
         : controller.signal.aborted
           ? new Error("PROVIDER_TIMEOUT")
           : error;
+      let quotaSettlementFailed = false;
+      if (quotaReservationId && this.quotaLedger) {
+        try {
+          // A failed/ambiguous upstream call is conservatively charged against
+          // the reservation because the provider may have accepted the request.
+          await this.quotaLedger.settle({ scope, reservationId: quotaReservationId, actualTokens: quotaEstimate });
+        } catch {
+          quotaSettlementFailed = true;
+        }
+      }
       await this.usage.record({
         scope,
         requestId: input.requestId,
@@ -130,14 +162,28 @@ export class UnifiedGatewayService {
         ...(scope.taskId ? { taskId: scope.taskId } : {}),
         success: false,
         durationMs: Date.now() - started,
-        errorCode: normalizedError instanceof Error
-          ? normalizedError.message
-          : "UNKNOWN_ERROR",
+        errorCode: quotaSettlementFailed
+          ? "QUOTA_SETTLEMENT_FAILED"
+          : normalizedError instanceof Error
+            ? normalizedError.message
+            : "UNKNOWN_ERROR",
       });
+      if (quotaSettlementFailed) throw new Error("QUOTA_SETTLEMENT_FAILED");
       throw normalizedError;
     } finally {
       clearTimeout(timeout);
       externalSignal?.removeEventListener("abort", abortFromCaller);
+    }
+    let quotaSettlementFailed = false;
+    if (quotaReservationId && this.quotaLedger) {
+      const reportedTokens = result.usage?.totalTokens ??
+        ((result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0));
+      const actualTokens = reportedTokens > 0 ? reportedTokens : quotaEstimate;
+      try {
+        await this.quotaLedger.settle({ scope, reservationId: quotaReservationId, actualTokens });
+      } catch {
+        quotaSettlementFailed = true;
+      }
     }
     await this.usage.record({
       scope,
@@ -152,11 +198,51 @@ export class UnifiedGatewayService {
       ...(result.usage ? { usage: result.usage } : {}),
       ...(result.routing ? { routing: result.routing } : {}),
     });
+    if (quotaSettlementFailed) throw new Error("QUOTA_SETTLEMENT_FAILED");
     return result;
   }
 }
 
 function isFreeModel(model: import("./provider.types").ProviderModelRecord) {
   return model.billingMode === "SELF_HOSTED" ||
-    (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
+    (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
+    (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED");
+}
+
+function readQuotaLimits(value: Record<string, unknown>) {
+  const read = (key: string) => {
+    const candidate = value[key];
+    return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0
+      ? candidate
+      : undefined;
+  };
+  const limits = {
+    requestsPerMinute: read("requestsPerMinute"),
+    tokensPerMinute: read("tokensPerMinute") ??
+      (read("inputTokensPerMinute") !== undefined && read("outputTokensPerMinute") !== undefined
+        ? Math.min(read("inputTokensPerMinute")!, read("outputTokensPerMinute")!)
+        : undefined),
+    requestsPerDay: read("requestsPerDay"),
+    tokensPerDay: read("tokensPerDay"),
+    requestsPerMonth: read("requestsPerMonth"),
+    tokensPerMonth: read("tokensPerMonth"),
+  };
+  if (!Object.values(limits).some((limit) => limit !== undefined)) {
+    throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
+  }
+  return limits;
+}
+
+function estimateRequestTokens(
+  messages: unknown,
+  input: unknown,
+  parameters: Record<string, unknown>,
+  modelOutputLimit: number | null,
+) {
+  const inputLength = JSON.stringify({ messages, input } ?? {}).length;
+  const requestedOutput = parameters.max_tokens ?? parameters.max_completion_tokens;
+  const outputTokens = typeof requestedOutput === "number" && Number.isFinite(requestedOutput) && requestedOutput > 0
+    ? Math.ceil(requestedOutput)
+    : Math.min(modelOutputLimit ?? 4096, 4096);
+  return Math.max(1, Math.ceil(inputLength / 4) + outputTokens);
 }
