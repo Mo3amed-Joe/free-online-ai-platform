@@ -27,24 +27,19 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - name: Verify package name is not already published
-        run: |
-          status="$(curl --silent --show-error --output /tmp/npm-package.json --write-out '%{http_code}' https://registry.npmjs.org/free-ai-mr-joe-platform)"
-          if [ "$status" != "404" ]; then
-            echo "Expected an unused npm package name (HTTP $status); stop before publish." >&2
-            cat /tmp/npm-package.json || true
-            exit 1
-          fi
+      - name: Install npm CLI with trusted-publishing support
+        run: npm install --global npm@latest
       - name: Verify CLI version matches release tag
         shell: bash
         run: |
           VERSION="$(node -p "require('./packages/cli/package.json').version")"
           WORKSPACE_VERSION="$(node -p "require('./package.json').version")"
           TAG="${GITHUB_REF_NAME#v}"
+          [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$VERSION" = "$TAG"
           test "$WORKSPACE_VERSION" = "$TAG"
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)
-      - name: Publish with npm provenance
+      - name: Publish with npm Trusted Publishing and provenance
         working-directory: packages/cli
-        run: npm publish --provenance --access public --ignore-scripts
+        run: npm publish --access public --ignore-scripts
