@@ -5,6 +5,7 @@ import { encryptSecret } from "../secrets/encryption";
 import { isLocalProviderEndpoint, ProviderDefinitionSchema, ProviderModelDefinitionSchema, ProviderUpdateSchema } from "./provider.schemas";
 import type { ProviderRecord, ProviderRequestScope } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
+import { mergeProviderModelMetadata } from "./provider-ecosystem.schemas";
 import { SecretVaultService } from "../secrets/secret-vault.service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -374,6 +375,11 @@ export class ProviderManagementService {
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
     return withTenantTransaction(actor, async (tx) => {
+      const existingModel = await tx.providerModel.findUnique({
+        where: { providerId_modelId: { providerId, modelId: input.modelId } },
+        select: { metadata: true },
+      });
+      const modelMetadata = mergeProviderModelMetadata(existingModel?.metadata, input.metadata, input.ecosystem);
       const model = await tx.providerModel.upsert({
       where: { providerId_modelId: { providerId, modelId: input.modelId } },
       create: {
@@ -398,7 +404,7 @@ export class ProviderManagementService {
           : {}),
         privacyApproved: input.privacyApproved,
         ...(input.officialDocumentationUrl ? { officialDocumentationUrl: input.officialDocumentationUrl } : {}),
-        metadata: toPrismaJson({ ...input.metadata, ...(input.ecosystem ? { ecosystem: input.ecosystem } : {}) }),
+        metadata: toPrismaJson(modelMetadata),
         enabled: false,
       },
       update: {
@@ -417,7 +423,7 @@ export class ProviderManagementService {
         outputPricePerMillion: input.outputPricePerMillion ?? null,
         privacyApproved: input.privacyApproved,
         officialDocumentationUrl: input.officialDocumentationUrl ?? null,
-        metadata: toPrismaJson({ ...input.metadata, ...(input.ecosystem ? { ecosystem: input.ecosystem } : {}) }),
+        metadata: toPrismaJson(modelMetadata),
         enabled: false,
       },
       select: {
