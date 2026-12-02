@@ -1,7 +1,7 @@
 # Free AI Platform — Current Release Status
 
 Last reviewed: 2026-12-02  
-Main baseline: 05f73b4ddfeab0be630b4eca60cd4e6b34c9948e  
+Main baseline: 4d0e44f17e19337a6f2722a8dbb6cf6760ca8e12  
 Current release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
 This status separates repository CI evidence from complete product and
@@ -51,10 +51,12 @@ not installed or started by the Compose installer.
 - Owner bootstrap, server-managed browser sessions, tenant/project APIs, and
   permission-checked project access are implemented and covered by focused
   tests.
-- Provider/model administration and central routing support the generic
-  OPENAI_COMPATIBLE remote HTTPS connector and the LOCAL_OPENAI_COMPATIBLE
-  connector for loopback services or the explicitly allowlisted Docker host
-  gateway. The UI includes cloud presets and local Ollama/LM Studio presets.
+- Provider/model administration and central routing support generic remote
+  and local OpenAI-compatible connectors. Presets include OpenRouter, Groq,
+  DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost,
+  Ollama and LM Studio. FreeLLMAPI ready-model discovery, route-header
+  attribution and ProviderUsage metadata persistence are implemented in the
+  pending PR #17; LiteLLM/Bifrost use generic compatible routing.
 - The current remote adapter supports compatible chat completions, embeddings,
   and model discovery. It is not a dedicated native integration for every
   provider brand.
@@ -63,8 +65,11 @@ not installed or started by the Compose installer.
 - A Linux Runtime client supports pairing, heartbeat, workspace operations,
   and explicitly approved Bubblewrap process execution when its host
   prerequisites and local bindings are configured.
-- Agent and workflow components exist, but full autonomous agent
-  orchestration is not complete end-to-end through the project request path.
+- Persisted workflows support a constrained model-only AGENT step. It requires
+  an active evaluated agent version and routes only through Free-Only,
+  privacy-approved model selection. Agents declaring tools are rejected until
+  scoped tool grants and the isolated Runtime tool bridge exist. Distributed
+  worker leases, pause/checkpoint and cancellation propagation remain open.
 
 ## Installation and operating-system support
 
@@ -126,11 +131,16 @@ evidence for a later commit.
    supervision, scheduled backups, restore drills, and recovery procedures.
 6. Integrate and acceptance-test the Runtime lifecycle for the intended
    deployment. The current Compose stack does not provision a Runtime worker.
-7. Complete end-to-end agent and workflow execution, tool policy, approvals,
-   cancellation, quotas, and failure recovery before advertising these as
-   complete product capabilities.
-8. Attach an SBOM and signed provenance to a versioned release.
-9. Configure main branch protection/rulesets and release permissions.
+7. Complete durable distributed worker leases, fencing, heartbeats, pause/
+   resume checkpoints and cancellation propagation before horizontally scaling
+   agent workflows. Implement scoped tool grants and the isolated Runtime tool
+   bridge before enabling tool-using agents.
+8. Implement the freelance domain: talent profiles, proposals, contracts,
+   milestones, time entries, reviews, ledger, payment-provider integration,
+   disputes and trust/safety. Do not enable escrow or payouts without legal and
+   provider approval for each launch market.
+9. Attach an SBOM and signed provenance to a versioned release.
+10. Configure main branch protection/rulesets and release permissions.
    The available GitHub connector does not expose the required administrative
    write action.
 
