@@ -9,8 +9,9 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { access, mkdir } = require("node:fs/promises");
 
-const PRODUCT_URL = "http://127.0.0.1:4173";
-const API_HEALTH_URL = "http://127.0.0.1:3000/api/v1/health";
+const DEFAULT_WEB_URL = "http://127.0.0.1:4173";
+const DEFAULT_API_URL = "http://127.0.0.1:3000";
+let serviceOrigin = null;
 let mainWindow;
 let cliCommand = process.platform === "win32" ? "free-ai.cmd" : "free-ai";
 let operation = null;
@@ -94,10 +95,26 @@ async function health(url) {
   } catch { return false; }
 }
 
+async function getServiceUrls() {
+  const web = (await runCli(["url"], 30000)).stdout.trim();
+  const api = (await runCli(["api-url"], 30000)).stdout.trim();
+  const webUrl = new URL(web);
+  const apiUrl = new URL(api);
+  if (webUrl.protocol !== "http:" || webUrl.hostname !== "127.0.0.1" ||
+      apiUrl.protocol !== "http:" || apiUrl.hostname !== "127.0.0.1") {
+    throw new Error("The CLI returned a non-loopback service URL; refusing to open it in the desktop app.");
+  }
+  return { web: webUrl.origin, api: apiUrl.origin };
+}
+
 async function waitForPlatform() {
   const started = Date.now();
   while (Date.now() - started < 180000) {
-    if (await health(PRODUCT_URL + "/health") && await health(API_HEALTH_URL)) return;
+    const urls = await getServiceUrls();
+    if (await health(urls.web + "/health") && await health(urls.api + "/api/v1/health")) {
+      serviceOrigin = urls.web;
+      return;
+    }
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
   throw new Error("The platform did not become healthy within 3 minutes. Run 'free-ai status' and 'free-ai logs' in a terminal.");
@@ -120,7 +137,7 @@ function createWindow() {
   const onboardingUrl = pathToFileURL(path.join(__dirname, "onboarding.html")).href;
   mainWindow.webContents.on("will-navigate", (event, url) => {
     let allowed = url === onboardingUrl;
-    try { allowed = allowed || new URL(url).origin === PRODUCT_URL; } catch {}
+    try { allowed = allowed || (serviceOrigin !== null && new URL(url).origin === serviceOrigin); } catch {}
     if (!allowed) event.preventDefault();
   });
   mainWindow.once("ready-to-show", () => mainWindow.show());
@@ -128,13 +145,17 @@ function createWindow() {
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
-ipcMain.handle("platform:status", async () => ({
-  cli: Boolean(await findCli().catch(() => null)),
-  bootstrapAvailable: await npmAvailable(),
-  web: await health(PRODUCT_URL + "/health"),
-  api: await health(API_HEALTH_URL),
-  platform: process.platform, arch: process.arch
-}));
+ipcMain.handle("platform:status", async () => {
+  const cli = Boolean(await findCli().catch(() => null));
+  const urls = cli ? await getServiceUrls().catch(() => null) : null;
+  return {
+    cli,
+    bootstrapAvailable: await npmAvailable(),
+    web: urls ? await health(urls.web + "/health") : false,
+    api: urls ? await health(urls.api + "/api/v1/health") : false,
+    platform: process.platform, arch: process.arch
+  };
+});
 
 ipcMain.handle("platform:install-and-start", async () => {
   if (operation) throw new Error("Another platform operation is already running.");
@@ -162,8 +183,11 @@ ipcMain.handle("platform:start", async () => {
 ipcMain.handle("platform:stop", async () => { await findCli(); return runCli(["stop"], 120000); });
 ipcMain.handle("platform:diagnostics", async () => { await findCli(); return runCli(["doctor"], 120000); });
 ipcMain.handle("platform:open-web", async () => {
-  if (!(await health(PRODUCT_URL + "/health"))) throw new Error("The local web console is not running. Start the platform first.");
-  await mainWindow.loadURL(PRODUCT_URL);
+  await findCli();
+  const urls = await getServiceUrls();
+  if (!(await health(urls.web + "/health"))) throw new Error("The local web console is not running. Start the platform first.");
+  serviceOrigin = urls.web;
+  await mainWindow.loadURL(urls.web);
   return { ok: true };
 });
 
