@@ -6,7 +6,7 @@ Free Online AI Platform is a self-hosted AI project control plane implemented as
 
 - `apps/api`: Node.js/TypeScript HTTP API, authentication, authorization, tenant and project policy, provider/model routing, agent/workflow services, audit events, and Runtime coordination.
 - `apps/web`: browser-based public site and authenticated web console, served by a small Node.js server.
-- `apps/desktop`: Electron desktop shell, onboarding, narrow preload IPC bridge, and Windows/macOS/Linux packaging configuration. The shell installs and invokes the `free-ai` CLI and opens the local web console; it does not bundle Docker, PostgreSQL or the execution Runtime.
+- `apps/desktop`: Electron desktop shell, onboarding, narrow preload IPC bridge, and Windows/macOS/Linux packaging configuration. The shell installs and invokes the `free-ai` CLI and opens the local web console; it does not bundle PostgreSQL or the execution Runtime.
 - `packages/contracts`: shared API and domain contracts.
 - `packages/shared`: shared identifiers, errors, security helpers, and validation.
 - `packages/config`: environment configuration.
