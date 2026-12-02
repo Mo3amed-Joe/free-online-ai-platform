@@ -12,8 +12,14 @@ test("provider presets use unique keys and explicit compatible endpoints", () =>
     if (preset.providerType === "LOCAL_OPENAI_COMPATIBLE") {
       assert.equal(base.protocol, "http:");
       assert.equal(base.hostname, "host.docker.internal");
-      assert.equal(preset.requiresApiKey, false);
-      assert.equal(preset.pricingMode, "SELF_HOSTED");
+      if (preset.key === "freellmapi") {
+        assert.equal(preset.requiresApiKey, true);
+        assert.equal(preset.pricingMode, "UNKNOWN");
+        assert.equal(preset.freeTierStatus, "UNKNOWN");
+      } else {
+        assert.equal(preset.requiresApiKey, false);
+        assert.equal(preset.pricingMode, "SELF_HOSTED");
+      }
     } else {
       assert.equal(preset.providerType, "OPENAI_COMPATIBLE");
       assert.equal(base.protocol, "https:");
@@ -38,6 +44,16 @@ test("local presets are explicitly self-hosted and do not require cloud credenti
     assert.equal(preset.requiresApiKey, false);
     assert.equal(preset.pricingMode, "SELF_HOSTED");
   }
+});
+
+test("FreeLLMAPI preset requires its own unified key and remains unclassified for billing", () => {
+  const preset = getProviderPreset("freellmapi");
+  assert.ok(preset);
+  assert.equal(preset.providerType, "LOCAL_OPENAI_COMPATIBLE");
+  assert.equal(preset.baseUrl, "http://host.docker.internal:3001/v1");
+  assert.equal(preset.requiresApiKey, true);
+  assert.equal(preset.pricingMode, "UNKNOWN");
+  assert.equal(preset.freeTierStatus, "UNKNOWN");
 });
 
 test("preset lookup rejects unknown identifiers", () => {
