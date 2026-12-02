@@ -45,7 +45,7 @@ bash scripts/docker-setup.sh
 
 ## First owner account
 
-The setup script creates a private .env file with independent random database
+The setup script creates a private .env file with a per-user Compose project name, non-conflicting loopback ports, and independent random database
 passwords, a one-time owner bootstrap token, and a 32-byte base64 encryption
 master key. It does not overwrite an existing .env.
 
@@ -53,8 +53,10 @@ Wait for the services to become healthy:
 
 \`\`\`bash
 docker compose ps
-curl --fail --silent --show-error http://127.0.0.1:3000/api/v1/health
-curl --fail --silent --show-error http://127.0.0.1:4173/health
+API_URL="$(bash scripts/free-ai api-url)"
+WEB_URL="$(bash scripts/free-ai url)"
+curl --fail --silent --show-error "$API_URL/api/v1/health"
+curl --fail --silent --show-error "$WEB_URL/health"
 \`\`\`
 
 On Windows PowerShell, read the token with:
@@ -69,7 +71,7 @@ On macOS/Linux, read it with:
 grep '^BOOTSTRAP_TOKEN=' .env
 \`\`\`
 
-Keep the token private. Open http://127.0.0.1:4173 and complete the one-time
+Keep the token private. Open the URL printed by `bash scripts/free-ai url` and complete the one-time
 owner setup. The server generates a random username and temporary password;
 save them securely, sign in, and immediately set your own password. Public
 self-registration is disabled.
