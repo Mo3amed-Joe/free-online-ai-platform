@@ -47,7 +47,7 @@ Before enabling a model, verify:
 
 ## 4. OpenCode
 
-OpenCode is an external coding-agent client. It must connect to a user-owned Free Online AI Platform gateway credential and must not receive any upstream provider API key. The platform's current API does not yet expose a certified OpenAI-compatible gateway endpoint for OpenCode; the existing project AI endpoint is an application API, not a drop-in OpenAI/Anthropic endpoint.
+OpenCode is an external coding-agent client. OmniRoute's public integration catalogue lists OpenCode as a supported client, but that does not imply that Free Online AI Platform currently exposes the compatible gateway surface. OpenCode must ultimately connect to a user-owned Free AI gateway credential and must not receive any upstream provider API key. The platform's current API does not yet expose a certified OpenAI-compatible gateway endpoint for OpenCode; the existing project AI endpoint is an application API, not a drop-in OpenAI/Anthropic endpoint.
 
 Required before claiming OpenCode support:
 - Implement a dedicated, authenticated gateway token with tenant/user/project scope and revocation.
