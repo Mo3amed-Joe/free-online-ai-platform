@@ -4,7 +4,8 @@ param(
     [string]$Ref = "main",
     [switch]$NoStart
 )
-$ErrorActionPreference = "Stop"\nif ($PSVersionTable.PSVersion.Major -lt 7) { throw "PowerShell 7 or newer is required. Run this installer from pwsh." }
+$ErrorActionPreference = "Stop"
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw "PowerShell 7 or newer is required. Run this installer from pwsh." }
 function Assert-Command([string]$Name, [string]$Hint) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) { throw "$Name is required. $Hint" }
 }
