@@ -19,7 +19,7 @@ Every connector manifest declares protocol, endpoint class, authentication, supp
 |---|---|---|---|---|
 | FreeLLMAPI | Local aggregator | User-owned local OpenAI-compatible endpoint | Local catalog, auto routes and user's own upstream keys | Local/single-user orientation; never turn it into a shared public free-token pool |
 | LiteLLM | Self-hosted gateway + SDK | User-owned gateway endpoint; management adapter later | Broad provider coverage, virtual keys, budgets, fallbacks, usage and MCP | Self-host securely; audit exact release and dependencies |
-| Bifrost | Self-hosted gateway | User-owned OpenAI-compatible endpoint | Provider routing, fallbacks and multimodal surfaces | Verify OSS/Enterprise split and version-specific operations |
+| Bifrost | Self-hosted gateway | User-owned OpenAI-compatible endpoint | Provider routing, fallbacks and multimodal surfaces | Local preset uses port 8080; enable inference authentication and use a virtual key; verify OSS/Enterprise split and version-specific operations |
 | OpenRouter | Hosted aggregator | Direct user credential through compatible adapter | Broad hosted catalog and provider failover | Hosted third-party data path, terms, regions and fees; never classify all models as free |
 | Portkey Gateway | Gateway / governance | User-owned gateway endpoint | Routing, retries, guardrails and observability | Separate open-source gateway from hosted/enterprise features |
 | Cloudflare AI Gateway | Hosted gateway | User-owned account endpoint / dedicated adapter | Analytics, caching, rate controls and proxy | Cloudflare is in the request data path |
