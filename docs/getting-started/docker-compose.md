@@ -1,121 +1,154 @@
 # Quick installation with Docker Compose
 
-This is the simplest supported local evaluation path. It runs PostgreSQL, the
-API, and the web console in containers. It binds published ports to loopback
-only and creates a dedicated PostgreSQL application role that is neither a
-superuser nor `BYPASSRLS`.
+This is the supported local evaluation path. It runs PostgreSQL, the API, and
+the web console in containers. Published ports bind to loopback only, and the
+database bootstrap creates an application role that is neither a superuser
+nor BYPASSRLS.
 
-This setup is for local evaluation and development. It does not provision TLS,
-a public reverse proxy, production backups, an external secret manager, or
-high availability. Do not expose these ports directly to the public internet.
+This is not an internet-facing production deployment. It does not provision
+TLS, a public reverse proxy, an external secret manager, high availability,
+production monitoring, or scheduled backup automation. Do not expose these
+ports directly to the public internet.
 
 ## Requirements
 
-- Docker Engine or Docker Desktop with Compose v2.
-- OpenSSL.
-- At least 4 GB RAM available to Docker; 8 GB is recommended for builds.
-- Internet access to pull the base images and install locked packages.
+- Windows 10/11: Docker Desktop with WSL 2/Linux containers and PowerShell 7+.
+- macOS: Docker Desktop with Compose v2 and OpenSSL.
+- Linux: Docker Engine with Compose v2 and OpenSSL.
+- At least 4 GB RAM available to Docker; 8 GB recommended for first build.
+- Internet access to pull base images and install locked packages.
 
-## Start
+## Start on Windows
 
-Clone the repository and run:
+Open PowerShell 7:
 
-```bash
+\`\`\`powershell
+git clone https://github.com/online-life/free-ai-platform.git
+Set-Location free-ai-platform
+pwsh -NoProfile -File .\scripts\docker-setup.ps1
+\`\`\`
+
+The PowerShell installer creates .env only if absent, generates independent
+random secrets, attempts to restrict the file to the current Windows account,
+validates Compose, starts the services, and waits for health checks. It stops
+if it cannot apply the restrictive ACL.
+
+See the [Windows installation guide](windows-installation.md) for owner
+bootstrap and daily operation details.
+
+## Start on macOS or Linux
+
+\`\`\`bash
 git clone https://github.com/online-life/free-ai-platform.git
 cd free-ai-platform
 bash scripts/docker-setup.sh
-```
+\`\`\`
 
-The setup script creates a private `.env` (permissions `0600`) containing
-fresh random database passwords, a one-time bootstrap token, and a 32-byte
-secret-encryption key. It does not print those values and never overwrites an
-existing `.env`. Keep a secure backup of `.env`: losing
-`SECRETS_MASTER_KEY` makes stored provider credentials unreadable.
+The Bash setup script creates a private .env (mode 0600) with fresh random
+database passwords, a one-time bootstrap token, and a 32-byte secret-encryption
+key. It does not print those values and never overwrites an existing .env.
+Keep a secure backup of .env: losing SECRETS_MASTER_KEY makes stored provider
+credentials unreadable.
 
-The first image build may take several minutes. Follow startup and migration
-logs:
+## Verify health
 
-```bash
-docker compose logs -f api web
-```
-
-Wait until both API and web report healthy:
-
-```bash
+\`\`\`bash
 docker compose ps
 curl --fail --silent --show-error http://127.0.0.1:3000/api/v1/health
 curl --fail --silent --show-error http://127.0.0.1:4173/health
-```
+\`\`\`
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Complete the one-time
-owner bootstrap using the token from your private `.env`. The platform
-generates a one-time username and temporary password; copy them securely,
-sign in, and immediately choose your own password. The bootstrap screen does
-not save the credentials in browser storage. After successful owner creation,
-remove `BOOTSTRAP_TOKEN` from the API container environment by deleting it
-from `.env` and recreating the API service:
+Open http://127.0.0.1:4173. Read the bootstrap token from .env using the
+platform-appropriate command:
 
-```bash
-# Keep a secure backup of .env before editing it.
-sed -i '/^BOOTSTRAP_TOKEN=/d' .env
+Windows PowerShell:
+
+\`\`\`powershell
+Select-String '^BOOTSTRAP_TOKEN=' .env
+\`\`\`
+
+macOS/Linux:
+
+\`\`\`bash
+grep '^BOOTSTRAP_TOKEN=' .env
+\`\`\`
+
+Complete the one-time owner setup. The platform generates a one-time username
+and temporary password; save them securely, sign in, and immediately choose
+your own password. Public self-registration is disabled.
+
+After owner creation, remove the BOOTSTRAP_TOKEN line from .env and recreate
+the API container:
+
+\`\`\`powershell
 docker compose up -d --force-recreate api
-```
+\`\`\`
 
-The bootstrap token is no longer needed after the owner account exists.
+On macOS/Linux, edit the file securely or run:
+
+\`\`\`bash
+sed -i.bak '/^BOOTSTRAP_TOKEN=/d' .env
+docker compose up -d --force-recreate api
+\`\`\`
+
+Keep the exact SECRETS_MASTER_KEY backed up securely. Replacing it makes
+existing encrypted provider credentials unreadable.
 
 ## Connect an external API
 
 In the authenticated console, open **Providers** and add an
-`OPENAI_COMPATIBLE` provider:
+OPENAI_COMPATIBLE provider:
 
-- Base URL: the provider's official HTTPS API base URL (for example,
-  `https://api.example.com/v1`).
+- Base URL: the provider's official HTTPS API base URL.
 - Authentication: Bearer, unless the provider explicitly documents a
   compatible unauthenticated endpoint.
 - API key: enter it in the credential field in the console. The key is stored
-  encrypted by the platform; do not put it in `.env`, source files, or URLs.
-- Model: discover or add a model, then review its pricing, privacy, and
-  capability metadata before enabling it.
+  encrypted by the platform; do not put it in .env, source files, or URLs.
+- Model: discover or add a model, then review pricing, privacy, and capability
+  metadata before enabling it.
 
 The current remote adapter implements OpenAI-compatible chat completions,
 embeddings, and model discovery. It is not a universal adapter for every
-provider-specific API. A provider must implement the compatible protocol or
-have a dedicated adapter before it can be used. Provider health/catalog
-discovery is not proof that inference works. Run a small, controlled inference
-test and independently confirm provider billing and data handling first.
+provider-specific API. Provider health/catalog discovery is not proof that
+inference works. Run a small controlled inference test and independently
+confirm billing and data handling first.
 
 ## Daily operations
 
-```bash
+\`\`\`bash
 docker compose ps
 docker compose logs --tail=200 api web
 docker compose restart api web
 docker compose down
-```
+\`\`\`
 
-`docker compose down` stops and removes containers but preserves the named
-PostgreSQL volume. Do not use `docker compose down --volumes` unless you
-intentionally want to delete all local database data.
+docker compose down stops and removes containers but preserves the named
+PostgreSQL volume. Do not use --volumes unless you intentionally want to
+delete all local database data.
 
-To upgrade, back up PostgreSQL and the private `.env` first, fetch the
-desired version, then run `docker compose up --build -d`. Review release
-notes and migration compatibility before upgrading a valuable deployment.
-The current project does not yet provide automatic schema rollback; restore
-from a verified backup if an upgrade migration must be reversed.
+Before upgrades, back up PostgreSQL and the private .env file. Review release
+notes and migration compatibility before upgrading a valuable installation.
+Automatic schema rollback is not currently provided; restore from a verified
+backup if an upgrade migration must be reversed.
+
+## Runtime limitation
+
+The separate restricted Runtime worker currently requires Linux, Bubblewrap,
+and prlimit. The Docker Compose stack does not start a Runtime worker. Windows
+and macOS users can run the API/web/database evaluation stack through Docker
+Desktop, but native cross-platform Runtime parity is not currently supported
+or certified.
 
 ## Troubleshooting
 
-- **Docker daemon unavailable:** start Docker Engine/Desktop and rerun the
-  setup script.
-- **Port already in use:** stop the conflicting local service or change the
-  published loopback port in `compose.yaml`; keep `WEB_ORIGIN` and
-  `API_BASE_URL` consistent.
-- **API unhealthy:** inspect `docker compose logs api db`. The API waits for
-  PostgreSQL, applies migrations, and then starts.
-- **Owner bootstrap unavailable:** confirm the bootstrap token is present in
-  the API environment and setup has not already been completed.
-- **Provider connection rejected:** confirm the HTTPS base URL, compatible
-  endpoint path, key, model identifier, provider quota, and egress/DNS policy.
-- **Credentials lost:** restore the original `.env` including the exact
-  `SECRETS_MASTER_KEY`; generating a replacement key does not decrypt
-  existing provider credentials.
+- Docker daemon unavailable: start Docker Desktop/Engine and retry.
+- Port already in use: stop the conflicting service or change the loopback
+  port mappings in compose.yaml; keep WEB_ORIGIN and API_BASE_URL consistent.
+- API unhealthy: inspect docker compose logs api db. The API waits for
+  PostgreSQL, applies migrations, then starts.
+- Owner bootstrap unavailable: confirm the bootstrap token is present and
+  setup has not already completed.
+- Provider connection rejected: confirm HTTPS base URL, compatible endpoint
+  path, key, model identifier, provider quota, DNS, and outbound network policy.
+- Credentials lost: restore the original .env including the exact
+  SECRETS_MASTER_KEY; a replacement key cannot decrypt existing values.
