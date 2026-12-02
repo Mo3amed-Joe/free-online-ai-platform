@@ -2,6 +2,7 @@ import type {
   ProviderAdapter,
   ProviderExecutionRequest,
   ProviderExecutionResult,
+  FreeLLMAPIUsageSnapshot,
 } from "./provider.types";
 import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
@@ -119,6 +120,12 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
 
   async listModels(credential: string, signal?: AbortSignal) {
     return this.discoverModels(credential, signal);
+  }
+
+  async getUsage(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot> {
+    if (this.providerKey !== "freellmapi") throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    const envelope = await this.request("usage", undefined, credential, signal, "GET");
+    return parseFreeLLMAPIUsage(envelope.payload);
   }
 
   private async request(
@@ -306,6 +313,39 @@ function isPublicAddress(address: string): boolean {
       !normalized.startsWith("2001:10:");
   }
   return false;
+}
+
+function parseFreeLLMAPIUsage(value: Record<string, unknown>): FreeLLMAPIUsageSnapshot {
+  const month = value.month, resetsAt = value.resetsAt, requests = value.requests, tokens = value.tokens;
+  if (typeof month !== "string" || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+      typeof resetsAt !== "string" || !Number.isFinite(Date.parse(resetsAt)) ||
+      !Number.isSafeInteger(requests) || (requests as number) < 0 ||
+      !Number.isSafeInteger(tokens) || (tokens as number) < 0 ||
+      !Array.isArray(value.byPlatform) || !Array.isArray(value.byKey) ||
+      value.byPlatform.length > 500 || value.byKey.length > 5000) throw new Error("PROVIDER_USAGE_RESPONSE_INVALID");
+  const byPlatform = value.byPlatform.map((entry) => {
+    const row = object(entry);
+    if (typeof row.platform !== "string" || row.platform.length > 120 ||
+        !Number.isSafeInteger(row.requests) || (row.requests as number) < 0 ||
+        !Number.isSafeInteger(row.tokens) || (row.tokens as number) < 0) throw new Error("PROVIDER_USAGE_RESPONSE_INVALID");
+    return { platform: row.platform, requests: row.requests as number, tokens: row.tokens as number };
+  });
+  const byKey = value.byKey.map((entry) => {
+    const row = object(entry);
+    const validCap = (item: unknown) => item === null || (Number.isSafeInteger(item) && (item as number) >= 0);
+    if (!Number.isSafeInteger(row.keyId) || (row.keyId as number) < 0 ||
+        typeof row.platform !== "string" || row.platform.length > 120 ||
+        typeof row.label !== "string" || row.label.length > 200 || typeof row.enabled !== "boolean" ||
+        !Number.isSafeInteger(row.requests) || (row.requests as number) < 0 ||
+        !Number.isSafeInteger(row.tokens) || (row.tokens as number) < 0 ||
+        !validCap(row.requestCap) || !validCap(row.tokenCap)) throw new Error("PROVIDER_USAGE_RESPONSE_INVALID");
+    return {
+      keyId: row.keyId as number, platform: row.platform, label: row.label, enabled: row.enabled,
+      requests: row.requests as number, tokens: row.tokens as number,
+      requestCap: row.requestCap as number | null, tokenCap: row.tokenCap as number | null,
+    };
+  });
+  return { month, resetsAt, requests: requests as number, tokens: tokens as number, byPlatform, byKey };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
