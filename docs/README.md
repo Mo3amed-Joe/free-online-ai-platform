@@ -46,7 +46,7 @@ check [current status](STATUS.md) before relying on them.
 
 ## Deployment and operations
 
-The current deployment path uses native Node.js processes and a separately managed PostgreSQL service. Docker and container orchestration are not part of this project.
+The deployment path uses native Node.js processes and a separately managed PostgreSQL service.
 
 - [Manual installation and first run](getting-started/installation.md)
 - [Local installation, backup, and restore](13-operations/installation-backup-restore.md)
