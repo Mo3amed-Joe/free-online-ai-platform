@@ -53,10 +53,10 @@ const ProviderDefinitionFieldsSchema = z.object({
 export const ProviderDefinitionSchema = ProviderDefinitionFieldsSchema.superRefine((definition, context) => {
   const localEndpoint = isLocalProviderEndpoint(definition.baseUrl);
   if (definition.providerType === "LOCAL_OPENAI_COMPATIBLE" && !localEndpoint) {
-    context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback" });
+    context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
   }
   if (localEndpoint && definition.providerType !== "LOCAL_OPENAI_COMPATIBLE") {
-    context.addIssue({ code: "custom", path: ["baseUrl"], message: "Loopback endpoints require an explicit local provider connector" });
+    context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local endpoints require an explicit local provider connector" });
   }
 });
 
@@ -75,10 +75,10 @@ export const ProviderUpdateSchema = ProviderDefinitionFieldsSchema
   .superRefine((value, context) => {
     if (!Object.keys(value).length) context.addIssue({ code: "custom", message: "At least one provider field is required" });
     if (value.providerType === "LOCAL_OPENAI_COMPATIBLE" && value.baseUrl && !isLocalProviderEndpoint(value.baseUrl)) {
-      context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback" });
+      context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
     }
     if (value.providerType === "OPENAI_COMPATIBLE" && value.baseUrl && isLocalProviderEndpoint(value.baseUrl)) {
-      context.addIssue({ code: "custom", path: ["baseUrl"], message: "Loopback endpoints require an explicit local provider connector" });
+      context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local endpoints require an explicit local provider connector" });
     }
   });
 
