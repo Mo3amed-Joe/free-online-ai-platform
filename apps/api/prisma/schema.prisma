@@ -63,6 +63,10 @@ model Tenant {
   providerConnections ProviderConnection[]
   providerCredentials ProviderCredential[]
   providerUsage ProviderUsage[]
+  providerQuotaOffers ProviderQuotaOffer[]
+  providerQuotaWindows ProviderQuotaWindow[]
+  providerQuotaReservations ProviderQuotaReservation[]
+  providerQuotaLedgerEntries ProviderQuotaLedgerEntry[]
   agents Agent[]
   agentVersions AgentVersion[]
   agentEvaluations AgentEvaluation[]
@@ -873,6 +877,7 @@ model ProviderCredential {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project ProjectWorkspace? @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
   providers ProviderConnection[]
+  quotaOffers ProviderQuotaOffer[]
   @@unique([tenantId, scopeKey, id])
   @@unique([tenantId, scopeKey, name])
   @@index([tenantId, projectId])
@@ -912,6 +917,7 @@ model ProviderConnection {
   models ProviderModel[]
   healthChecks ProviderHealth[]
   usage ProviderUsage[]
+  quotaOffers ProviderQuotaOffer[]
   @@unique([tenantId, scopeKey, key])
   @@unique([tenantId, id])
   @@index([tenantId, projectId, enabled])
@@ -949,6 +955,7 @@ model ProviderModel {
   updatedAt DateTime @updatedAt
   provider ProviderConnection @relation(fields: [providerId], references: [id], onDelete: Cascade)
   usage ProviderUsage[]
+  quotaOffers ProviderQuotaOffer[]
   evaluations ModelEvaluation[]
   @@unique([providerId, modelId])
   @@unique([providerId, id])
@@ -1139,4 +1146,132 @@ model RuntimeLog {
 
   @@index([tenantId, deviceId, createdAt])
   @@map("runtime_logs")
+}
+
+
+// Quota entitlements are scoped to a specific credential + provider model offer.
+// Unknown or unverified offers must never be inserted as eligible for free routing.
+model ProviderQuotaOffer {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  providerId String
+  providerModelId String
+  credentialId String
+  scopeKey String @default("_")
+  planKey String
+  eligibility String @default("UNKNOWN")
+  quotaUnit String @default("TOKENS")
+  quotaLimit BigInt?
+  period String?
+  region String?
+  evidenceSource String?
+  termsUrl String?
+  verifiedAt DateTime?
+  expiresAt DateTime?
+  enabled Boolean @default(false)
+  metadata Json @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider ProviderConnection @relation(fields: [tenantId, providerId], references: [tenantId, id], onDelete: Cascade)
+  model ProviderModel @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Cascade)
+  credential ProviderCredential @relation(fields: [tenantId, scopeKey, credentialId], references: [tenantId, scopeKey, id], onDelete: Cascade)
+  windows ProviderQuotaWindow[]
+  reservations ProviderQuotaReservation[]
+  ledgerEntries ProviderQuotaLedgerEntry[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, providerId, providerModelId, credentialId, planKey])
+  @@index([tenantId, eligibility, enabled, expiresAt])
+  @@index([credentialId, providerModelId])
+  @@map("provider_quota_offers")
+}
+
+model ProviderQuotaWindow {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  offerId String
+  windowKey String
+  startsAt DateTime
+  resetsAt DateTime
+  limitUnits BigInt
+  usedUnits BigInt @default(0)
+  reservedUnits BigInt @default(0)
+  snapshotSource String @default("INTERNAL")
+  observedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  offer ProviderQuotaOffer @relation(fields: [tenantId, offerId], references: [tenantId, id], onDelete: Cascade)
+  reservations ProviderQuotaReservation[]
+  ledgerEntries ProviderQuotaLedgerEntry[]
+
+  @@unique([tenantId, id])
+  @@unique([offerId, windowKey])
+  @@index([tenantId, resetsAt])
+  @@map("provider_quota_windows")
+}
+
+model ProviderQuotaReservation {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  offerId String
+  windowId String
+  requestId String
+  idempotencyKey String
+  userId String?
+  projectId String?
+  agentId String?
+  modelId String
+  reservedUnits BigInt
+  consumedUnits BigInt @default(0)
+  status String @default("RESERVED")
+  expiresAt DateTime
+  settledAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  offer ProviderQuotaOffer @relation(fields: [tenantId, offerId], references: [tenantId, id], onDelete: Cascade)
+  window ProviderQuotaWindow @relation(fields: [tenantId, windowId], references: [tenantId, id], onDelete: Cascade)
+  ledgerEntries ProviderQuotaLedgerEntry[]
+
+  @@unique([tenantId, requestId])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, expiresAt])
+  @@index([tenantId, userId, createdAt])
+  @@index([tenantId, projectId, createdAt])
+  @@index([tenantId, agentId, createdAt])
+  @@map("provider_quota_reservations")
+}
+
+model ProviderQuotaLedgerEntry {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  offerId String
+  windowId String
+  reservationId String?
+  requestId String
+  idempotencyKey String
+  entryType String
+  units BigInt
+  inputTokens Int?
+  outputTokens Int?
+  providerRequestId String?
+  source String @default("INTERNAL")
+  metadata Json @default("{}")
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  offer ProviderQuotaOffer @relation(fields: [tenantId, offerId], references: [tenantId, id], onDelete: Cascade)
+  window ProviderQuotaWindow @relation(fields: [tenantId, windowId], references: [tenantId, id], onDelete: Cascade)
+  reservation ProviderQuotaReservation? @relation(fields: [tenantId, reservationId], references: [tenantId, id], onDelete: SetNull)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, requestId, createdAt])
+  @@index([tenantId, offerId, createdAt])
+  @@index([providerRequestId])
+  @@map("provider_quota_ledger_entries")
 }
