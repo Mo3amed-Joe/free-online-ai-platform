@@ -317,7 +317,7 @@ function isPublicAddress(address: string): boolean {
 
 function parseFreeLLMAPIUsage(value: Record<string, unknown>): FreeLLMAPIUsageSnapshot {
   const month = value.month, resetsAt = value.resetsAt, requests = value.requests, tokens = value.tokens;
-  if (typeof month !== "string" || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+  if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
       typeof resetsAt !== "string" || !Number.isFinite(Date.parse(resetsAt)) ||
       !Number.isSafeInteger(requests) || (requests as number) < 0 ||
       !Number.isSafeInteger(tokens) || (tokens as number) < 0 ||
