@@ -1,7 +1,7 @@
 # Free AI Mr. Joe Platform — Current Release Status
 
 Last reviewed: 2 December 2026  
-Main baseline reviewed: `12dd1ebb283cabd8cef00fb9811ea0a729460912`  
+Main baseline reviewed: `02067a78e177e7aa15e80f1a8c18b3d2521724a9`  
 Product display name: **Free AI Mr. Joe Platform**  
 npm CLI package: `free-ai-mr-joe-platform` (implemented in `packages/cli`; not yet published or registry-availability-verified)  
 Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
