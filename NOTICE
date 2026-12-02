@@ -9,3 +9,11 @@ and resolved versions, but the lockfile does not contain their license texts.
 Each upstream package's declared license and notice remains applicable. Any
 distribution that includes third-party dependency code or assets must carry
 the notices required for the exact components shipped.
+
+The five SVG files in `apps/web/assets/free-ai-platform-*.svg` were
+replaced in the hardening branch with original vector artwork created for this
+project. No third-party icon library or font binary is bundled.
+
+The unreviewed third-party skill catalog was removed from the repository.
+External skills must not be imported or distributed until their source,
+license, provenance, and security review have been recorded.

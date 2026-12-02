@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#111827"/><path d="M256 62 429 162v188L256 450 83 350V162L256 62Z" fill="none" stroke="#8994ff" stroke-width="30" stroke-linejoin="round"/><path d="m165 211 91-53 91 53v106l-91 53-91-53V211Z" fill="#8994ff" fill-opacity=".14" stroke="#8994ff" stroke-width="24" stroke-linejoin="round"/><path d="m165 211 91 53 91-53M256 264v106" fill="none" stroke="#45d6c1" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="165" cy="211" r="23" fill="#45d6c1"/><circle cx="347" cy="211" r="23" fill="#45d6c1"/><circle cx="256" cy="370" r="23" fill="#45d6c1"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Free AI Platform application icon">
+  <defs><linearGradient id="bg" x1="32" y1="24" x2="480" y2="488" gradientUnits="userSpaceOnUse"><stop stop-color="#18263B"/><stop offset="1" stop-color="#090F1B"/></linearGradient><linearGradient id="a" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse"><stop stop-color="#63E6BE"/><stop offset="1" stop-color="#4D8DFF"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M256 74 414 165v182L256 438 98 347V165L256 74Z" fill="none" stroke="url(#a)" stroke-width="23" stroke-linejoin="round"/>
+  <path d="m168 256 88-58 88 58-88 58-88-58Z" fill="url(#a)"/>
+  <path d="M256 198v116M168 256h176" fill="none" stroke="#0B1220" stroke-width="15" stroke-linecap="round"/>
+  <g fill="#F1F7FF"><circle cx="168" cy="256" r="19"/><circle cx="344" cy="256" r="19"/><circle cx="256" cy="198" r="19"/><circle cx="256" cy="314" r="19"/></g>
+</svg>

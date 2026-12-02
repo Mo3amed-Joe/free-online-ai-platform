@@ -43,7 +43,7 @@ the API; set `WEB_ORIGIN` on the API to the public web origin. For a separate
 API origin, use its HTTPS origin in `API_BASE_URL` and configure the matching
 `WEB_ORIGIN`. Do not configure browser access to an arbitrary provider URL.
 
-Build a reproducible source distribution with `scripts/build-release-package.sh [output-directory]`. It creates a versioned `.tar.gz` and SHA-256 sidecar, normalizes archive timestamps/ownership, and excludes local environments, credentials, dependency caches, model weights, and build output. The archive includes the locked dependency manifest and installer script, but it still requires Node.js/pnpm and dependency-registry access during installation; it is not a self-contained binary installer and does not install or manage OS services. Validate the digest from the output directory with `sha256sum -c free-ai-platform-<version>.tar.gz.sha256`.
+Build a reproducible source distribution with `scripts/build-release-package.sh [output-directory]`. It creates a versioned `.tar.gz` and SHA-256 sidecar, normalizes archive timestamps/ownership, includes `LICENSE`, `NOTICE`, Docker deployment files, and the curated user/developer guides, and excludes local environments, credentials, dependency caches, model weights, build output, unreviewed skill content, and internal audit/planning reports. The archive still requires Docker Engine/Compose or Node.js/pnpm and dependency-registry access; it is not a self-contained binary installer and does not provision TLS or an operating-system service manager. Validate the digest from the output directory with `sha256sum -c free-ai-platform-<version>.tar.gz.sha256`.
 
 ## Backup
 

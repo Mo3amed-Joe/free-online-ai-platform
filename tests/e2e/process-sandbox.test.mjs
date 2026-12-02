@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { mkdtemp, readFile, rm, writeFile, chown } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile, chown } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -17,6 +17,16 @@ test("bubblewrap process sandbox confines files, network, runtime, and output", 
   await writeFile(outside, "host-only-secret", { mode: 0o600 });
   await chown(base, 65534, 65534);
   await chown(workspace, 65534, 65534);
+  // The runner workspace under /home/runner is intentionally not traversable
+  // by the sandbox UID. Stage only the worker and compiled runtime in /tmp,
+  // whose parent directories are traversable by the unprivileged test user.
+  const workerDirectory = path.join(base, "tests", "e2e");
+  const runtimeDirectory = path.join(base, "services", "ai-runtime", "dist");
+  await mkdir(workerDirectory, { recursive: true });
+  await mkdir(runtimeDirectory, { recursive: true });
+  await cp(path.resolve("tests/e2e/process-sandbox-worker.mjs"), path.join(workerDirectory, "process-sandbox-worker.mjs"));
+  await cp(path.resolve("services/ai-runtime/dist"), runtimeDirectory, { recursive: true });
+  const workerPath = path.join(workerDirectory, "process-sandbox-worker.mjs");
   let hits = 0;
   const server = createServer((_request, response) => { hits++; response.end("host network reached"); });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -30,8 +40,9 @@ test("bubblewrap process sandbox confines files, network, runtime, and output", 
   async function runScenario(scenario) {
     const child = spawn("/usr/bin/setpriv", [
       "--reuid=65534", "--regid=65534", "--clear-groups", process.execPath,
-      path.resolve("tests/e2e/process-sandbox-worker.mjs"), scenario,
+      workerPath, scenario,
     ], {
+      cwd: base,
       env: { PATH: process.env.PATH, HOME: "/tmp", NODE_EXECUTABLE: process.execPath, WORKSPACE_PATH: workspace,
         OUTSIDE_PATH: outside, PROBE_PORT: String(address.port) },
       stdio: ["ignore", "pipe", "pipe"],

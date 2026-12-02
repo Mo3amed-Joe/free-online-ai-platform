@@ -48,8 +48,8 @@ enabling a connection.
 
 Connection tests perform health checks or catalog discovery; they do not
 submit an inference request or prove pricing, availability, or data handling.
-The current gateway adapter does not support streaming. Dedicated OpenCode
-and FreeLLMAPI integrations are not present. For provider errors and model
+The current gateway adapter does not support streaming. Only the documented
+provider connectors are included. For provider errors and model
 eligibility, use the [provider setup guide](../13-operations/provider-setup-and-execution.md).
 
 ## Agents

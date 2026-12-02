@@ -41,7 +41,7 @@ check [current status](STATUS.md) before relying on them.
 
 ## Deployment and operations
 
-- [Local installation and first run](getting-started/installation.md)
+- [Docker Compose quick start](getting-started/docker-compose.md)\n- [Manual installation and first run](getting-started/installation.md)
 - [Local installation, backup, and restore](13-operations/installation-backup-restore.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
 - [Operations design](13-operations/operations-design.md)

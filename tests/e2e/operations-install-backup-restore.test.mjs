@@ -7,7 +7,7 @@ import path from "node:path";
 import test from "node:test";
 
 test("clean local install migrations and PostgreSQL backup/restore are exercised", {
-  skip: !process.env.DATABASE_URL,
+  skip: !(process.env.OPERATIONS_DATABASE_URL || process.env.DATABASE_URL),
   timeout: 180_000,
 }, async (t) => {
   const temp = await mkdtemp(path.join(os.tmpdir(), "freeai-ops-e2e-"));
@@ -21,13 +21,13 @@ test("clean local install migrations and PostgreSQL backup/restore are exercised
   const restoreService = path.join(temp, "restore.pg_service.conf");
   const occupiedService = path.join(temp, "occupied.pg_service.conf");
   const backup = path.join(temp, "freeai.backup");
-  const sourceUrl = new URL(process.env.DATABASE_URL);
+  const sourceUrl = new URL(process.env.OPERATIONS_DATABASE_URL || process.env.DATABASE_URL);
   const targetUrl = (database) => {
     const url = new URL(sourceUrl);
     url.pathname = `/${database}`;
     return url.toString();
   };
-  const urls = { source: process.env.DATABASE_URL, install: targetUrl(installDb), restore: targetUrl(restoreDb), occupied: targetUrl(occupiedDb) };
+  const urls = { source: sourceUrl.toString(), install: targetUrl(installDb), restore: targetUrl(restoreDb), occupied: targetUrl(occupiedDb) };
   const created = new Set();
   t.after(async () => {
     for (const database of created) {

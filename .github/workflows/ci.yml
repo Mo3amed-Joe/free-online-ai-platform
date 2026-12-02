@@ -4,29 +4,166 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
+    name: Build, unit, integration and release checks
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: free_ai_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d free_ai_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://freeai_app:freeai_ci_password@127.0.0.1:5432/free_ai_ci?schema=public
+      OPERATIONS_DATABASE_URL: postgresql://freeai_ops:freeai_ops_password@127.0.0.1:5432/free_ai_ci?schema=public
+      BOOTSTRAP_TOKEN: ci-only-bootstrap-token-0123456789abcdef0123456789
+      SECRETS_MASTER_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+      NODE_ENV: test
+      WEB_ORIGIN: http://127.0.0.1:4173
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 9.12.0
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm prisma:validate
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Create isolated CI database roles
         env:
-          DATABASE_URL: postgresql://localhost/free_ai_validation
-      - run: pnpm prisma:generate
-      - run: pnpm api:build
-      - run: pnpm typecheck
-      - run: pnpm web:typecheck
-      - run: pnpm web:build
-      - run: pnpm exec vitest run
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d free_ai_ci -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE freeai_app LOGIN PASSWORD 'freeai_ci_password' NOSUPERUSER NOBYPASSRLS;
+          CREATE ROLE freeai_ops LOGIN PASSWORD 'freeai_ops_password' NOSUPERUSER BYPASSRLS CREATEDB;
+          ALTER DATABASE free_ai_ci OWNER TO freeai_app;
+          ALTER SCHEMA public OWNER TO freeai_app;
+          GRANT CONNECT ON DATABASE free_ai_ci TO freeai_ops;
+          SQL
+      - name: Validate and generate Prisma client
+        run: |
+          pnpm prisma:validate
+          pnpm prisma:generate
+          pnpm prisma:migrate:deploy
+      - name: Grant isolated backup role read access to CI source database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d free_ai_ci -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT USAGE ON SCHEMA public TO freeai_ops;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO freeai_ops;
+          SQL
+      - name: Build API, web and Runtime
+        run: |
+          pnpm api:build
+          pnpm runtime:build
+          pnpm web:typecheck
+          pnpm web:build
+          node --check scripts/live-provider-smoke.mjs
+      - name: Use PostgreSQL 16 client tools for PostgreSQL 16 backup/restore acceptance
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          wrapper_dir="$RUNNER_TEMP/postgres16-client"
+          mkdir -p "$wrapper_dir"
+          for tool in pg_dump pg_restore; do
+            cat > "$wrapper_dir/$tool" <<EOF
+          #!/usr/bin/env bash
+          exec docker run --rm --network host \
+            -v /tmp:/tmp \
+            -e PGSERVICEFILE -e PGSERVICE -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE \
+            postgres:16-alpine ${tool} "\$@"
+          EOF
+            chmod 0755 "$wrapper_dir/$tool"
+          done
+          echo "$wrapper_dir" >> "$GITHUB_PATH"
+      - name: Run unit, contract, API, auth, Runtime and operations tests
+        run: pnpm test
+      - name: Run Linux sandbox acceptance tests as root
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap util-linux
+          test -f tests/e2e/process-sandbox-worker.mjs
+          test -f services/ai-runtime/dist/runtime-entry.js
+          sudo --preserve-env=PATH,DATABASE_URL,SECRETS_MASTER_KEY,NODE_ENV,WEB_ORIGIN bash -c 'cd "$1" && exec node --test --test-concurrency=1 tests/e2e/process-sandbox.test.mjs tests/e2e/runtime-workspace-flow.test.cjs' _ "$GITHUB_WORKSPACE"
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=high
+      - name: Build container image
+        run: docker build --pull --tag free-ai-platform:ci .
+      - name: Validate Compose configuration
+        run: docker compose --env-file .env.docker.example config --quiet
+      - name: Run clean Docker Compose startup acceptance
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cleanup() {
+            docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+            rm -f .env
+          }
+          trap cleanup EXIT
+          umask 077
+          printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env
+          printf 'APP_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
+          printf 'BOOTSTRAP_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+          printf 'SECRETS_MASTER_KEY=%s\n' "$(openssl rand -base64 32 | tr -d '\n')" >> .env
+          chmod 0600 .env
+          docker tag free-ai-platform:ci free-ai-platform:local
+          docker compose up --no-build --detach
+          healthy=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/v1/health >/dev/null && \
+               curl --fail --silent http://127.0.0.1:4173/health >/dev/null; then
+              healthy=1
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$healthy" != "1" ]]; then
+            docker compose ps
+            docker compose logs --no-color
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/v1/auth/bootstrap/status
+          curl --fail --silent --show-error http://127.0.0.1:4173/ >/dev/null
+          docker compose ps
+
+  security:
+    name: Secret and source security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

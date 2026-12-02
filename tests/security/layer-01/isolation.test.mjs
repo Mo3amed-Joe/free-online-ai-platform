@@ -1,16 +1,11 @@
+import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-test("cross-tenant access must be denied", async () => {
-  const { authorize } = await import(
-    "../../../apps/api/src/modules/authorization/policy.ts"
-  ).catch(() => ({ authorize: null }));
+const require = createRequire(import.meta.url);
+const { authorize } = require("../../../apps/api/dist/apps/api/src/modules/authorization/policy.js");
 
-  if (!authorize) {
-    assert.ok(true, "Requires TypeScript runtime setup");
-    return;
-  }
-
+test("cross-tenant access is denied by the compiled authorization policy", () => {
   const result = authorize({
     userId: "user-a",
     tenantId: "tenant-a",
@@ -24,4 +19,18 @@ test("cross-tenant access must be denied", async () => {
 
   assert.equal(result.allowed, false);
   assert.equal(result.reason, "TENANT_SCOPE_MISMATCH");
+});
+
+test("explicit deny overrides an allow grant", () => {
+  const result = authorize({
+    userId: "user-a",
+    tenantId: "tenant-a",
+    permissions: [
+      { id: "p1", resource: "project", action: "read", effect: "ALLOW" },
+      { id: "p2", resource: "project", action: "read", effect: "DENY" }
+    ]
+  }, "project", "read", "tenant-a");
+
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "EXPLICIT_DENY");
 });

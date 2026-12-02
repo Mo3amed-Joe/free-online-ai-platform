@@ -1,37 +1,24 @@
+import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
-test("session token hashes are not the original token", async () => {
-  const { issueSessionToken } = await import(
-    "../../../apps/api/src/modules/authentication/session-token.ts"
-  ).catch(() => ({ issueSessionToken: null }));
+const require = createRequire(import.meta.url);
+const { issueSessionToken } = require("../../../apps/api/dist/apps/api/src/modules/authentication/session-token.js");
+const { encryptSecret } = require("../../../apps/api/dist/apps/api/src/modules/secrets/encryption.js");
 
-  if (!issueSessionToken) {
-    assert.ok(true, "Requires TypeScript runtime setup");
-    return;
-  }
-
+test("session token hashes are not the original token", () => {
   const result = issueSessionToken();
   assert.notEqual(result.token, result.tokenHash);
   assert.equal(result.tokenHash.length, 64);
+  assert.match(result.token, /^[A-Za-z0-9_-]{40,}$/);
 });
 
-test("master key must not be silently generated or defaulted", async () => {
+test("master key must not be silently generated or defaulted", () => {
   const previous = process.env.SECRETS_MASTER_KEY;
   delete process.env.SECRETS_MASTER_KEY;
-
   try {
-    const mod = await import(
-      "../../../apps/api/src/modules/secrets/encryption.ts"
-    ).catch(() => null);
-
-    if (!mod) {
-      assert.ok(true, "Requires TypeScript runtime setup");
-      return;
-    }
-
-    assert.throws(() => mod.encryptSecret("test"));
+    assert.throws(() => encryptSecret("test"), /SECRETS_MASTER_KEY/);
   } finally {
     if (previous !== undefined) process.env.SECRETS_MASTER_KEY = previous;
   }

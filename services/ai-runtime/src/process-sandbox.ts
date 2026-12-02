@@ -13,7 +13,7 @@ export interface SandboxedProcessInput {
   environment?: Record<string, string>;
   /**
    * "tool" (default) keeps the original short-lived, network-less limits.
-   * "engine" is for a long-running agent engine such as OpenCode: longer wall
+   * "engine" is for a long-running agent workload: longer wall
    * and CPU bounds, more threads/descriptors, and optional outbound network.
    */
   profile?: "tool" | "engine";

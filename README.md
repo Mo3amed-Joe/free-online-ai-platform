@@ -22,10 +22,10 @@
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
 </p>
 
-> **Project status: NOT PRODUCTION READY.** Production deployment, live-provider
-> inference, and authenticated full-browser acceptance remain unverified. Read
-> [current status](docs/STATUS.md) before evaluating deployment or release
-> readiness.
+> **Project status: HARDENING IN PROGRESS — NO STABLE RELEASE YET.** A Docker Compose
+> evaluation path and expanded CI checks are being added. A stable release will
+> be tagged only after the full CI, security, provider-inference, and deployment
+> acceptance gates pass. Read [current status](docs/STATUS.md).
 
 **Explore:** [Overview](#overview) · [Capabilities](#project-capabilities) ·
 [Architecture](#architecture) · [Providers](#providers-and-models) ·
@@ -52,7 +52,7 @@ features from unfinished plans.
 | **Available** | Provider/model administration and central routing through generic OpenAI-compatible or loopback-only local OpenAI-compatible connectors. |
 | **Available** | Paired Runtime management and dispatch of approved work into restricted execution boundaries. |
 | **Partial / not verified** | Project requests are covered with a mock provider; successful live external inference and authenticated full-browser administration acceptance are not verified. |
-| **In progress** | Agent and workflow capabilities are incomplete. Production service lifecycle, deployment hardening, and recovery are not complete. |
+| **In progress** | Agent and workflow capabilities are incomplete. Production service lifecycle, deployment hardening, and recovery are not complete. |\n| **Added for evaluation** | Docker Compose runs PostgreSQL, API, and web console locally with a dedicated non-superuser database role. It is not a production internet-facing deployment. |
 
 These labels describe the current implementation, not a production-readiness
 claim. See [status and evidence](docs/STATUS.md) and the [roadmap](docs/ROADMAP.md).
@@ -82,7 +82,7 @@ The current adapter registry supports two connector identities:
 `OPENAI_COMPATIBLE` for remote HTTPS endpoints and
 `LOCAL_OPENAI_COMPATIBLE` for explicitly configured loopback endpoints. These
 are protocol-compatible connectors, not dedicated provider-brand integrations.
-There is no dedicated OpenCode or FreeLLMAPI integration in the current code.
+Only the generic connectors documented here are included; provider-specific agent engines are not bundled.
 
 The project request form selects only enabled, available, privacy-approved
 text-generation models classified as verified-free or self-hosted. Provider

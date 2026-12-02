@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
-const { mkdtemp, mkdir, readFile, rm, symlink, writeFile, chown, chmod } = require("node:fs/promises");
+const { cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile, chown, chmod } = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { createApiServer } = require("../../apps/api/dist/apps/api/src/main.js");
@@ -10,7 +10,6 @@ const { disconnectDatabase } = require("../../apps/api/dist/apps/api/src/infrast
 const { withTenantTransaction } = require("../../apps/api/dist/apps/api/src/infrastructure/database/transaction.js");
 const { createTestTenant } = require("./helpers/identity-fixture.cjs");
 
-const runtimeEntry = path.resolve("services/ai-runtime/dist/runtime-entry.js");
 const runtimeUid = 65534;
 const runtimeGid = 65534;
 
@@ -31,6 +30,7 @@ test("unprivileged local runtime pairs, executes scoped workspace jobs, cancels,
   const runtimeHome = path.join(baseDir, "runtime-home");
   const configPath = path.join(runtimeHome, "workspace-bindings.json");
   const identityPath = path.join(runtimeHome, "device.json");
+  const testNodePath = path.join("/usr/local/bin", `freeai-test-node-${process.pid}`);
   let worker;
   let workerOutput = "";
   let workerError = "";
@@ -43,6 +43,7 @@ test("unprivileged local runtime pairs, executes scoped workspace jobs, cancels,
     }
     await new Promise((resolve) => server.close(resolve));
     await disconnectDatabase();
+    await rm(testNodePath, { force: true });
     await rm(baseDir, { recursive: true, force: true });
   });
 
@@ -59,12 +60,14 @@ test("unprivileged local runtime pairs, executes scoped workspace jobs, cancels,
     return { status: response.status, body: response.status === 204 ? null : await response.json() };
   }
   async function jobResult(id, status) {
-    return waitFor(async () => {
+    const result = await waitFor(async () => {
       return withTenantTransaction({ tenantId: auth.tenantId, userId: login.body.user.id }, (tx) => tx.runtimeJob.findFirst({
-        where: { tenantId: auth.tenantId, id, status },
+        where: { tenantId: auth.tenantId, id, status: { in: ["SUCCEEDED", "FAILED", "CANCELLED"] } },
         select: { id: true, status: true, result: true, errorCode: true },
       }));
-    }, `runtime job ${id} ${status}`);
+    }, `runtime job ${id} terminal state`, () => `worker stdout=${workerOutput.slice(-2000)} worker stderr=${workerError.slice(-2000)}`);
+    assert.equal(result.status, status, `runtime job expected ${status}, got ${result.status}; errorCode=${result.errorCode}; stdout=${workerOutput.slice(-2000)}; stderr=${workerError.slice(-2000)}`);
+    return result;
   }
 
   const password = "Runtime-Integration-Only-Strong-Password-591!";
@@ -87,15 +90,24 @@ test("unprivileged local runtime pairs, executes scoped workspace jobs, cancels,
   await chown(workspacePath, runtimeUid, runtimeGid);
   await chown(path.join(workspacePath, "nested"), runtimeUid, runtimeGid);
   await chown(runtimeHome, runtimeUid, runtimeGid);
+  // The runtime allowlist intentionally accepts executables only below /usr.
+  // Stage the exact CI Node binary there instead of depending on toolcache paths.
+  await cp(process.execPath, testNodePath);
+  await chmod(testNodePath, 0o755);
+  // /home/runner is not traversable by the runtime UID on hosted runners.
+  // Copy the compiled runtime into its private, owner-controlled temporary home.
+  const runtimeEntry = path.join(runtimeHome, "runtime-dist", "runtime-entry.js");
+  await cp(path.resolve("services/ai-runtime/dist"), path.join(runtimeHome, "runtime-dist"), { recursive: true });
   const workspaceKey = randomBytes(24).toString("base64url");
   expectedSecret = "runtime-integration-secret-must-not-be-logged";
-  await writeFile(configPath, JSON.stringify({ "project-runtime": { path: workspacePath, workspaceKey, permissions: { read: true, write: true, delete: true, execute: true }, commands: { node: "/usr/bin/node" } } }), { mode: 0o600 });
+  await writeFile(configPath, JSON.stringify({ "project-runtime": { path: workspacePath, workspaceKey, permissions: { read: true, write: true, delete: true, execute: true }, commands: { node: testNodePath } } }), { mode: 0o600 });
   await chown(configPath, runtimeUid, runtimeGid);
   await chmod(configPath, 0o600);
   // The actual runtime performs the one-use pairing, under a dedicated unprivileged UID.
   worker = spawn("/usr/bin/setpriv", [
     `--reuid=${runtimeUid}`, `--regid=${runtimeGid}`, "--clear-groups", process.execPath, runtimeEntry,
   ], {
+    cwd: runtimeHome,
     env: { PATH: process.env.PATH, HOME: runtimeHome, FREEAI_API_URL: baseUrl, FREEAI_PAIRING_CODE: pairing.body.pairingCode,
       FREEAI_RUNTIME_IDENTITY_FILE: identityPath, FREEAI_WORKSPACE_BINDINGS_FILE: configPath, FREEAI_RUNTIME_HEARTBEAT_MS: "5000" },
     stdio: ["ignore", "pipe", "pipe"],
