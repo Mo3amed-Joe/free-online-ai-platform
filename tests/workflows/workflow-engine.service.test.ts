@@ -93,7 +93,7 @@ describe("WorkflowEngineService durable run control", () => {
   it("aborts an active provider-backed step when the run is cancelled", async () => {
     const { run, repository } = fixtures({ id: "agent", type: "AGENT", config: { agentId: "agent-a" } });
     const executor: WorkflowStepExecutor = {
-      execute: vi.fn((input: Parameters<WorkflowStepExecutor["execute"]>[0]) => new Promise((_resolve, reject) => {
+      execute: vi.fn((input: Parameters<WorkflowStepExecutor["execute"]>[0]) => new Promise<never>((_resolve, reject) => {
         const { signal } = input;
         signal.addEventListener("abort", () => reject(new Error("PROVIDER_CANCELLED")), { once: true });
       })),
