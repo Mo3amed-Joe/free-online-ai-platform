@@ -93,6 +93,42 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose --env-file .env.docker.example config --quiet
 
+
+  desktop-package:
+    name: Desktop package validation (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: dist:win
+          - os: macos-latest
+            target: dist:mac
+          - os: ubuntu-22.04
+            target: dist:linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Validate desktop JavaScript syntax
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          node --check src/main.cjs
+          node --check src/preload.cjs
+          node --check src/onboarding.js
+      - name: Install desktop packaging dependencies
+        working-directory: apps/desktop
+        run: npm install --no-audit --no-fund
+      - name: Build desktop installer
+        working-directory: apps/desktop
+        run: npm run ${{ matrix.target }}
+
   source-security:
     name: Secret and source security scan
     runs-on: ubuntu-latest
