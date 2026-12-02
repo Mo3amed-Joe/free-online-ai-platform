@@ -20,7 +20,12 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     providerKey: string,
     baseUrl: string,
     private readonly fetcher?: FetchLike,
-    private readonly options: { authenticationType?: "BEARER" | "NONE"; customHeaders?: Record<string, string>; allowLocal?: boolean } = {},
+    private readonly options: {
+      authenticationType?: "BEARER" | "NONE";
+      customHeaders?: Record<string, string>;
+      allowLocal?: boolean;
+      modelDiscoveryQuery?: Record<string, string>;
+    } = {},
     private readonly resolveHost: (hostname: string) => Promise<string[]> = async (hostname) =>
       (await lookup(hostname, { all: true, verbatim: true })).map((entry) => entry.address),
   ) {
@@ -58,11 +63,12 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       if (request.operation === "STRUCTURED" && parameters.response_format === undefined) {
         parameters.response_format = { type: "json_object" };
       }
-      const response = await this.request("chat/completions", {
+      const envelope = await this.request("chat/completions", {
         model: request.model,
         messages: request.messages,
         ...parameters,
       }, credential, request.signal);
+      const response = envelope.payload;
       const choice = object(array(object(response).choices)[0]);
       const message = object(choice.message);
       const usage = object(response.usage);
@@ -72,22 +78,25 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
         ...(typeof response.id === "string" ? { providerRequestId: response.id } : {}),
         ...(typeof choice.finish_reason === "string" ? { finishReason: choice.finish_reason } : {}),
         ...(normalizedUsage ? { usage: normalizedUsage } : {}),
+        ...(normalizeRoutingMetadata(envelope.headers) ? { routing: normalizeRoutingMetadata(envelope.headers) } : {}),
       };
     }
 
     if (request.operation === "EMBEDDINGS") {
       if (request.input === undefined) throw new Error("PROVIDER_INPUT_REQUIRED");
-      const response = await this.request("embeddings", {
+      const envelope = await this.request("embeddings", {
         model: request.model,
         input: request.input,
         ...request.parameters,
       }, credential, request.signal);
+      const response = envelope.payload;
       const usage = object(response.usage);
       const normalizedUsage = numericUsage(usage);
       return {
         output: array(response.data).map((item) => object(item).embedding),
         ...(typeof response.id === "string" ? { providerRequestId: response.id } : {}),
         ...(normalizedUsage ? { usage: normalizedUsage } : {}),
+        ...(normalizeRoutingMetadata(envelope.headers) ? { routing: normalizeRoutingMetadata(envelope.headers) } : {}),
       };
     }
 
@@ -99,8 +108,9 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
   }
 
   async discoverModels(credential: string, signal?: AbortSignal): Promise<string[]> {
-    const payload = await this.request("models", undefined, credential, signal, "GET");
-    return array(payload.data)
+    const query = new URLSearchParams(this.options.modelDiscoveryQuery ?? {}).toString();
+    const response = await this.request(`models${query ? `?${query}` : ""}`, undefined, credential, signal, "GET");
+    return array(response.payload.data)
       .map((model) => object(model).id)
       .filter((id): id is string => typeof id === "string");
   }
@@ -115,7 +125,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     credential: string,
     signal?: AbortSignal,
     method: "GET" | "POST" = "POST",
-  ): Promise<Record<string, unknown>> {
+  ): Promise<{ payload: Record<string, unknown>; headers: Record<string, string> }> {
     const url = new URL(`${this.baseUrl.toString().replace(/\/$/, "")}/${path}`);
     let destination: string;
     try {
@@ -133,6 +143,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     const timeoutSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000);
     let status: number;
     let responseBody: string;
+    let responseHeaders: Record<string, string> = {};
     try {
       if (this.fetcher) {
         const response = await this.fetcher(url, {
@@ -141,10 +152,12 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
         });
         status = response.status;
         responseBody = await response.text();
+        responseHeaders = Object.fromEntries(response.headers.entries());
       } else {
         const response = await requestPinnedDestination(url, destination, method, headers, method === "POST" ? JSON.stringify(body) : undefined, timeoutSignal);
         status = response.status;
         responseBody = response.body;
+        responseHeaders = response.headers;
       }
     } catch (error) {
       if (signal?.aborted || timeoutSignal.aborted) throw new Error("PROVIDER_TIMEOUT");
@@ -169,7 +182,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       throw new Error("PROVIDER_RESPONSE_INVALID");
     }
     if (!isRecord(parsed)) throw new Error("PROVIDER_RESPONSE_INVALID");
-    return parsed;
+    return { payload: parsed, headers: responseHeaders };
   }
 }
 
@@ -205,7 +218,7 @@ async function requestPinnedDestination(
   headers: Record<string, string>,
   body: string | undefined,
   signal: AbortSignal,
-): Promise<{ status: number; body: string }> {
+): Promise<{ status: number; body: string; headers: Record<string, string> }> {
   const request = url.protocol === "https:" ? httpsRequest : httpRequest;
   const pinnedLookup: LookupFunction = (_hostname, options, callback) => {
     const family = isIP(address);
@@ -227,7 +240,16 @@ async function requestPinnedDestination(
         chunks.push(buffer);
       });
       incoming.once("error", reject);
-      incoming.once("end", () => resolve({ status: incoming.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+      incoming.once("end", () => {
+        const responseHeaders = Object.fromEntries(
+          Object.entries(incoming.headers).flatMap(([name, value]) => {
+            if (typeof value === "string") return [[name, value]];
+            if (Array.isArray(value)) return [[name, value.join(",")]];
+            return [];
+          }),
+        );
+        resolve({ status: incoming.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8"), headers: responseHeaders });
+      });
     });
     outgoing.once("error", reject);
     outgoing.once("timeout", () => outgoing.destroy(new Error("PROVIDER_TIMEOUT")));
@@ -310,4 +332,40 @@ function optionsSafeHeaders(headers: Record<string, string>): boolean {
     !/(authorization|api[-_]?key|token|secret|cookie|host|content-length|content-type|connection|transfer-encoding|proxy)/i.test(name) &&
     !/[\r\n]/.test(value),
   );
+}
+
+
+function normalizeRoutingMetadata(headers: Record<string, string>) {
+  const routedVia = safeRoutingHeader(headers["x-routed-via"], 200);
+  const fallbackTrail = safeFallbackTrail(headers["x-fallback-trail"], 1000);
+  const rawAttempts = headers["x-fallback-attempts"];
+  const fallbackAttempts = rawAttempts !== undefined && /^\d{1,2}$/.test(rawAttempts)
+    ? Number(rawAttempts)
+    : undefined;
+  const boundedFallbackAttempts = fallbackAttempts !== undefined && fallbackAttempts <= 20
+    ? fallbackAttempts
+    : undefined;
+  const result = {
+    ...(routedVia ? { routedVia } : {}),
+    ...(boundedFallbackAttempts !== undefined ? { fallbackAttempts: boundedFallbackAttempts } : {}),
+    ...(fallbackTrail ? { fallbackTrail } : {}),
+  };
+  return Object.keys(result).length ? result : undefined;
+}
+
+function safeRoutingHeader(value: string | undefined, maxLength: number): string | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim();
+  if (normalized.length > maxLength || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(normalized)) return undefined;
+  return normalized;
+}
+
+function safeFallbackTrail(value: string | undefined, maxLength: number): string | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim();
+  if (normalized.length > maxLength ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*(?:\s*(?:,|->)\s*[a-zA-Z0-9][a-zA-Z0-9._:/-]*)*$/.test(normalized)) {
+    return undefined;
+  }
+  return normalized;
 }
