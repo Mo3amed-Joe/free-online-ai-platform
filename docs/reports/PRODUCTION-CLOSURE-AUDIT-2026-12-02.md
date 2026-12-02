@@ -71,6 +71,13 @@ Provider work still required:
 
 Required: atomic reservations, concurrency safety, idempotency, preflight balance checks, post-response settlement, refunds/releases on failure, partial usage, retries, cancellations, resets and provider reconciliation.
 
+## Chat, conversations and project lifecycle
+
+- The browser navigation contains no Chat/Conversations page.
+- The Prisma schema contains project context/comments but no durable Conversation, Message, Turn, Attachment or MessageRevision entities.
+- Project detail offers a single project-scoped AI request; the current UI displays the result and usage but does not save multi-turn chat history, message edits, conversation summaries, export/search, or conversation-scoped memory.
+- Project create/list/detail, task, requirements and context foundations exist. A full intake-to-plan-to-code-to-review-to-delivery lifecycle, automatic stack/language detection, autonomous scaffolding, and governed close/archive/reopen transitions are not implemented as a complete user journey.
+
 ## Agent workforce and project lifecycle
 
 - Agent registry and evaluation metadata exist.
