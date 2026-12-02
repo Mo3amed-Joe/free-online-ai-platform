@@ -385,7 +385,7 @@ export class ProviderManagementService {
     return withTenantTransaction(actor, async (tx) => {
       const existingModel = await tx.providerModel.findUnique({
         where: { providerId_modelId: { providerId, modelId: input.modelId } },
-        select: { metadata: true },
+        select: { metadata: true, rateLimits: true },
       });
       const modelMetadata = mergeProviderModelMetadata(existingModel?.metadata, input.metadata, input.ecosystem);
       const model = await tx.providerModel.upsert({
@@ -412,6 +412,7 @@ export class ProviderManagementService {
           : {}),
         privacyApproved: input.privacyApproved,
         ...(input.officialDocumentationUrl ? { officialDocumentationUrl: input.officialDocumentationUrl } : {}),
+        rateLimits: toPrismaJson(input.ecosystem?.limits ?? {}),
         metadata: toPrismaJson(modelMetadata),
         enabled: false,
       },
@@ -431,6 +432,7 @@ export class ProviderManagementService {
         outputPricePerMillion: input.outputPricePerMillion ?? null,
         privacyApproved: input.privacyApproved,
         officialDocumentationUrl: input.officialDocumentationUrl ?? null,
+        rateLimits: toPrismaJson(input.ecosystem?.limits ?? (isUnknownRecord(existingModel?.rateLimits) ? existingModel.rateLimits : {})),
         metadata: toPrismaJson(modelMetadata),
         enabled: false,
       },
