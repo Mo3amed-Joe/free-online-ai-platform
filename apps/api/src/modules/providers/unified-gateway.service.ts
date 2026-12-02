@@ -31,13 +31,12 @@ export interface ProviderCostPolicy {
 }
 
 export class FreeOnlyProviderPolicy implements ProviderCostPolicy {
-  assertAllowed(provider: import("./provider.types").ProviderRecord) {
-    // A gateway can expose mixed free, limited, trial and paid models. The
-    // selected model is the source of billing eligibility; only provider-wide
-    // limited quotas remain blocked until quota enforcement is available.
-    if (provider.billingMode === "FREE_LIMITED" || provider.freeTierStatus === "VERIFIED_LIMITED") {
-      throw new Error("PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE");
-    }
+  assertAllowed(_provider: import("./provider.types").ProviderRecord) {
+    // Billing eligibility is model/offer scoped, never provider scoped:
+    // one provider can expose free, limited, trial and paid models together.
+    // The selected model is checked by isFreeModel() before credentials are
+    // resolved or any upstream request is sent. Limited offers stay blocked
+    // unless their own model-level policy proves them eligible.
   }
 }
 
