@@ -83,4 +83,3 @@ check [current status](STATUS.md) before relying on them.
 
 - [Roadmap](ROADMAP.md)
 - [Production-closure audit](reports/PRODUCTION-CLOSURE-AUDIT-2026-12-02.md)
-- [Current repository file inventory](reports/FINAL-PUBLICATION-INVENTORY.csv)
