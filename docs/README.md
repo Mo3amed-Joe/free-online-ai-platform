@@ -4,7 +4,11 @@ This index links to current setup and implementation guidance. Technical
 specifications and older reports may describe proposed or historical behavior;
 check [current status](STATUS.md) before relying on them.
 
-## Desktop application\n\n- [Desktop application, packaging, local runtime and signing requirements](DESKTOP-APPLICATION.md)\n\n## Getting started
+## Desktop application
+
+- [Desktop application, packaging, local runtime and signing requirements](DESKTOP-APPLICATION.md)
+
+## Getting started
 
 - [System installation and free-ai command](getting-started/system-installation.md)
 - [Installation and first run](getting-started/installation.md)
