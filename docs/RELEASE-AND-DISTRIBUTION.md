@@ -35,6 +35,8 @@ Because Trusted Publishing is configured on an existing npm package, first publi
 9. Configure npm Trusted Publishing for the existing package and exact workflow tuple below. Then publish the reviewed GitHub Release.
 10. The release-triggered npm workflow must verify the existing `0.1.0` tarball matches the reviewed package exactly and skip duplicate publication. A mismatch must fail closed. Future new versions publish through OIDC with npm provenance.
 
+The initial owner-authenticated `0.1.0` publication does not receive npm Trusted Publishing provenance. Record that limitation in the release notes and do not imply otherwise. Subsequent OIDC publications receive npm provenance.
+
 Do not publish the npm package or GitHub Release until the product owner explicitly approves the exact stable candidate.
 
 ## npm Trusted Publishing
