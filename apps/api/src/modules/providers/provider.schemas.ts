@@ -134,7 +134,7 @@ export const ProviderModelDefinitionSchema = z.object({
   outputPricePerMillion: z.number().nonnegative().nullable().optional(),
   privacyApproved: z.boolean().default(false),
   officialDocumentationUrl: z.string().url().optional(),
-  metadata: z.record(z.string(), z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}).refine((value) => !("ecosystem" in value), "Use the validated top-level ecosystem field"),
 }).strict();
 
 export type ProviderDefinition = z.infer<typeof ProviderDefinitionSchema>;
