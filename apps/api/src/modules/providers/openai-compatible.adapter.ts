@@ -20,7 +20,12 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     providerKey: string,
     baseUrl: string,
     private readonly fetcher?: FetchLike,
-    private readonly options: { authenticationType?: "BEARER" | "NONE"; customHeaders?: Record<string, string>; allowLocal?: boolean } = {},
+    private readonly options: {
+      authenticationType?: "BEARER" | "NONE";
+      customHeaders?: Record<string, string>;
+      allowLocal?: boolean;
+      modelDiscoveryQuery?: Record<string, string>;
+    } = {},
     private readonly resolveHost: (hostname: string) => Promise<string[]> = async (hostname) =>
       (await lookup(hostname, { all: true, verbatim: true })).map((entry) => entry.address),
   ) {
@@ -103,7 +108,8 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
   }
 
   async discoverModels(credential: string, signal?: AbortSignal): Promise<string[]> {
-    const response = await this.request("models", undefined, credential, signal, "GET");
+    const query = new URLSearchParams(this.options.modelDiscoveryQuery ?? {}).toString();
+    const response = await this.request(`models${query ? `?${query}` : ""}`, undefined, credential, signal, "GET");
     return array(response.payload.data)
       .map((model) => object(model).id)
       .filter((id): id is string => typeof id === "string");
