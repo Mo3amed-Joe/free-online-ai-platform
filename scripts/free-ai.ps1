@@ -15,7 +15,7 @@ function Compose([string[]]$ComposeArgs) {
 }
 function Show-Help {
     Write-Host ""
-    Write-Host "FREE AI MR. JOE PLATFORM" -ForegroundColor Cyan
+    Write-Host "FREE ONLINE AI PLATFORM" -ForegroundColor Cyan
     Write-Host "Usage: free-ai <command>" -ForegroundColor Gray
     Write-Host "  install/start  Build and start the platform"
     Write-Host "  stop           Stop services; preserve database"
