@@ -1,43 +1,49 @@
 # Free AI Platform — Current Release Status
 
 Last reviewed: 2026-12-02  
-Main baseline: be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0  
+Main baseline: 05f73b4ddfeab0be630b4eca60cd4e6b34c9948e  
 Current release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
-This file separates repository CI evidence from complete product and
-deployment acceptance. A green CI run does not certify live provider
-connectivity, every supported host operating system, or internet-facing
-production readiness.
+This status separates repository CI evidence from complete product and
+deployment acceptance. Green CI does not certify live provider connectivity,
+every supported host operating system, or internet-facing production readiness.
 
 ## Repository and CI baseline
 
-The cross-platform Docker Compose installer hardening was merged through
+The cross-platform Compose installer hardening was merged through
 [PR #9](https://github.com/online-life/free-ai-platform/pull/9) as
-`be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0`. The post-merge main checks all
-completed successfully on that exact commit:
+`be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0`.
 
-- CI run 46894587897: PASS — build, unit, integration, PostgreSQL,
-  Linux sandbox, Docker image, and installer-backed Compose acceptance.
-- CodeQL run 46894587804: PASS.
-- Dependency Audit run 46894587935: PASS.
-- Windows PowerShell installer validation and secret/source scan: PASS.
+The branded system installer and `free-ai` management CLI were merged through
+[PR #11](https://github.com/online-life/free-ai-platform/pull/11) as
+`05f73b4ddfeab0be630b4eca60cd4e6b34c9948e`. This adds one-command Linux/macOS
+and Windows installation, managed application directories, command-line
+operations, and a gradient SVG wordmark. It is an application installation,
+not an npm package installation.
 
-A follow-up product-installation PR is open:
-[PR #11 — Branded system installer and free-ai CLI](https://github.com/online-life/free-ai-platform/pull/11).
-It adds Linux/macOS and Windows one-command installers, a managed application
-directory, a `free-ai` operations command, a gradient SVG wordmark, and a
-system-installation guide. Its checks must pass on its latest head before
-merge; do not infer results from earlier commits.
+Before merge, PR #11's exact head
+`ec344b5bbde932ff44e3b6b3e42958cb46b638a7` passed all required checks:
+
+- Build, unit, integration, PostgreSQL, Linux sandbox and Compose acceptance: PASS.
+- Windows PowerShell installer validation: PASS.
+- Secret/source scan: PASS.
+- CodeQL: PASS.
+- Production dependency audit: PASS.
+
+A post-merge main validation run is also being executed against
+`05f73b4ddfeab0be630b4eca60cd4e6b34c9948e`; consult the commit's live check
+status before treating it as post-merge certified.
 
 ## Release decision
 
 **Do not publish a stable or internet-facing production release yet.**
 
-The Docker Compose path is a local-evaluation installation. The current
-installer defaults to the moving `main` branch because no stable signed
-release tag has been published. Do not treat that channel as reproducible
-production software. The separate Runtime worker remains Linux-only and is
-not started by the Compose installer.
+The system installer provisions the current Docker Compose local-evaluation
+stack (PostgreSQL, API and web console) with loopback-only published ports.
+It defaults to the moving `main` branch because no stable signed release tag
+has been published. Do not treat this moving channel as reproducible
+production software. The isolated Runtime worker remains Linux-only and is
+not installed or started by the Compose installer.
 
 ## Current product capabilities
 
