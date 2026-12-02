@@ -2,6 +2,8 @@ name: Desktop installers
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["desktop/cross-platform-app"]
   pull_request:
     paths:
       - "apps/desktop/**"
