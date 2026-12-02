@@ -761,7 +761,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     send(response, 201, await providers.create(actor, await readJson(request)), requestId);
     return;
   }
-  const providerUsageMatch = path.match(/^\\/api\\/v1\\/providers\\/([a-zA-Z0-9_-]+)\\/usage$/);
+  const providerUsageMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/usage$/);
   if (providerUsageMatch && method === "GET") {
     send(response, 200, await providers.getFreeLLMAPIUsage(actor, providerUsageMatch[1]!), requestId);
     return;
