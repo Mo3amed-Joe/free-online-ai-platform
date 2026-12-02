@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Platform brand banner" width="100%">
+  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Mr. Joe Platform brand banner" width="100%">
 </p>
 
-<h1 align="center"><img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Platform" width="520"></h1>
+<h1 align="center"><img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Mr. Joe Platform" width="520"></h1>
 
 <p align="center">
   An open-source, self-hosted control plane for AI projects, provider routing, and restricted task execution.
@@ -24,7 +24,7 @@
 
 ## Overview
 
-Free AI Platform is a self-hostable application for managing AI projects,
+Free AI Mr. Joe Platform is a self-hostable application for managing AI projects,
 provider and model records, project-scoped requests, and controlled Runtime
 jobs through a central API. It combines a Node.js/TypeScript API, a web
 console, PostgreSQL persistence, and a separately bounded Runtime service.
@@ -40,7 +40,7 @@ console, PostgreSQL persistence, and a separately bounded Runtime service.
 | Partially implemented | Model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved model routing; tool execution and durable worker orchestration remain incomplete. |
 | Incomplete | Freelance marketplace, human workforce contracts, payments, disputes and full production service lifecycle. |
 
-These labels describe code and test coverage, not a production-readiness guarantee.
+These labels describe implementation state, not a production-readiness guarantee.
 
 ## Architecture
 
@@ -50,7 +50,7 @@ state. Paired Runtime services execute approved work within restricted
 boundaries.
 
 <p align="center">
-  <img src="docs/assets/diagrams/system-overview.png" alt="System overview of the Free AI Platform control plane, provider gateway, Runtime and PostgreSQL" width="100%">
+  <img src="docs/assets/diagrams/system-overview.png" alt="System overview of the Free AI Mr. Joe Platform control plane, provider gateway, Runtime and PostgreSQL" width="100%">
 </p>
 
 ## Providers and models
@@ -107,9 +107,9 @@ projects/tasks/agents/workflows are foundations, not a complete marketplace.
 
 ## Installation
 
-Free AI Platform is installed as a self-hosted application in a managed
+Free AI Mr. Joe Platform is installed as a self-hosted application in a managed
 system directory. It is **not** installed inside another Node.js project and
-is not currently published as an npm package. Docker Compose runs the API,
+is not currently published as an npm package. The intended package name is `free-ai-mr-joe-platform`; publication and a verified install command are still pending. Docker Compose runs the API,
 web console, and PostgreSQL with ports bound to loopback for local evaluation.
 
 ### Linux and macOS
@@ -161,7 +161,7 @@ not a certified internet-facing production deployment.
 
 ## Platform command line
 
-After installation, use `free-ai help` to see the management commands. The product identity is `free-ai-platform`; `free-ai` is the installed system command. This is a managed system installation, not an npm package. Run `free-ai doctor` to check host prerequisites and local service health.
+After installation, use `free-ai help` to see the management commands. The product identity is **Free AI Mr. Joe Platform**; `free-ai` remains the installed system command for backward compatibility. This is a managed system installation, not an npm package. Run `free-ai doctor` to check host prerequisites and local service health.
 
 Common operations:
 
@@ -199,7 +199,7 @@ installation. Provider setup is not proof of successful inference.
 | Persistence | PostgreSQL, Prisma |
 | Contracts | TypeScript, Zod |
 | Workspace | pnpm 9.12.0 |
-| Verification | Vitest, Node.js test runner, PostgreSQL-backed E2E, Docker Compose and Linux sandbox acceptance |
+| Validation | TypeScript/JavaScript checks, application builds, security scans, dependency audit and Compose configuration validation. Automated test suites have been removed from the current source tree by product direction. |
 
 ## Operations and security
 
@@ -228,6 +228,10 @@ configuration, tested backup/restore and upgrades, supported-OS certification,
 an SBOM, signed provenance, and a reviewed release record. Until then this
 repository is a pre-release project and its Compose setup is for local
 evaluation only.
+
+## Privacy
+
+See the [Privacy Policy](PRIVACY.md). Self-hosted operators control infrastructure, retention, backups, and third-party provider configuration.
 
 ## License
 
