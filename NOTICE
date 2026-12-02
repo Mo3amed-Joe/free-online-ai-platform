@@ -10,7 +10,7 @@ Each upstream package's declared license and notice remains applicable. Any
 distribution that includes third-party dependency code or assets must carry
 the notices required for the exact components shipped.
 
-The five SVG files in `apps/web/assets/free-online-ai-platform-*.svg` were
+The five SVG files in `apps/web/assets/free-ai-platform-*.svg` were
 replaced in the hardening branch with original vector artwork created for this
 project. No third-party icon library or font binary is bundled.
 
