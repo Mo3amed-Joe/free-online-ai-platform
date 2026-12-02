@@ -47,6 +47,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
 
+  packages/cli: {}
   packages/config: {}
 
   packages/contracts: {}

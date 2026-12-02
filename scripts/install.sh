@@ -42,6 +42,6 @@ if [[ "$MODE" == "user" && ":$PATH:" != *":$BIN:"* ]]; then
   echo "  export PATH=\"$BIN:\$PATH\""
 fi
 echo
-echo "Free AI Platform installed in: $TARGET"
+echo "Free AI Mr. Joe Platform installed in: $TARGET"
 echo "Command: $BIN/free-ai"
 if [[ "$START" -eq 1 ]]; then "$BIN/free-ai" install; else echo "Start later with: $BIN/free-ai install"; fi

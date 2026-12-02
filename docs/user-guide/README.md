@@ -1,6 +1,6 @@
 # User guide
 
-Free AI Platform is under active development and is **not production-ready**.
+Free AI Mr. Joe Platform is under active development and is **not production-ready**.
 This guide covers verified user flows and calls out partial capabilities.
 Start with [installation](../getting-started/installation.md), then return
 here after the API and web client are running.
@@ -35,8 +35,7 @@ Its free-first eligibility requires an enabled, available,
 privacy-approved text-generation model classified as `SELF_HOSTED`, or
 `FREE` with `VERIFIED_FREE` status. API callers may request up to two fallback
 attempts for retryable provider errors, subject to the selected model and
-provider constraints. A mock-provider E2E path has been tested; live external
-inference has not been verified.
+provider constraints. Historical mock-provider verification predates removal of the automated test suite; live external inference has not been verified.
 
 ## Providers and models
 
@@ -104,9 +103,7 @@ exposing secrets.
 **Why can’t I create an account?** Public registration is disabled. The
 installation owner provisions users.
 
-**Does the platform require Redis or Docker?** Neither is required by the
-current application, and there is no supported Docker Compose installation
-configuration in this repository.
+**Does the platform require Redis or Docker?** Redis is not required by the current application. Docker Compose is the documented local-evaluation deployment path.
 
 **Is this production-ready?** No. Read [status](../STATUS.md) and the
 [roadmap](../ROADMAP.md). A successful local setup or mock-provider test is

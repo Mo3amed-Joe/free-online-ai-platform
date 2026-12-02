@@ -17,7 +17,7 @@ if (Test-Path -LiteralPath $InstallDir) { throw "Install directory already exist
 $parent = Split-Path -Parent $InstallDir
 New-Item -ItemType Directory -Path $parent -Force | Out-Null
 git clone --depth 1 --branch $Ref https://github.com/online-life/free-ai-platform.git $InstallDir
-if ($LASTEXITCODE -ne 0) { throw "Could not download Free AI Platform source." }
+if ($LASTEXITCODE -ne 0) { throw "Could not download Free AI Mr. Joe Platform source." }
 $cli = Join-Path $InstallDir "scripts\free-ai.ps1"
 $bin = Join-Path $InstallDir "bin"
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
@@ -32,7 +32,7 @@ if (($userPath -split ";") -notcontains $bin) {
 }
 $env:Path = "$bin;$env:Path"
 Write-Host ""
-Write-Host "FREE AI PLATFORM installed at $InstallDir"
+Write-Host "FREE AI MR. JOE PLATFORM installed at $InstallDir"
 Write-Host "Open a new PowerShell 7 window to use 'free-ai' from any directory."
 if (-not $NoStart) { & $shim install }
 else { Write-Host "Start later with: free-ai install" }

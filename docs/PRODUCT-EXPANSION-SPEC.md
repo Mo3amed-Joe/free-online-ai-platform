@@ -22,25 +22,26 @@ Product identity:
 
 Keep the current Bash and PowerShell installers. They install the managed application and register `free-ai` on PATH. Improve them to consume versioned, checksummed release artifacts rather than cloning a moving `main` branch. Preserve existing data on upgrades and uninstall unless the user explicitly requests destructive removal.
 
-### 2.2 NPM CLI package (new)
+### 2.2 NPM CLI package (initial source implementation added; publication pending)
 
-Publish a small cross-platform bootstrap/management package. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
+A small cross-platform bootstrap/management package now exists under `packages/cli`. It is designed to be published separately from the private root monorepo. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
 
 Required package contract:
-- Package: `@online-life/free-ai-platform`
+- Package: `free-ai-mr-joe-platform`
 - Binary: `free-ai`
-- Install: `npm install --global @online-life/free-ai-platform`
-- One-shot: `npx @online-life/free-ai-platform --help`
-- Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `update`, `backup`, `restore`, `uninstall`, `version`, `providers`, `models`, `config`.
+- Install: `npm install --global free-ai-mr-joe-platform`
+- One-shot: `npx free-ai-mr-joe-platform --help`
+- Initial implemented commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `update`, `uninstall`, `version`, `help`.
+- Planned future commands: `restore`, `providers`, and `models`; these are not exposed by the current CLI.
 - Support Windows PowerShell, macOS, and Linux; detect unsupported shells/architectures clearly.
 - Resolve install root independently of current working directory and symlinks.
 - Use pinned, signed release manifests and SHA-256 (plus signature/provenance verification when available); never execute an unverified downloaded script.
 - Make install/update idempotent, transactional, resumable, and rollback-capable.
 - Never overwrite user configuration, provider credentials, databases, or model files without explicit consent.
 - Do not require Node.js for the installed platform to keep running; Node is only required for the npm CLI bootstrap.
-- Publish only from a tagged release through protected CI with provenance and an SBOM.
+- Publish only from a tagged release through protected CI with npm provenance and an SBOM; the current source workflow is configured but has not yet published a release or npm package.
 
-The CLI package should depend on the stable release artifact, not on a developer checkout or the private workspace root. Keep the root monorepo package private.
+The CLI downloads only a published stable GitHub release archive and checks its SHA-256 checksum. It refuses to install a moving `main` branch and refuses to overwrite an existing installation. Release-archive updates remain blocked until transactional migration and rollback support is implemented. The CLI package has no runtime npm dependencies. Keep the root monorepo package private. See [npm CLI distribution](NPM-CLI.md).
 
 ### 2.3 Desktop application (new)
 
@@ -81,7 +82,7 @@ Initial adapter families:
 7. LM Studio local OpenAI-compatible API.
 8. llama.cpp server.
 9. vLLM OpenAI-compatible server.
-10. Additional community adapters behind the same interface and contract tests.
+10. Additional community adapters behind the same interface and documented protocol verification.
 
 Provider presets are metadata, not proof of a free tier. A provider may change its prices, limits, models, privacy terms, or availability without notice.
 
@@ -185,28 +186,28 @@ Core user flows:
 ### Phase A — contracts and baseline
 - Keep the current repository as the single source of truth.
 - Define provider metadata, quota, key/account, usage ledger, and routing reason contracts.
-- Add migration and backward-compatibility tests.
+- Add migration and backward-compatibility verification.
 - Record provider evidence and verification expiry.
 
 ### Phase B — npm CLI and SDK
 - Publishable package manifests, CLI entrypoint, cross-platform command dispatch, SDK, release download verification.
-- CI tests on Linux, Windows, and macOS.
+- CI build, package-integrity, and platform syntax checks on Linux, Windows, and macOS; do not claim behavioral acceptance without an approved replacement verification process.
 - `npm pack --dry-run`, package contents audit, no secrets, no private workspace dependency.
-- Test global install, npx, upgrade, rollback, uninstall, and interrupted download.
+- Manually verify global install, npx invocation, upgrade, rollback, uninstall, and interrupted-download recovery on disposable hosts; record exact platform/version evidence without adding automated test files to the repository.
 
 ### Phase C — provider coverage
-- Add native adapters incrementally with contract fixtures and real opt-in smoke tests.
+- Add native adapters incrementally with documented protocol fixtures and explicitly authorized real-provider validation.
 - Implement quota reservation/settlement, key health, cooldown, safe failover, and free-policy enforcement.
-- Test stale metadata and unknown pricing block paths.
+- Manually verify that stale metadata and unknown pricing are blocked; record provider evidence and observed policy outcomes.
 
 ### Phase D — desktop shell
 - Tauri 2 proof of concept, shared web UI, lifecycle bridge, keychain integration.
-- Build and smoke-test on actual Windows, macOS, Linux hosts.
+- Perform documented manual launch, lifecycle, update, and recovery acceptance on actual Windows, macOS, and Linux hosts; retain release evidence outside the source test tree.
 - Produce signed platform-specific packages and update rollback.
 
 ### Phase E — production readiness
-- Authenticated browser and desktop end-to-end flows.
-- Provider reliability and quota acceptance under load.
+- Documented authenticated browser and desktop journey acceptance on clean hosts.
+- Provider reliability and quota acceptance under controlled load, with results and limitations recorded.
 - OS support matrix, SBOM, provenance, signed releases, recovery drills, threat-model sign-off.
 - Only then publish stable 1.0.
 
@@ -222,4 +223,4 @@ Core user flows:
 
 ## 10. Coding-agent client gateways
 
-Claude Code and Codex are external client applications, not model providers. Integrate them through separately implemented Anthropic Messages and OpenAI Responses compatibility endpoints. Do not treat the current OpenAI Chat Completions adapter as sufficient. See [Coding-agent client compatibility](integrations/CODING-AGENT-CLIENTS.md). This remains a design requirement until protocol-level implementation and client-version acceptance are complete.
+Claude Code and Codex are external client applications, not model providers. Integrate them through separately implemented Anthropic Messages and OpenAI Responses compatibility endpoints. Do not treat the current OpenAI Chat Completions adapter as sufficient. See [Coding-agent client compatibility](integrations/CODING-AGENT-CLIENTS.md). This remains a design requirement until protocol-level implementation and client-version acceptance evidence are complete.
