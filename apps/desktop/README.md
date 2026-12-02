@@ -9,7 +9,7 @@ This is a native Electron desktop shell for the local Free Online AI Platform in
 - A published stable GitHub source release. The CLI refuses to install an untagged or unpublished source tree.
 - Node.js 22+ with npm. The CLI provisions its pinned pnpm runtime inside the per-user application directory; no machine-wide package-manager installation is required.
 
-The application runs the API and web console as native per-user Node.js processes. PostgreSQL is an independently installed host service configured through the private `.env` file. Service PIDs and logs are stored under the user's application data directory; no container daemon, image, volume or Compose project is created. The app discovers loopback URLs through `free-ai url` and `free-ai api-url`. Services remain running when the desktop window closes; use `free-ai stop` to stop them. Provider API keys are entered only in the authenticated local workspace.
+The application runs the API and web console as native per-user Node.js processes. PostgreSQL is an independently installed host service configured through the private `.env` file. Service PIDs and logs are stored under the user's application data directory. The app discovers loopback URLs through `free-ai url` and `free-ai api-url`. Services remain running when the desktop window closes; use `free-ai stop` to stop them. Provider API keys are entered only in the authenticated local workspace.
 
 ## Development
 
