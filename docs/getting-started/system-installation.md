@@ -119,3 +119,8 @@ The end-user system installer is separate from developer setup. Developers who i
 ## Production boundary
 
 This installer provides repeatable local deployment and management commands. It does not certify public production hosting. Before internet exposure, a deployment owner must configure TLS/reverse proxy, firewall and egress rules, external secret management, monitoring, backup scheduling and restore drills, supported host certification, and an operational Runtime lifecycle. See [Current release status](../STATUS.md).
+
+
+## npm CLI package
+
+The dedicated npm package is `free-ai-mr-joe-platform`, with the `free-ai` executable. The package source is present in this repository but is not published yet. After publication, the intended commands are `npm install --global free-ai-mr-joe-platform` followed by `free-ai doctor` and `free-ai install`. These commands are not available until a public npm release exists. See [npm CLI distribution](../NPM-CLI.md).
