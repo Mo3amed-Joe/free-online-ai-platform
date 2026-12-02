@@ -32,7 +32,7 @@ if (($userPath -split ";") -notcontains $bin) {
 }
 $env:Path = "$bin;$env:Path"
 Write-Host ""
-Write-Host "FREE AI PLATFORM installed at $InstallDir"
+Write-Host "FREE AI MR. JOE PLATFORM installed at $InstallDir"
 Write-Host "Open a new PowerShell 7 window to use 'free-ai' from any directory."
 if (-not $NoStart) { & $shim install }
 else { Write-Host "Start later with: free-ai install" }
