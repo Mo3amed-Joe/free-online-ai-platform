@@ -24,6 +24,7 @@ export interface WorkflowStepExecutor {
 
 export class WorkflowEngineService {
   private readonly inFlight = new Set<string>();
+  private readonly activeControllers = new Map<string, AbortController>();
   constructor(
     private readonly repository: WorkflowRepository,
     private readonly executor: WorkflowStepExecutor,
@@ -54,6 +55,8 @@ export class WorkflowEngineService {
   async resume(actor: WorkflowActor, runId: string, projectId: string) {
     if (this.inFlight.has(runId)) throw new Error("WORKFLOW_RUN_ALREADY_CLAIMED");
     this.inFlight.add(runId);
+    const runController = new AbortController();
+    this.activeControllers.set(runId, runController);
     try {
       const run = await this.repository.findRun(actor.tenantId, runId, projectId);
       if (!run) throw new Error("WORKFLOW_RUN_NOT_FOUND");
@@ -92,6 +95,9 @@ export class WorkflowEngineService {
       const previousAttempts = Number.isSafeInteger(attemptState[step.id]) ? Number(attemptState[step.id]) : 0;
       for (let attempt = 0; attempt <= step.retryLimit; attempt += 1) {
         const controller = new AbortController();
+        const abortFromRun = () => controller.abort();
+        if (runController.signal.aborted) controller.abort();
+        else runController.signal.addEventListener("abort", abortFromRun, { once: true });
         let timeout: ReturnType<typeof setTimeout> | undefined;
         try {
           attemptState[step.id] = previousAttempts + attempt + 1;
@@ -107,10 +113,18 @@ export class WorkflowEngineService {
           break;
         } catch (error) {
           lastError = error;
-          if (attempt >= step.retryLimit || (error instanceof Error && error.message === "WORKFLOW_STEP_TIMEOUT")) break;
-        } finally { if (timeout) clearTimeout(timeout); }
+          if (runController.signal.aborted || attempt >= step.retryLimit || (error instanceof Error && error.message === "WORKFLOW_STEP_TIMEOUT")) break;
+        } finally {
+          if (timeout) clearTimeout(timeout);
+          runController.signal.removeEventListener("abort", abortFromRun);
+        }
       }
       if (!result) {
+        if (runController.signal.aborted) {
+          const latest = await this.repository.findRun(actor.tenantId, runId, projectId);
+          if (latest?.status === "CANCELLED") return { runId, status: "CANCELLED" };
+          if (latest?.status === "PAUSED") return { runId, status: "PAUSED" };
+        }
         const failure = lastError instanceof Error && /^[A-Z0-9_]+$/.test(lastError.message) ? lastError.message : "WORKFLOW_STEP_FAILED";
         await this.repository.updateRun(actor.tenantId, runId, projectId, { status: "FAILED", currentStepId: step.id, state: { ...state, failure } });
         throw new Error(failure);
@@ -142,7 +156,10 @@ export class WorkflowEngineService {
     });
 
       return { runId, status: "SUCCEEDED", state };
-    } finally { this.inFlight.delete(runId); }
+    } finally {
+      this.activeControllers.delete(runId);
+      this.inFlight.delete(runId);
+    }
   }
 
   async pause(actor: WorkflowActor, runId: string, projectId: string) {
@@ -153,6 +170,7 @@ export class WorkflowEngineService {
     await this.repository.updateRun(actor.tenantId, runId, projectId, {
       status: "PAUSED",
     });
+    this.activeControllers.get(runId)?.abort();
 
     return { runId, status: "PAUSED" as const };
   }
@@ -168,6 +186,7 @@ export class WorkflowEngineService {
     await this.repository.updateRun(actor.tenantId, runId, projectId, {
       status: "CANCELLED",
     });
+    this.activeControllers.get(runId)?.abort();
 
     return { runId, status: "CANCELLED" as const };
   }
