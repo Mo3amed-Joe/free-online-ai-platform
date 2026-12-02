@@ -46,6 +46,22 @@ test("local presets are explicitly self-hosted and do not require cloud credenti
   }
 });
 
+test("self-hosted gateway presets require their own gateway keys and keep upstream billing unknown", () => {
+  const litellm = getProviderPreset("litellm-local");
+  assert.ok(litellm);
+  assert.equal(litellm.baseUrl, "http://host.docker.internal:4000/v1");
+  assert.equal(litellm.requiresApiKey, true);
+  assert.equal(litellm.pricingMode, "SELF_HOSTED");
+  assert.equal(litellm.freeTierStatus, "UNKNOWN");
+
+  const bifrost = getProviderPreset("bifrost-local");
+  assert.ok(bifrost);
+  assert.equal(bifrost.baseUrl, "http://host.docker.internal:8080/v1");
+  assert.equal(bifrost.requiresApiKey, true);
+  assert.equal(bifrost.pricingMode, "SELF_HOSTED");
+  assert.equal(bifrost.freeTierStatus, "UNKNOWN");
+});
+
 test("FreeLLMAPI preset requires its unified key and keeps upstream model billing unknown", () => {
   const preset = getProviderPreset("freellmapi");
   assert.ok(preset);
