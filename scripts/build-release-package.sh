@@ -30,7 +30,7 @@ tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
   --exclude='.env' --exclude='*/.env' --exclude='**/.env' \
   --exclude='models' --exclude='checkpoints' --exclude='*.safetensors' --exclude='*.gguf' \
   --exclude='skill-registry' \
-  --exclude='docs/reports' --exclude='docs/superpowers' \
+  --exclude='docs/superpowers' \
   --exclude='docs/internal-platform-integration' --exclude='docs/free-ai-audit' --exclude='docs/03-specifications' \
   -C "$ROOT" -cf "$TEMP_TAR" \
   README.md LICENSE NOTICE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md \
