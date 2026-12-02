@@ -41,7 +41,7 @@ Usage: free-ai <command> [options]
   uninstall             Remove application files; preserve external database
   help                  Show this help
 
-This release uses native host processes. Docker, containers and Compose are not used.
+This release uses native host processes and does not rely on a container runtime.
 PostgreSQL 16+ must be installed and running separately; set DATABASE_URL in .env.
 Package: free-online-ai-platform
 Command: free-ai
@@ -120,16 +120,16 @@ async function ensureConfig(root) {
     await chmod(envPath, 0o600);
   } else {
     const identity = process.env.USERDOMAIN
-      ? `${process.env.USERDOMAIN}\\\\${process.env.USERNAME}`
+      ? `${process.env.USERDOMAIN}\\${process.env.USERNAME}`
       : process.env.USERNAME;
-    if (!identity) throw new Error("Could not determine the current Windows account for .env ACL protection.");
+    if (!identity || !process.env.USERNAME) throw new Error("Could not determine the current Windows account for .env ACL protection.");
     run("icacls.exe", [envPath, "/inheritance:r", "/grant:r", `${identity}:(R,W)`], { shell: false, stdio: "ignore" });
   }
   return values;
 }
 
 function assertConfig(values) {
-  if (!values.DATABASE_URL) throw new Error("DATABASE_URL is missing. Set it in the private .env file to a PostgreSQL 16+ database; no database/container will be installed automatically.");
+  if (!values.DATABASE_URL) throw new Error("DATABASE_URL is missing. Set it in the private .env file to a PostgreSQL 16+ database; the database is managed separately and is not installed automatically.");
   let url;
   try { url = new URL(values.DATABASE_URL); } catch { throw new Error("DATABASE_URL is not a valid PostgreSQL connection URL."); }
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname || !url.pathname || url.pathname === "/") {
