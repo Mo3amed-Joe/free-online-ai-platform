@@ -192,21 +192,21 @@ Core user flows:
 - Publishable package manifests, CLI entrypoint, cross-platform command dispatch, SDK, release download verification.
 - CI build, package-integrity, and platform syntax checks on Linux, Windows, and macOS; do not claim behavioral acceptance without an approved replacement verification process.
 - `npm pack --dry-run`, package contents audit, no secrets, no private workspace dependency.
-- Test global install, npx, upgrade, rollback, uninstall, and interrupted download.
+- Manually verify global install, npx invocation, upgrade, rollback, uninstall, and interrupted-download recovery on disposable hosts; record exact platform/version evidence without adding automated test files to the repository.
 
 ### Phase C — provider coverage
 - Add native adapters incrementally with documented protocol fixtures and explicitly authorized real-provider validation.
 - Implement quota reservation/settlement, key health, cooldown, safe failover, and free-policy enforcement.
-- Test stale metadata and unknown pricing block paths.
+- Manually verify that stale metadata and unknown pricing are blocked; record provider evidence and observed policy outcomes.
 
 ### Phase D — desktop shell
 - Tauri 2 proof of concept, shared web UI, lifecycle bridge, keychain integration.
-- Build and smoke-test on actual Windows, macOS, Linux hosts.
+- Perform documented manual launch, lifecycle, update, and recovery acceptance on actual Windows, macOS, and Linux hosts; retain release evidence outside the source test tree.
 - Produce signed platform-specific packages and update rollback.
 
 ### Phase E — production readiness
-- Authenticated browser and desktop journey verification.
-- Provider reliability and quota acceptance under controlled load.
+- Documented authenticated browser and desktop journey acceptance on clean hosts.
+- Provider reliability and quota acceptance under controlled load, with results and limitations recorded.
 - OS support matrix, SBOM, provenance, signed releases, recovery drills, threat-model sign-off.
 - Only then publish stable 1.0.
 
