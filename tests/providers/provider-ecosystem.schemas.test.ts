@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ProviderModelDefinitionSchema } from "../../apps/api/src/modules/providers/provider.schemas";
 import {
   ProviderOfferMetadataSchema,
   QuotaWindowSchema,
@@ -33,6 +34,27 @@ const verifiedOffer = {
 };
 
 describe("provider ecosystem contracts", () => {
+  it("accepts normalized ecosystem metadata in the existing model definition contract", () => {
+    const result = ProviderModelDefinitionSchema.parse({
+      modelId: "model-a",
+      displayName: "Model A",
+      ecosystem: verifiedOffer,
+    });
+    expect(result.ecosystem).toMatchObject({
+      billingClass: "FREE_LIMITED",
+      verificationState: "VERIFIED",
+    });
+  });
+
+  it("rejects invalid ecosystem metadata instead of silently storing it", () => {
+    const result = ProviderModelDefinitionSchema.safeParse({
+      modelId: "model-a",
+      displayName: "Model A",
+      ecosystem: { ...verifiedOffer, billingClass: "FREE_PERMANENT", verificationState: "UNVERIFIED" },
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("accepts a time-bounded offer with official evidence and reconciled quota", () => {
     expect(ProviderOfferMetadataSchema.parse(verifiedOffer)).toMatchObject({
       billingClass: "FREE_LIMITED",
