@@ -84,7 +84,7 @@ export class PrismaModelRepository implements ModelRepository {
 }
 
 export function isModelVisibleUnderPolicy(
-  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey">,
+  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey" | "rateLimits">,
   policy: {
     freeModelsEnabled: boolean;
     paidModelsEnabled: boolean;
@@ -98,9 +98,10 @@ export function isModelVisibleUnderPolicy(
       ? policy.localModelsEnabled === true
       : false;
   }
-  const free = model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE";
+  const free = (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
+    (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && hasConfiguredQuotaLimits(model.rateLimits));
   const paid = ["PAID", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].includes(model.billingMode ?? "") || model.freeTierStatus === "PAID";
-  // Unknown and limited pricing is never promoted into normal selectors.
+  // Limited-free offers are visible only when enforceable model-level limits exist; unknown remains blocked.
   return free
     ? policy.freeModelsEnabled && policy.platformFreeModelsEnabled === true
     : paid && policy.paidModelsEnabled && policy.platformPaidModelsEnabled === true;
@@ -142,10 +143,23 @@ function mapModel(row: Prisma.ProviderModelGetPayload<{
         : "UNKNOWN",
     providerKey: row.provider.key,
     privacyApproved: row.privacyApproved,
+    rateLimits: isUnknownRecord(row.rateLimits) ? row.rateLimits : {},
     inputPricePerMillion: row.inputPricePerMillion == null ? null : Number(row.inputPricePerMillion),
     outputPricePerMillion: row.outputPricePerMillion == null ? null : Number(row.outputPricePerMillion),
     qualityScore: score("quality"),
     latencyScore: score("latency"),
     reliabilityScore: score("reliability"),
   };
+}
+
+function isUnknownRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasConfiguredQuotaLimits(value: unknown): boolean {
+  if (!isUnknownRecord(value)) return false;
+  return ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"].some((key) => {
+    const candidate = value[key];
+    return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0;
+  });
 }
