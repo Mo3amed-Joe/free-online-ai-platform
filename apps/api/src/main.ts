@@ -16,6 +16,7 @@ import { AgentEvaluationService } from "./modules/agents/agent-evaluation.servic
 import { AgentSelectionService } from "./modules/agents/agent-selection.service";
 import { PrismaAgentRepository, PrismaAgentMemoryRepository } from "./modules/agents/prisma-agent.repository";
 import { AgentCapabilitySchema } from "./modules/agents/agent.schemas";
+import { AgentWorkflowStepExecutor } from "./modules/workflows/agent-workflow-step.executor";
 import { ProjectSpecialistService } from "./modules/projects/project-specialist.service";
 import { PrismaWorkflowRepository, PrismaWorkflowApprovalRepository, PersistedWorkflowStepExecutor, requireWorkflowProjectAccess } from "./modules/workflows/prisma-workflow.repository";
 import { WorkflowDefinitionService } from "./modules/workflows/workflow-definition.service";
@@ -43,7 +44,8 @@ const agentMemory = new PrismaAgentMemoryRepository();
 const projectSpecialist = new ProjectSpecialistService();
 const workflowRepository = new PrismaWorkflowRepository();
 const workflowDefinitions = new WorkflowDefinitionService(workflowRepository);
-const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository));
+const workflowAgentExecutor = new AgentWorkflowStepExecutor(agentRepository, providerRouter);
+const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository, workflowAgentExecutor));
 const workflowApprovals = new WorkflowApprovalService(new PrismaWorkflowApprovalRepository(workflowRepository));
 const runtimeManagement = new RuntimeManagementService();
 const audit = new AuditService();
