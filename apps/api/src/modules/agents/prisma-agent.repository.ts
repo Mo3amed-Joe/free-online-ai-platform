@@ -5,7 +5,7 @@ import { assertProjectPermission } from "../projects/project.permissions";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
 import type { AgentDefinition } from "./agent.schemas";
-import { AgentCapabilitySchema } from "./agent.schemas";
+import { AgentCapabilitySchema, AgentDefinitionSchema } from "./agent.schemas";
 import type { AgentEvaluationInput, AgentEvaluationRepository } from "./agent-evaluation.service";
 import type { AgentRecord, AgentRepository, AgentVersionRecord } from "./agent.types";
 
@@ -18,6 +18,28 @@ export class PrismaAgentRepository implements AgentRepository, AgentEvaluationRe
   async findById(tenantId: string, id: string): Promise<AgentRecord | null> {
     const row = await withTenantTransaction({ tenantId }, (tx) => tx.agent.findFirst({ where: { tenantId, id } }));
     return row ? mapAgent(row) : null;
+  }
+
+  async findActiveDefinition(tenantId: string, agentId: string) {
+    return withTenantTransaction({ tenantId }, async (tx) => {
+      const agent = await tx.agent.findFirst({
+        where: { tenantId, id: agentId, status: "ACTIVE" },
+        select: { id: true, key: true, currentVersion: true },
+      });
+      if (!agent) return null;
+      const [version, evaluationCount] = await Promise.all([
+        tx.agentVersion.findFirst({
+          where: { tenantId, agentId, version: agent.currentVersion },
+          select: { definition: true },
+        }),
+        tx.agentEvaluation.count({
+          where: { tenantId, agentId, version: agent.currentVersion, passed: true, score: { gte: 80 } },
+        }),
+      ]);
+      if (!version || evaluationCount < 1) throw new Error("AGENT_VERSION_EVALUATION_REQUIRED");
+      const definition = AgentDefinitionSchema.parse(version.definition);
+      return { id: agent.id, key: agent.key, version: agent.currentVersion, definition };
+    });
   }
 
   async create(tenantId: string, actorId: string, definition: AgentDefinition): Promise<AgentRecord> {
