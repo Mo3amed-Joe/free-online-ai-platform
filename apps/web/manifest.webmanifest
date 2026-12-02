@@ -1,12 +1,17 @@
 {
   "name": "Free AI Mr. Joe Platform",
-  "short_name": "Free AI Mr. Joe Platform",
+  "short_name": "Free AI",
   "description": "A secure workspace for AI projects, models, agents, and workflows.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#10141d",
   "theme_color": "#10141d",
   "icons": [
-    { "src": "/assets/free-ai-platform-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/assets/free-ai-platform-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
