@@ -42,6 +42,10 @@ Do not advertise this repository as production-ready or publish a stable release
 - Provider usage metadata and FreeLLMAPI snapshots are not a fully reconciled accounting ledger.
 - No evidence supports a promise of 100 trillion free tokens per month. This is a capacity objective, not an available entitlement. Actual free capacity depends on provider-issued quotas, regions, terms, rate limits and availability; local inference must be measured separately.
 
+### Chat, conversations and project lifecycle
+- The web navigation has no Chat/Conversations workspace, and the Prisma schema has no persistent Conversation/Message/Turn model. Project detail currently exposes a one-shot AI request and displays its result; it does not provide durable multi-turn chat history, message revisions, conversation search/export, or conversation-level memory.
+- Project create/list/detail, tasks, context and requirements foundations exist. A complete project intake-to-build lifecycle, automatic language/framework detection, autonomous repository scaffolding, and governed close/archive/reopen lifecycle are not demonstrated end-to-end.
+
 ### Agents and Runtime
 - Agent selection and model-only workflow steps exist, but a complete autonomous multi-agent workforce is not implemented.
 - Tool-declaring agents are rejected until scoped tool grants and an isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery, mid-step checkpoints and robust cancellation/retry semantics remain incomplete.
