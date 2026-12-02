@@ -68,6 +68,14 @@ describe("AgentWorkflowStepExecutor", () => {
     });
   });
 
+  it("rejects inactive or unevaluated agents before provider execution", async () => {
+    const agents = { findActiveDefinition: vi.fn().mockResolvedValue(null) };
+    const router = { execute: vi.fn() };
+    const executor = new AgentWorkflowStepExecutor(agents, router);
+    await expect(executor.execute(input)).rejects.toThrow("AGENT_NOT_AVAILABLE");
+    expect(router.execute).not.toHaveBeenCalled();
+  });
+
   it("rejects agents that declare tools until the isolated tool-grant runtime exists", async () => {
     const agents = { findActiveDefinition: vi.fn().mockResolvedValue({
       ...activeAgent,
