@@ -83,7 +83,7 @@ export class PrismaModelRepository implements ModelRepository {
 }
 
 export function isModelVisibleUnderPolicy(
-  model: Pick<ModelRecord, "billingMode" | "freeTierStatus">,
+  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey">,
   policy: {
     freeModelsEnabled: boolean;
     paidModelsEnabled: boolean;
@@ -92,7 +92,9 @@ export function isModelVisibleUnderPolicy(
     platformPaidModelsEnabled?: boolean;
   },
 ): boolean {
-  if (model.billingMode === "SELF_HOSTED") return policy.localModelsEnabled === true;
+  if (model.billingMode === "SELF_HOSTED") {
+    return model.providerKey !== "freellmapi" && policy.localModelsEnabled === true;
+  }
   const free = model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE";
   const paid = ["PAID", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].includes(model.billingMode ?? "") || model.freeTierStatus === "PAID";
   // Unknown and limited pricing is never promoted into normal selectors.
