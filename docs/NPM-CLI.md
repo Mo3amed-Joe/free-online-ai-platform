@@ -59,6 +59,6 @@ If the package name is already owned by another publisher, do not rename or publ
 
 ## Platform prerequisites
 
-The installed application currently uses Docker Engine/Desktop and Docker Compose v2. Windows additionally requires PowerShell 7 and WSL 2/Linux containers. The npm CLI requires Node.js 22+, but the running Dockerized application does not depend on the npm CLI remaining installed.
+The installed application currently uses Docker Engine/Desktop, Docker Compose v2, Git, and tar. Linux/macOS setup additionally requires OpenSSL. Windows requires PowerShell 7 and WSL 2/Linux containers. The npm CLI requires Node.js 22+, but the running Dockerized application does not depend on the npm CLI remaining installed.
 
 See [current release status](STATUS.md), [system installation](getting-started/system-installation.md), and the [CLI package README](../packages/cli/README.md).
