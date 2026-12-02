@@ -9,7 +9,7 @@ This is a native Electron desktop shell for the local Free Online AI Platform in
 - A published stable GitHub source release. The CLI refuses to install an untagged or unpublished source tree.
 - Windows: PowerShell 7. macOS/Linux: Bash, OpenSSL and tar.
 
-The application stores platform state in the user's platform-specific install directory. New installs receive a per-user Docker Compose project name, separate PostgreSQL volume and dynamically allocated loopback ports, so different OS accounts do not share the same local database or collide on the default ports. The app discovers its assigned URLs through `free-ai url` and `free-ai api-url`. Services remain running when the desktop window closes. Use `free-ai stop` to stop services. Provider API keys are entered only in the authenticated local workspace, not in the desktop bootstrap window.
+The application stores platform state in the user's platform-specific install directory. New installs receive a per-user Docker Compose project name, separate PostgreSQL volume and dynamically allocated loopback ports, so different OS accounts do not share the same local database or collide on the default ports. The app discovers its assigned URLs through `free-ai url` and `free-ai api-url`. The installer persists those values in the user's private `.env` file; they are not written to machine-wide environment variables. Services remain running when the desktop window closes. Use `free-ai stop` to stop services. Provider API keys are entered only in the authenticated local workspace, not in the desktop bootstrap window.
 
 ## Development
 
