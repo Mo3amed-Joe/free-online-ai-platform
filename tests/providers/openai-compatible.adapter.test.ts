@@ -39,6 +39,21 @@ describe("OpenAI-compatible adapter", () => {
     expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer secret-value");
   });
 
+  it("discovers only ready models from the configured FreeLLMAPI local connector", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ data: [{ id: "auto:smart" }, { id: "gemini-flash" }] }), { status: 200 }),
+    );
+    const adapter = new OpenAICompatibleAdapter(
+      "freellmapi", "http://host.docker.internal:3001/v1", fetcher,
+      { authenticationType: "BEARER", allowLocal: true, modelDiscoveryQuery: { execution_status: "ready" } },
+      async () => ["192.168.65.254"],
+    );
+    await expect(adapter.discoverModels("unified-secret")).resolves.toEqual(["auto:smart", "gemini-flash"]);
+    expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe(
+      "http://host.docker.internal:3001/v1/models?execution_status=ready",
+    );
+  });
+
   it("supports model discovery and embeddings, but rejects unsupported modalities", async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ id: "alpha" }, { id: "beta" }] })))
