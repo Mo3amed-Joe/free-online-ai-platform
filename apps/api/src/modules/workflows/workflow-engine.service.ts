@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { WorkflowRunRequestSchema } from "./workflow.schemas";
 import type {
   WorkflowActor,
@@ -55,15 +56,34 @@ export class WorkflowEngineService {
   async resume(actor: WorkflowActor, runId: string, projectId: string) {
     if (this.inFlight.has(runId)) throw new Error("WORKFLOW_RUN_ALREADY_CLAIMED");
     this.inFlight.add(runId);
+    const workerId = randomUUID();
     const runController = new AbortController();
     this.activeControllers.set(runId, runController);
+    let fencingToken: bigint | undefined;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
     try {
-      const run = await this.repository.findRun(actor.tenantId, runId, projectId);
-      if (!run) throw new Error("WORKFLOW_RUN_NOT_FOUND");
-      if (!["PENDING", "RUNNING", "PAUSED"].includes(run.status)) throw new Error("WORKFLOW_RUN_NOT_RESUMABLE");
-      const workflow = await this.repository.findWorkflow(actor.tenantId, run.workflowId, projectId);
+      const existing = await this.repository.findRun(actor.tenantId, runId, projectId);
+      if (!existing) throw new Error("WORKFLOW_RUN_NOT_FOUND");
+      if (!["PENDING", "RUNNING", "PAUSED"].includes(existing.status)) throw new Error("WORKFLOW_RUN_NOT_RESUMABLE");
+      const claim = await this.repository.claimRun({ tenantId: actor.tenantId, runId, projectId, workerId, leaseMs: 30_000 });
+      if (!claim) throw new Error("WORKFLOW_RUN_ALREADY_CLAIMED");
+      fencingToken = claim.fencingToken;
+      const lease = { workerId, fencingToken };
+      const workflow = await this.repository.findWorkflow(actor.tenantId, claim.run.workflowId, projectId);
       if (!workflow) throw new Error("WORKFLOW_NOT_FOUND");
-      await this.repository.updateRun(actor.tenantId, runId, projectId, { status: "RUNNING" });
+      const updateOwnedRun = (update: Parameters<WorkflowRepository["updateRun"]>[3]) =>
+        this.repository.updateRun(actor.tenantId, runId, projectId, update, lease);
+      let heartbeatInFlight = false;
+      heartbeat = setInterval(() => {
+        if (heartbeatInFlight || runController.signal.aborted) return;
+        heartbeatInFlight = true;
+        void this.repository.renewRunLease({ tenantId: actor.tenantId, runId, projectId, workerId, fencingToken, leaseMs: 30_000 })
+          .then((renewed) => { if (!renewed) runController.abort(); })
+          .catch(() => runController.abort())
+          .finally(() => { heartbeatInFlight = false; });
+      }, 10_000);
+      heartbeat.unref?.();
+      const run = claim.run;
 
       const state: Record<string, unknown> = { ...run.state };
       const completed = new Set(Array.isArray(state.completedSteps) ? state.completedSteps.filter((item): item is string => typeof item === "string") : []);
@@ -78,14 +98,14 @@ export class WorkflowEngineService {
         completed.has(id),
       );
       if (!dependenciesReady) {
-        await this.repository.updateRun(actor.tenantId, runId, projectId, {
+        await updateOwnedRun({
           status: "FAILED",
           state: { ...state, failure: "DEPENDENCY_NOT_COMPLETED" },
         });
         throw new Error("WORKFLOW_DEPENDENCY_NOT_COMPLETED");
       }
 
-      await this.repository.updateRun(actor.tenantId, runId, projectId, {
+      await updateOwnedRun({
         currentStepId: step.id,
         state,
       });
@@ -102,7 +122,7 @@ export class WorkflowEngineService {
         try {
           attemptState[step.id] = previousAttempts + attempt + 1;
           state.stepAttempts = attemptState;
-          await this.repository.updateRun(actor.tenantId, runId, projectId, { status: "RUNNING", currentStepId: step.id, state });
+          await updateOwnedRun({ status: "RUNNING", currentStepId: step.id, state });
           result = await Promise.race([
             this.executor.execute({ tenantId: actor.tenantId, runId, stepId: step.id, projectId, requestedById: actor.userId, type: step.type, config: step.config, state, timeoutMs: step.timeoutMs, signal: controller.signal }),
             new Promise<never>((_resolve, reject) => {
@@ -124,14 +144,15 @@ export class WorkflowEngineService {
           const latest = await this.repository.findRun(actor.tenantId, runId, projectId);
           if (latest?.status === "CANCELLED") return { runId, status: "CANCELLED" };
           if (latest?.status === "PAUSED") return { runId, status: "PAUSED" };
+          throw new Error("WORKFLOW_LEASE_LOST");
         }
         const failure = lastError instanceof Error && /^[A-Z0-9_]+$/.test(lastError.message) ? lastError.message : "WORKFLOW_STEP_FAILED";
-        await this.repository.updateRun(actor.tenantId, runId, projectId, { status: "FAILED", currentStepId: step.id, state: { ...state, failure } });
+        await updateOwnedRun({ status: "FAILED", currentStepId: step.id, state: { ...state, failure } });
         throw new Error(failure);
       }
 
       if (result.waitingApproval) {
-        await this.repository.updateRun(actor.tenantId, runId, projectId, {
+        await updateOwnedRun({
           status: "WAITING_APPROVAL",
           currentStepId: step.id,
           state,
@@ -143,13 +164,13 @@ export class WorkflowEngineService {
       completed.add(step.id);
       state.completedSteps = [...completed];
 
-      await this.repository.updateRun(actor.tenantId, runId, projectId, {
+      await updateOwnedRun({
         status: "RUNNING",
         state,
       });
     }
 
-    await this.repository.updateRun(actor.tenantId, runId, projectId, {
+    await updateOwnedRun({
       status: "SUCCEEDED",
       state,
       currentStepId: null,
@@ -157,6 +178,10 @@ export class WorkflowEngineService {
 
       return { runId, status: "SUCCEEDED", state };
     } finally {
+      if (heartbeat) clearInterval(heartbeat);
+      if (fencingToken !== undefined) {
+        await this.repository.releaseRunLease({ tenantId: actor.tenantId, runId, projectId, workerId, fencingToken }).catch(() => undefined);
+      }
       this.activeControllers.delete(runId);
       this.inFlight.delete(runId);
     }
