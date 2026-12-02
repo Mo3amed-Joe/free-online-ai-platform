@@ -1,7 +1,7 @@
 # Free AI Mr. Joe Platform — Current Release Status
 
 Last reviewed: 2 December 2026  
-Main baseline reviewed: `c15c5b47e29ef0300c877d8191d23a5e8bcc017e`  
+Main baseline reviewed: `12dd1ebb283cabd8cef00fb9811ea0a729460912`  
 Product display name: **Free AI Mr. Joe Platform**  
 Intended npm package: `free-ai-mr-joe-platform` (not published or install-verified)  
 Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
@@ -43,7 +43,7 @@ These paths provide a local evaluation stack. They do not certify native Runtime
 
 ## Validation policy change
 
-At the product owner's explicit direction, all tracked automated test files, test fixtures, test runners, and test-plan/acceptance-test documents have been removed from the current repository tree in the cleanup branch. The CI workflow is being reduced to build, type/static, dependency, source-security, and configuration validation only. It no longer provides automated regression, integration, E2E, installer-behavior, or sandbox-acceptance coverage.
+At the product owner's explicit direction, all tracked automated test files, test fixtures, test runners, and test-plan/acceptance-test documents have been removed from the current main-branch repository tree. The CI workflow is being reduced to build, type/static, dependency, source-security, and configuration validation only. It no longer provides automated regression, integration, E2E, installer-behavior, or sandbox-acceptance coverage.
 
 Historical CI/test results from commits before the removal remain historical evidence only. The deletion does not erase prior Git history. This deliberate reduction in verification materially increases regression risk and must be reflected in all release claims.
 
