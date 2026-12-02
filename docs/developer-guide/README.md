@@ -76,7 +76,7 @@ local development and `pnpm web:build` to validate the production bundle.
 
 Provider connections are routed through the API. The current adapters are
 `OPENAI_COMPATIBLE` for remote HTTPS endpoints and
-`LOCAL_OPENAI_COMPATIBLE` for loopback or explicitly allowlisted Docker host-gateway endpoints. These are protocol adapters,
+`LOCAL_OPENAI_COMPATIBLE` for loopback endpoints or explicitly configured private-network endpoints. These are protocol adapters,
 not provider-brand integrations. Connection checks perform health/catalog
 discovery rather than inference; streaming is not supported.
 
