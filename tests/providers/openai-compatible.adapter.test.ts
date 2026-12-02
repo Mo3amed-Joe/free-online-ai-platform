@@ -54,6 +54,56 @@ describe("OpenAI-compatible adapter", () => {
     );
   });
 
+  it("captures bounded and sanitized upstream route headers from an aggregator", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      id: "gateway-request-1",
+      choices: [{ message: { content: "hello" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 4, completion_tokens: 3, total_tokens: 7 },
+    }), {
+      status: 200,
+      headers: {
+        "x-routed-via": "google/gemini-flash",
+        "x-fallback-attempts": "2",
+        "x-fallback-trail": "groq/llama -> google/gemini-flash",
+      },
+    }));
+    const adapter = new OpenAICompatibleAdapter("aggregator-provider", "https://gateway.example/v1", fetcher, {}, publicDns);
+    const result = await adapter.execute({
+      model: "auto:balanced", operation: "CHAT", messages: [{ role: "user", content: "hi" }],
+      parameters: {}, requestId: "root-1",
+    }, "user-owned-key");
+
+    expect(result).toMatchObject({
+      output: "hello",
+      providerRequestId: "gateway-request-1",
+      usage: { totalTokens: 7 },
+      routing: {
+        routedVia: "google/gemini-flash",
+        fallbackAttempts: 2,
+        fallbackTrail: "groq/llama -> google/gemini-flash",
+      },
+    });
+  });
+
+  it("ignores malformed fallback counts and strips control characters from route metadata", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: "ok" } }],
+    }), {
+      status: 200,
+      headers: {
+        "x-routed-via": "provider/\u0007model",
+        "x-fallback-attempts": "999999",
+        "x-fallback-trail": "first\r\nsecond",
+      },
+    }));
+    const adapter = new OpenAICompatibleAdapter("safe-aggregator", "https://gateway.example/v1", fetcher, {}, publicDns);
+    const result = await adapter.execute({
+      model: "auto", operation: "CHAT", messages: [{ role: "user", content: "hi" }],
+      parameters: {}, requestId: "root-2",
+    }, "user-owned-key");
+    expect(result.routing).toEqual({ routedVia: "providermodel", fallbackTrail: "first second" });
+  });
+
   it("supports model discovery and embeddings, but rejects unsupported modalities", async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ id: "alpha" }, { id: "beta" }] })))
