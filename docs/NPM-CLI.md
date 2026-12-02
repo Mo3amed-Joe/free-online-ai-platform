@@ -49,6 +49,8 @@ The source archive checksum detects transfer corruption; it is not a publisher s
 
 ## npm trusted publisher configuration
 
+The workflow installs npm 11.5.1 or later because npm's OIDC trusted publishing requires that CLI version and Node.js 22.14.0 or later. The GitHub Actions workflow uses Node.js 22 and disables package-manager caching for the publish job. See the [official npm trusted publishing requirements](https://docs.npmjs.com/trusted-publishers/).
+
 Before enabling publication, configure npm Trusted Publishing for:
 - npm package: `free-ai-mr-joe-platform`
 - GitHub owner/repository: `online-life/free-ai-platform`
