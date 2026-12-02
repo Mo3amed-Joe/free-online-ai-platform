@@ -22,9 +22,7 @@ pnpm api:build
 pnpm web:build
 ```
 
-Automated test suites and test files have been removed from the current repository tree by product direction. Build/type/static checks are not substitutes for regression, integration, browser, or Runtime acceptance coverage.bash
-pnpm test:e2e
-```
+Automated test suites and test files have been removed from the current repository tree by product direction. Build/type/static checks are not substitutes for regression, integration, browser, or Runtime acceptance coverage. Do not add test files or test-runner dependencies back to the repository. For a release decision, record the exact build commands executed, provider evidence, host environment, manual acceptance outcomes, and unresolved risks in the release record.
 
 ## Repository structure
 
@@ -119,7 +117,7 @@ configuration, not API-provided host paths. See the
 - Keep secrets out of logs, command arguments, screenshots, and validation.
 - Preserve tenant, project, provider, and Runtime authorization boundaries.
 - Use a disposable database for migration and destructive development operations.
-- Add focused tests for behavior changes and report only checks actually run.
+- Document behavior changes, security boundaries, manual acceptance steps, and the exact checks actually executed. Do not add automated test files under the current repository policy.
 
 Read [CONTRIBUTING.md](../../CONTRIBUTING.md),
 [engineering standards](../16-standards/engineering-standards.md), and the
