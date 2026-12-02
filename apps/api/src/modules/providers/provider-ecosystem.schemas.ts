@@ -187,3 +187,34 @@ export function readProviderOfferMetadata(metadata: unknown): ProviderOfferMetad
   const parsed = ProviderOfferMetadataSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
+
+/**
+ * Map the richer contract into the legacy execution-policy fields. Stale or
+ * unverified hosted offers are deliberately downgraded to UNKNOWN so the
+ * existing free-only gateway cannot execute them.
+ */
+export function toLegacyOfferPolicy(offer: ProviderOfferMetadata): {
+  billingMode: "FREE" | "FREE_LIMITED" | "FREE_TRIAL" | "SELF_HOSTED" | "UNKNOWN";
+  freeTierStatus: "VERIFIED_FREE" | "VERIFIED_LIMITED" | "TRIAL" | "PAID" | "UNKNOWN";
+} {
+  if (offer.billingClass === "SELF_HOSTED") {
+    return { billingMode: "SELF_HOSTED", freeTierStatus: "UNKNOWN" };
+  }
+  if (offer.verificationState !== "VERIFIED") {
+    return { billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" };
+  }
+  switch (offer.billingClass) {
+    case "FREE_PERMANENT":
+      return { billingMode: "FREE", freeTierStatus: "VERIFIED_FREE" };
+    case "FREE_LIMITED":
+      return { billingMode: "FREE_LIMITED", freeTierStatus: "VERIFIED_LIMITED" };
+    case "TRIAL_CREDIT":
+      return { billingMode: "FREE_TRIAL", freeTierStatus: "TRIAL" };
+    case "PAID":
+      return { billingMode: "UNKNOWN", freeTierStatus: "PAID" };
+    case "UNKNOWN":
+      return { billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" };
+    case "SELF_HOSTED":
+      return { billingMode: "SELF_HOSTED", freeTierStatus: "UNKNOWN" };
+  }
+}
