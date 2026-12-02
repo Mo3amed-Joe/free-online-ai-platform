@@ -1,29 +1,34 @@
 # Architecture
 
-Free Online AI Platform is a self-hosted AI project control plane implemented as a modular monolith with a separately bounded execution Runtime.
+Free Online AI Platform is a self-hosted AI project control plane implemented as a modular monolith with a separately bounded execution Runtime. The desktop application is an Electron shell around the existing local web console and service lifecycle; it is not a second backend.
 
 ## Repository components
 
 - `apps/api`: Node.js/TypeScript HTTP API, authentication, authorization, tenant and project policy, provider/model routing, agent/workflow services, audit events, and Runtime coordination.
 - `apps/web`: browser-based public site and authenticated web console, served by a small Node.js server.
+- `apps/desktop`: Electron desktop shell, onboarding, narrow preload IPC bridge, and Windows/macOS/Linux packaging configuration. The shell installs and invokes the `free-ai` CLI and opens the local web console; it does not bundle Docker, PostgreSQL or the execution Runtime.
 - `packages/contracts`: shared API and domain contracts.
 - `packages/shared`: shared identifiers, errors, security helpers, and validation.
 - `packages/config`: environment configuration.
-- `packages/cli`: publishable npm bootstrap and management CLI. The package is source-complete for its current limited role but is not published; see [npm CLI distribution](NPM-CLI.md).
+- `packages/cli`: publishable npm bootstrap and management CLI. It is source-implemented but not published; see [npm CLI distribution](NPM-CLI.md).
 - `services/ai-runtime`: paired Runtime client, workspace operations, and Linux process sandbox.
 - `docker` and root deployment files: PostgreSQL initialization, Docker image, and local-evaluation Compose topology.
 - `scripts`: installation, host management, backup/restore, release packaging, and static validation utilities.
 - `docs`: product specifications, architecture decisions, security/operations guidance, integration contracts, and release evidence.
 
-There is currently no native desktop application project in the repository. Windows/macOS/Linux application installation paths must not be confused with native Runtime support: the execution sandbox is Linux-only today.
-
 ## Runtime boundaries
 
 The API is the control plane and owns tenant identity, authorization, project policy, provider credentials, model eligibility, agent/workflow policy, audit records, and job dispatch.
 
-The paired Runtime is a separate execution boundary. It receives explicitly approved jobs and performs only operations allowed by its registered capabilities and execution policy. The current sandbox implementation relies on Linux facilities; do not treat a Windows or macOS client installer as proof of native sandbox parity.
+The paired Runtime is a separate execution boundary. It receives explicitly approved jobs and performs only operations allowed by its registered capabilities and execution policy. The current sandbox implementation relies on Linux facilities; do not treat Windows/macOS desktop packaging as proof of native sandbox parity.
 
-Provider traffic is routed through the provider gateway. Provider credentials are stored server-side using the platform secret-encryption service. Browser code and project workspaces must not receive provider secrets.
+Provider traffic is routed through the provider gateway. Provider credentials are stored server-side using the platform secret-encryption service. Browser code, desktop renderer code and project workspaces must not receive provider secrets.
+
+## Desktop boundaries
+
+The Electron main process invokes a narrow CLI lifecycle interface through preload IPC. The renderer has context isolation, sandboxing and Node integration disabled. The desktop app is a local control surface for the same web application and Compose stack, not an independently hosted service.
+
+Current packaging targets are Windows x64 NSIS, macOS universal DMG/ZIP, and Linux x64 AppImage/DEB/RPM. CI build success does not certify clean-machine installation, signing/notarization, OS credential storage, auto-update or rollback. The npm CLI package is not yet published, so first-run desktop bootstrap is not yet available to end users.
 
 ## Persistence
 
@@ -31,10 +36,10 @@ PostgreSQL is accessed through Prisma. Schema changes are represented by ordered
 
 ## Verification and repository policy
 
-The current repository intentionally contains no tracked automated test suite or test fixtures, following the product owner's explicit repository policy. CI currently performs build, type/static syntax, dependency, source-secret, documentation-link, npm package dry-run, installer syntax, Prisma, and Compose configuration checks. These checks do not replace regression, integration, browser, provider-inference, or sandbox acceptance testing.
+The current repository intentionally contains no tracked automated test suite or test fixtures, following the product owner's explicit repository policy. CI currently performs build, type/static syntax, dependency, source-secret, documentation-link, npm package dry-run, installer syntax, Prisma, Compose configuration and desktop packaging checks. These checks do not replace regression, integration, browser, provider-inference, backup/restore or sandbox acceptance testing.
 
 Historical test reports from earlier commits are historical evidence only and must not be presented as coverage of the current tree.
 
 ## Current implementation status
 
-See [current release status](STATUS.md), [the production closure audit](reports/PRODUCTION-CLOSURE-AUDIT-2026-12-02.md), and [the product expansion specification](PRODUCT-EXPANSION-SPEC.md) for implemented capabilities, planned work, and release blockers.
+See [current release status](STATUS.md), [the production closure audit](reports/PRODUCTION-CLOSURE-AUDIT-2026-12-02.md), [the product expansion specification](PRODUCT-EXPANSION-SPEC.md), and [the desktop guide](../apps/desktop/README.md) for implemented capabilities, planned work and release blockers.
