@@ -114,6 +114,17 @@ export const ProviderOfferMetadataSchema = z.object({
       message: "Verified offers require at least one official source",
     });
   }
+  if (value.verificationState === "VERIFIED" &&
+      ["FREE_PERMANENT", "FREE_LIMITED", "TRIAL_CREDIT", "PAID"].includes(value.billingClass) &&
+      !value.evidence.some((item) =>
+        (item.kind === "PRICING" || item.kind === "RATE_LIMITS" || item.kind === "TERMS") &&
+        item.source !== "COMMUNITY")) {
+    context.addIssue({
+      code: "custom",
+      path: ["evidence"],
+      message: "Verified commercial offers require official pricing, rate-limit, or terms evidence",
+    });
+  }
   if (value.billingClass === "FREE_PERMANENT" &&
       !value.evidence.some((item) => item.kind === "PRICING" && item.source === "OFFICIAL_PROVIDER")) {
     context.addIssue({
