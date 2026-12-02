@@ -12,11 +12,7 @@ pnpm typecheck
 pnpm web:typecheck
 pnpm api:build
 pnpm web:build
-pnpm exec vitest run
+pnpm audit --prod --audit-level=high
 ```
 
-Database-backed E2E tests require an explicitly disposable database; read the
-[testing strategy](12-testing/testing-strategy.md) first. Do not run
-migrations or tests against production or valuable data. Keep credentials
-server-side, preserve tenant/project/session/workspace boundaries, and report
-only validation that was actually executed.
+Automated test suites were removed from the repository by explicit product-owner direction. Current CI is build/static/security validation only and does not provide regression, integration, or E2E coverage. Use a disposable database for manual migration and operational checks; never use production or valuable data. Keep credentials server-side, preserve tenant/project/session/workspace boundaries, and report only validation that was actually executed.
