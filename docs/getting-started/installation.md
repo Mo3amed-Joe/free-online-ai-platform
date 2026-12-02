@@ -125,6 +125,24 @@ A real inference request may consume quota or incur charges. A successful
 connection test or model discovery is not proof that inference works or that
 the model is free. Review provider terms before sending sensitive data.
 
+### Use local models with Ollama or LM Studio
+
+The provider presets also include Ollama and LM Studio on the host machine.
+The API container reaches them through host.docker.internal:
+
+- Ollama: http://host.docker.internal:11434/v1
+- LM Studio: http://host.docker.internal:1234/v1
+
+The local server must listen on an interface reachable from Docker, not only
+127.0.0.1. For Ollama, set OLLAMA_HOST=0.0.0.0:11434 before starting it.
+For LM Studio, enable the local server and allow access from the Docker host
+network. Restrict the host firewall to the Docker Desktop/bridge network; do
+not expose these ports to the public internet or an untrusted LAN. On Linux,
+Compose maps host.docker.internal to the Docker host gateway.
+
+These local endpoints are classified SELF_HOSTED and do not require a cloud
+API key. See the provider operations guide for the security boundary.
+
 ## Daily operations
 
 \`\`\`bash
