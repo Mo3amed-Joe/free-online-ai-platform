@@ -29,6 +29,13 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Install npm CLI with trusted-publishing support
         run: npm install --global npm@latest
+      - name: Verify published GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' > /tmp/release-assets.txt
+          grep -Fx "free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz" /tmp/release-assets.txt
+          grep -Fx "free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz.sha256" /tmp/release-assets.txt
       - name: Verify CLI version matches release tag
         shell: bash
         run: |
