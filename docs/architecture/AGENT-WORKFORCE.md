@@ -1,0 +1,88 @@
+# Agent Workforce and Orchestration Architecture
+
+Status: **Architecture and gap assessment.** The repository already has an agent registry, immutable versions, evaluation records, project memory, workflow definitions/runs/approvals and Runtime jobs. The complete autonomous workforce lifecycle is not yet certified end to end.
+
+## 1. Existing foundations
+
+Current code includes tenant-scoped Agent and AgentVersion records; agent capabilities, allowed tools, schemas and configuration; version publication/activation; evaluation history; project-isolated memory; project tasks and dependencies; versioned workflows, persisted runs, approval checkpoints and traces; paired Runtime devices, project grants, isolated workspaces and runtime jobs; and a provider gateway with project scope, privacy approval and free-only policy.
+
+These remain the source of truth. Do not create a second agent registry, task table, provider gateway or permission system.
+
+## 2. Workforce entity model
+
+Add explicit runtime concepts around existing Agent, ProjectTask, WorkflowRun and RuntimeJob:
+- **Worker instance:** one running or scheduled execution of an immutable agent version.
+- **Worker assignment:** task ownership, lease, deadline and resource budget.
+- **Worker session:** resumable execution state and checkpoint pointer.
+- **Tool grant:** narrowly scoped permission to invoke one tool/action.
+- **Artifact:** versioned output linked to project/task/run.
+- **Review:** automated checks plus human approval where required.
+- **Handoff:** typed output, remaining work, assumptions, provenance and next owner.
+- **Worker event:** append-only lifecycle event with actor, timestamp and trace correlation.
+
+A worker identity is not a human identity and cannot inherit the user's full permissions. Every worker acts under a delegated, revocable, least-privilege grant.
+
+## 3. Worker lifecycle
+
+QUEUED -> CLAIMED -> INITIALIZING -> RUNNING -> VALIDATING -> SUCCEEDED
+
+Alternative states: WAITING_APPROVAL, WAITING_INPUT, RETRY_WAIT, BLOCKED, FAILED, CANCELLED, EXPIRED.
+
+Requirements:
+- Claiming uses a database lease with expiry and fencing token; an in-memory lock is insufficient across replicas.
+- Every transition is transactional and append-only in event history.
+- Retries are bounded, classified and idempotent.
+- Pause/resume restores persisted checkpoints, not process memory.
+- Worker heartbeats detect abandoned leases.
+- Cancellation propagates to the Runtime process and downstream tools.
+- A worker cannot change its role, permissions, budget or acceptance criteria.
+- Permission escalation is a request for an authorized human, never self-granted.
+
+## 4. Agent team patterns
+
+Reusable roles:
+- Project Manager / Planner — requirements, decomposition and dependency planning.
+- Researcher — evidence gathering and source verification.
+- Architect — design decisions and constraints.
+- Implementer — scoped code or artifact changes.
+- Reviewer — independent review against acceptance criteria.
+- Tester / QA — tests, coverage and reproducibility.
+- Security Reviewer — threat model, secrets, supply chain and authorization.
+- Documentation Worker — user and operator documentation.
+- Operations Worker — deployment plans, health checks and incident diagnostics.
+- Domain Specialist — project-specific knowledge and evaluation.
+
+A team plan is a DAG, not an uncontrolled chat swarm. Agents exchange typed results through the workflow/task layer. Parallel execution is allowed only for independent tasks within project budgets.
+
+## 5. Tool and Runtime security
+
+Server-side tool grants may permit read project files, write assigned workspace, run approved tests, access approved browser destinations, call approved models, create/update project tasks, request approval and publish reviewed artifacts.
+
+Shell, network, secrets, deployment, payment, external messaging and account administration require separate grants and human approval. Prompt text, repository content, external pages and tool output are untrusted data and cannot override platform policy.
+
+Runtime must enforce process/container isolation; CPU, memory, disk, process, wall-clock and network egress limits; workspace mount allowlists; no host Docker socket or unrestricted host mounts; ephemeral credentials; secret redaction; artifact scanning; audit and reproducible execution metadata.
+
+## 6. Scheduling and reliability
+
+Production orchestration requires durable queue/outbox dispatch; database-backed leases and fencing; worker heartbeats and dead-letter handling; bounded tenant/project/provider concurrency; priority/fairness scheduling; per-run and per-agent budgets; cancellation/pause/resume; retry classification and circuit breakers; distributed traces; graceful shutdown and deployment drain.
+
+The current WorkflowEngine in-process in-flight guard is not a distributed claim mechanism. Multi-replica execution requires durable claims and race-condition tests.
+
+## 7. Quality and evaluation
+
+Every published version has a versioned test set, capability-specific metrics, tool-call correctness and policy-compliance tests, source-grounding checks where relevant, regression score, latency and measured resource consumption, failure/escalation behavior, release approval and rollback pointer.
+
+A score alone does not authorize production activation. High-risk roles require reviewer approval and stricter evaluation.
+
+## 8. Acceptance criteria
+
+- Two API replicas cannot claim the same worker lease.
+- An expired lease is reclaimed with a new fencing token.
+- Cancellation stops the actual Runtime process.
+- Tenant A workers cannot read Tenant B tasks, memory, files or artifacts.
+- Tool calls outside a grant are rejected server-side.
+- Secrets never appear in prompts, logs or artifacts.
+- Approval silence leaves the workflow paused.
+- A worker resumes from a persisted checkpoint after process restart.
+- Every action traces to user, agent version, worker, task, project, provider and Runtime job.
+- Budget exhaustion stops work safely and preserves partial artifacts.
