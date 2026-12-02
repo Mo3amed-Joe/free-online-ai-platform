@@ -14,6 +14,27 @@ These are protocol-compatible connectors, not dedicated integrations for
 specific provider brands. Provider access is limited to these documented
 protocol-compatible connectors.
 
+## Provider connection presets
+
+The Providers screen includes setup presets for the following compatible
+endpoints. Selecting a preset fills the display name, provider key, and base
+URL; you must supply your own provider API key.
+
+| Preset | Base URL | Official documentation |
+|---|---|---|
+| OpenRouter | https://openrouter.ai/api/v1 | https://openrouter.ai/docs |
+| Groq | https://api.groq.com/openai/v1 | https://console.groq.com/docs/openai |
+| DeepSeek | https://api.deepseek.com | https://api-docs.deepseek.com/quick_start/agent_integrations/ |
+| OpenAI | https://api.openai.com/v1 | https://platform.openai.com/docs/api-reference |
+
+These are endpoint presets for the generic OpenAI-compatible adapter, not
+dedicated native integrations. Provider/model feature support may differ.
+Every cloud preset starts with billing and free-tier classification set to
+UNKNOWN. A preset is not evidence of a free tier. Review the provider's
+current official pricing, quotas, and privacy terms before changing those
+fields or enabling a model. Paid usage must remain blocked unless explicitly
+allowed by platform policy.
+
 ## Configure a provider
 
 1. Sign in as a user with provider-management permission.
