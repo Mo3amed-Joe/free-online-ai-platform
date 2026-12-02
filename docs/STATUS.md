@@ -30,9 +30,10 @@ Before merge, PR #11's exact head
 - CodeQL: PASS.
 - Production dependency audit: PASS.
 
-A post-merge main validation run is also being executed against
-`05f73b4ddfeab0be630b4eca60cd4e6b34c9948e`; consult the commit's live check
-status before treating it as post-merge certified.
+The post-merge main validation run against
+`05f73b4ddfeab0be630b4eca60cd4e6b34c9948e` completed successfully:
+CI run 46900734979, CodeQL run 46900735142, and Dependency Audit run
+46900735546 all passed.
 
 ## Release decision
 
