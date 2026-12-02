@@ -459,10 +459,8 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      if (provider.billingMode === "FREE_LIMITED" || provider.freeTierStatus === "VERIFIED_LIMITED") {
-        throw new Error("PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE");
-      }
-      // Mixed gateways are enabled at the connection level. Each model remains
+      // A provider may host independent free, limited and paid offers.
+      // Connection activation is not billing approval: each model remains
       // UNKNOWN by default and must pass the model-level free-only policy.
     }
     return withTenantTransaction(actor, async (tx) => {
