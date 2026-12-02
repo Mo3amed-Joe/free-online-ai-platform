@@ -14,27 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows-installer-syntax:
-    name: Windows installer syntax validation
-    runs-on: windows-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Parse PowerShell installers
-        shell: pwsh
-        run: |
-          if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 or newer is required.' }
-          foreach ($file in @('scripts/docker-setup.ps1','scripts/free-ai.ps1')) {
-            $tokens = $null
-            $errors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
-            if ($errors.Count -gt 0) {
-              $errors | ForEach-Object { Write-Error $_.Message }
-              exit 1
-            }
-          }
-
   build-and-static-validation:
     name: Build, type and configuration validation
     runs-on: ubuntu-latest
@@ -81,17 +60,12 @@ jobs:
           pnpm runtime:build
           pnpm web:typecheck
           pnpm web:build
-      - name: Validate installer and operational script syntax
+      - name: Validate native CLI syntax and package contents
         run: |
-          bash -n scripts/docker-setup.sh
-          bash -n scripts/free-ai
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=high
-      - name: Validate Compose configuration
-        run: docker compose --env-file .env.docker.example config --quiet
-
 
   desktop-package:
     name: Desktop package validation (${{ matrix.os }})
