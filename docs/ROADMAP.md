@@ -11,8 +11,8 @@
 
 ## Remaining provider and connector work
 
-- Authenticated FreeLLMAPI `/v1/usage` synchronization, quota snapshots, reset semantics and reconciliation against logical request records.
-- Live smoke tests against user-owned FreeLLMAPI, LiteLLM and Bifrost instances; no credentials or endpoints are assumed.
+- Persistent atomic quota ledger with independent budgets/reservations for provider credential, provider/model, user, agent, project and tenant; reconcile FreeLLMAPI `/v1/usage` snapshots, reset semantics and logical request records. The current `ProviderQuotaService` is not wired into the gateway and limited-quota providers are blocked.
+- Live smoke tests against user-owned FreeLLMAPI, LiteLLM and Bifrost instances; no credentials or endpoints are assumed. Add dedicated NVIDIA, Google AI Studio and Cloudflare Workers AI connectors only after protocol/auth/terms/region/quota validation.
 - Native LiteLLM/Bifrost management and usage APIs beyond generic OpenAI-compatible inference.
 - Hosted Cloudflare AI Gateway, Vercel AI Gateway and Portkey connectors with account-specific auth, terms, region and usage review.
 - Native Anthropic, Gemini, OpenAI Responses, image/audio/video, streaming, reranking and MCP adapters; generic presets do not imply native protocol support.

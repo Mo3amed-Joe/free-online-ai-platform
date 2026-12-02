@@ -41,9 +41,9 @@ These are build/static/security/configuration checks, not automated regression o
 
 ## Known limitations
 
-- Provider presets are mostly protocol-compatible configurations, not native integrations for every provider brand. The current adapter supports compatible chat completions, embeddings, and model discovery; provider-specific dialects, streaming, and several modalities remain unsupported.
+- Provider presets are mostly protocol-compatible configurations, not native integrations for every provider brand. The current adapter supports compatible chat/structured completions, embeddings, and model discovery; provider-specific dialects, streaming, image/audio/video inference, and several modalities remain unsupported. NVIDIA, Google AI Studio, Cloudflare Workers AI, OpenCode, and OmniRoute do not have dedicated production connectors in the current codebase.
 - A configured provider or discovered model is not proof that live inference works or that the model is free. Provider terms, model billing, quotas, and availability can change independently.
-- Provider usage snapshots are not yet reconciled into a complete local quota ledger or usage dashboard.
+- Provider quota enforcement is not implemented end-to-end. `ProviderQuotaService` currently defines a reservation interface but has no persistent quota repository and is not wired into the production provider runtime/gateway. `FREE_LIMITED` provider connections are blocked with `PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE`. `ProviderUsage` records tenant/project/provider/model/task usage but has no user or agent attribution, and there is no atomic per-key, per-model, per-user, per-agent, or per-tenant quota ledger. FreeLLMAPI usage snapshots are read-only and are not reconciled into local limits or a usage dashboard.
 - Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fairness, dead-letter recovery, and mid-step checkpoints remain open.
 - Compose does not provision or start a Runtime worker. Runtime execution currently requires Linux, Bubblewrap, and prlimit. Native Windows/macOS Runtime parity is not certified.
 - No native desktop application project or signed desktop installers are present in the current repository tree.
