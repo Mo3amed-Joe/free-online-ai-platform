@@ -22,25 +22,26 @@ Product identity:
 
 Keep the current Bash and PowerShell installers. They install the managed application and register `free-ai` on PATH. Improve them to consume versioned, checksummed release artifacts rather than cloning a moving `main` branch. Preserve existing data on upgrades and uninstall unless the user explicitly requests destructive removal.
 
-### 2.2 NPM CLI package (new)
+### 2.2 NPM CLI package (initial source implementation added; publication pending)
 
-Publish a small cross-platform bootstrap/management package. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
+A small cross-platform bootstrap/management package now exists under `packages/cli`. It is designed to be published separately from the private root monorepo. It is not the whole server compressed into npm and must not silently install a Docker daemon or run privileged commands.
 
 Required package contract:
 - Package: `free-ai-mr-joe-platform`
 - Binary: `free-ai`
 - Install: `npm install --global free-ai-mr-joe-platform`
 - One-shot: `npx free-ai-mr-joe-platform --help`
-- Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `update`, `backup`, `restore`, `uninstall`, `version`, `providers`, `models`, `config`.
+- Initial implemented commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `update`, `uninstall`, `version`, `help`.
+- Planned future commands: `restore`, `providers`, and `models`; these are not exposed by the current CLI.
 - Support Windows PowerShell, macOS, and Linux; detect unsupported shells/architectures clearly.
 - Resolve install root independently of current working directory and symlinks.
 - Use pinned, signed release manifests and SHA-256 (plus signature/provenance verification when available); never execute an unverified downloaded script.
 - Make install/update idempotent, transactional, resumable, and rollback-capable.
 - Never overwrite user configuration, provider credentials, databases, or model files without explicit consent.
 - Do not require Node.js for the installed platform to keep running; Node is only required for the npm CLI bootstrap.
-- Publish only from a tagged release through protected CI with provenance and an SBOM.
+- Publish only from a tagged release through protected CI with npm provenance and an SBOM; the current source workflow is configured but has not yet published a release or npm package.
 
-The CLI package should depend on the stable release artifact, not on a developer checkout or the private workspace root. Keep the root monorepo package private.
+The CLI downloads only a published stable GitHub release archive and checks its SHA-256 checksum. It refuses to install a moving `main` branch and refuses to overwrite an existing installation. Release-archive updates remain blocked until transactional migration and rollback support is implemented. The CLI package has no runtime npm dependencies. Keep the root monorepo package private. See [npm CLI distribution](NPM-CLI.md).
 
 ### 2.3 Desktop application (new)
 
