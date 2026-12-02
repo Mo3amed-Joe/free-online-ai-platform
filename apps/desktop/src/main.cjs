@@ -6,6 +6,7 @@ const { promisify } = require("node:util");
 const { execFile } = require("node:child_process");
 const execFileAsync = promisify(execFile);
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { access, mkdir } = require("node:fs/promises");
 
 const PRODUCT_URL = "http://127.0.0.1:4173";
@@ -110,8 +111,11 @@ function createWindow() {
     if (url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
   });
+  const onboardingUrl = pathToFileURL(path.join(__dirname, "onboarding.html")).href;
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith(PRODUCT_URL) && !url.startsWith("file://")) event.preventDefault();
+    let allowed = url === onboardingUrl;
+    try { allowed = allowed || new URL(url).origin === PRODUCT_URL; } catch {}
+    if (!allowed) event.preventDefault();
   });
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.loadFile(path.join(__dirname, "onboarding.html"));

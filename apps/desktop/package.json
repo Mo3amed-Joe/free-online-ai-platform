@@ -14,8 +14,8 @@
     "dist:linux": "electron-builder --linux AppImage deb rpm --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "39.2.7",
-    "electron-builder": "26.0.12"
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "com.onlinelife.freeonlineaiplatform",

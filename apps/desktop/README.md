@@ -4,7 +4,7 @@ This is a native Electron desktop shell for the local Free Online AI Platform in
 
 ## Prerequisites
 
-- Node.js 22 or newer with npm (the first-run desktop bootstrap installs the published `free-online-ai-platform` CLI globally).
+- Node.js 22 or newer with npm (the first-run desktop bootstrap installs the published `free-online-ai-platform` CLI into an application-owned per-user npm prefix).
 - Docker Engine/Desktop with Docker Compose v2.
 - A published stable GitHub source release. The CLI refuses to install an untagged or unpublished source tree.
 - Windows: PowerShell 7. macOS/Linux: Bash, OpenSSL and tar.
