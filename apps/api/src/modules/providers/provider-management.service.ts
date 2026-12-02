@@ -459,12 +459,11 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const eligible = provider.billingMode === "SELF_HOSTED" ||
-        (provider.billingMode === "FREE" && provider.freeTierStatus === "VERIFIED_FREE");
       if (provider.billingMode === "FREE_LIMITED" || provider.freeTierStatus === "VERIFIED_LIMITED") {
         throw new Error("PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE");
       }
-      if (!eligible) throw new Error("PROVIDER_BLOCKED_BY_FREE_ONLY_POLICY");
+      // Mixed gateways are enabled at the connection level. Each model remains
+      // UNKNOWN by default and must pass the model-level free-only policy.
     }
     return withTenantTransaction(actor, async (tx) => {
       const updated = await tx.providerConnection.update({
