@@ -107,6 +107,7 @@ jobs:
           pnpm web:typecheck
           pnpm web:build
           node --check scripts/live-provider-smoke.mjs
+          bash -n scripts/docker-setup.sh
       - name: Use PostgreSQL 16 client tools for PostgreSQL 16 backup/restore acceptance
         shell: bash
         run: |
