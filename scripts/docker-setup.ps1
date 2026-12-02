@@ -32,9 +32,9 @@ function New-CryptoBase64 {
 }
 
 function Get-FreePort {
-    param([int]$StartPort)
+    param([int]$StartPort, [int]$RangeBase)
     for ($offset = 0; $offset -lt 10000; $offset++) {
-        $candidate = $StartPort + $offset
+        $candidate = $RangeBase + (($StartPort - $RangeBase + $offset) % 10000)
         $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $candidate)
         try {
             $listener.Start()
@@ -57,8 +57,8 @@ if (-not (Test-Path -LiteralPath $EnvPath)) {
     try { $userHash = [Convert]::ToHexString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($userName))).ToLowerInvariant() }
     finally { $sha.Dispose() }
     $seed = [Convert]::ToUInt32($userHash.Substring(0, 8), 16)
-    $apiPort = Get-FreePort -StartPort (30000 + ($seed % 10000))
-    $webPort = Get-FreePort -StartPort (40000 + ($seed % 10000))
+    $apiPort = Get-FreePort -StartPort (30000 + ($seed % 10000)) -RangeBase 30000
+    $webPort = Get-FreePort -StartPort (40000 + ($seed % 10000)) -RangeBase 40000
     $lines = @(
         "POSTGRES_ADMIN_PASSWORD=$(New-CryptoHex)"
         "APP_DB_PASSWORD=$(New-CryptoHex)"
