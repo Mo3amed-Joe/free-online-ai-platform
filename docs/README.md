@@ -68,6 +68,8 @@ check [current status](STATUS.md) before relying on them.
 
 ## Product and distribution
 
+- [npm CLI package and release process](NPM-CLI.md)
+- [npm CLI package source](../packages/cli/README.md)
 - [npm, Desktop and free-provider ecosystem specification](PRODUCT-EXPANSION-SPEC.md)
 
 ## Privacy and legal
