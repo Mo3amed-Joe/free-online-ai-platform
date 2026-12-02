@@ -11,7 +11,8 @@ function Compose([string[]]$ComposeArgs) {
     if ($LASTEXITCODE -ne 0) { throw "Docker Compose command failed." }
 }
 function Show-Help {
-    Write-Host "FREE AI" -ForegroundColor Cyan\n    Write-Host "PLATFORM" -ForegroundColor Magenta
+    Write-Host "FREE AI" -ForegroundColor Cyan
+    Write-Host "PLATFORM" -ForegroundColor Magenta
     Write-Host "Usage: free-ai <command>"
     Write-Host "  install/start  Build and start the platform"
     Write-Host "  stop           Stop services; preserve database"
