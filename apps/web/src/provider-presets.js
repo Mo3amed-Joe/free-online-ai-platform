@@ -73,6 +73,16 @@ export const providerPresets = Object.freeze([
     freeTierStatus: "UNKNOWN",
   }),
   Object.freeze({
+    key: "freellmapi",
+    name: "FreeLLMAPI (local router)",
+    providerType: "LOCAL_OPENAI_COMPATIBLE",
+    baseUrl: "http://host.docker.internal:3001/v1",
+    documentationUrl: "https://freellmapi.co/",
+    requiresApiKey: true,
+    pricingMode: "UNKNOWN",
+    freeTierStatus: "UNKNOWN",
+  }),
+  Object.freeze({
     key: "ollama-local",
     name: "Ollama (local host)",
     providerType: "LOCAL_OPENAI_COMPATIBLE",
