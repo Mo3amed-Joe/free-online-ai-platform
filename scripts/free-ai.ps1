@@ -24,7 +24,7 @@ function Show-Help {
     Write-Host "  config         Validate Compose"
     Write-Host "  url            Print local console URL"
     Write-Host "  version        Print Git revision"
-    Write-Host "  uninstall      Stop services; preserve database volume"
+    Write-Host "  uninstall      Remove app; preserve database volume"
 }
 switch ($Command) {
     "help" { Show-Help }
