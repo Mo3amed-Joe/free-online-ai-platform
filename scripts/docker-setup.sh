@@ -12,10 +12,9 @@ command -v curl >/dev/null 2>&1 || fail "curl is required for startup health che
 
 port_is_free() { ! (echo >/dev/tcp/127.0.0.1/"$1") >/dev/null 2>&1; }
 allocate_port() {
-  local start="$1" candidate offset
+  local start="$1" range_base="$2" candidate offset
   for offset in $(seq 0 9999); do
-    candidate=$((start + offset))
-    (( candidate > start + 9999 )) && candidate=$((start + offset - 10000))
+    candidate=$((range_base + (start - range_base + offset) % 10000))
     if port_is_free "$candidate"; then printf '%s' "$candidate"; return 0; fi
   done
   fail "No free host port was found in the requested local port range."
@@ -29,8 +28,8 @@ if [[ ! -e .env ]]; then
   master_key="$(openssl rand -base64 32 | tr -d '\n')"
   user_id="$(id -u)"
   project_name=freeai-u"$user_id"
-  api_port="$(allocate_port "$((30000 + user_id % 10000))")"
-  web_port="$(allocate_port "$((40000 + user_id % 10000))")"
+  api_port="$(allocate_port "$((30000 + user_id % 10000))" 30000)"
+  web_port="$(allocate_port "$((40000 + user_id % 10000))" 40000)"
   {
     printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$admin_password"
     printf 'APP_DB_PASSWORD=%s\n' "$app_password"
