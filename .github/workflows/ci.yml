@@ -60,6 +60,20 @@ jobs:
         run: node scripts/check-public-doc-links.mjs $(git ls-files '*.md')
       - name: Validate release archive script syntax
         run: bash -n scripts/build-release-package.sh
+      - name: Check npm package name availability
+        shell: bash
+        run: |
+          status="$(curl --silent --show-error --output /tmp/npm-package.json --write-out '%{http_code}' https://registry.npmjs.org/free-ai-mr-joe-platform)"
+          if [ "$status" = "200" ]; then
+            echo "The requested npm package name is already registered; do not publish over it." >&2
+            cat /tmp/npm-package.json
+            exit 1
+          fi
+          if [ "$status" != "404" ]; then
+            echo "Could not verify npm package name (HTTP $status)." >&2
+            exit 1
+          fi
+          echo "No public package metadata currently exists for free-ai-mr-joe-platform. npm may still reject similar or reserved names at publish time."
       - name: Validate Prisma schema and generate client
         run: |
           pnpm prisma:validate
