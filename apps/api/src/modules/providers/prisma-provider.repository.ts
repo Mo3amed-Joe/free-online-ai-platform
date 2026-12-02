@@ -1,5 +1,6 @@
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import type { ProviderConnection, ProviderHealth } from "@prisma/client";
+import { readProviderOfferMetadata } from "./provider-ecosystem.schemas";
 import type {
   ProviderRecord,
   ProviderRepository,
@@ -61,11 +62,16 @@ export class PrismaProviderRepository implements ProviderRepository {
         contextWindow: true,
         maxOutputTokens: true,
         rateLimits: true,
+        metadata: true,
       },
     }));
     if (!model) return null;
+    const offer = readProviderOfferMetadata(model.metadata);
+    const offerExpiresAt = offer?.expiresAt ?? null;
     return {
       ...model,
+      offerVerified: offer?.verificationState === "VERIFIED" && !!offerExpiresAt && Date.parse(offerExpiresAt) > Date.now(),
+      offerExpiresAt,
       rateLimits: isUnknownRecord(model.rateLimits) ? model.rateLimits : {},
       capabilities: Array.isArray(model.capabilities)
         ? model.capabilities.filter((value): value is string => typeof value === "string")
