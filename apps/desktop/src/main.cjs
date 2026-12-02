@@ -180,6 +180,14 @@ ipcMain.handle("platform:start", async () => {
 
 ipcMain.handle("platform:stop", async () => { await findCli(); return runCli(["stop"], 120000); });
 ipcMain.handle("platform:diagnostics", async () => { await findCli(); return runCli(["doctor"], 120000); });
+ipcMain.handle("platform:open-config", async () => {
+  await findCli();
+  const configPath = (await runCli(["config-path"], 30000)).stdout.trim();
+  if (!configPath || !path.isAbsolute(configPath)) throw new Error("The CLI returned an invalid configuration path.");
+  const result = await shell.openPath(configPath);
+  if (result) throw new Error(result);
+  return { ok: true };
+});
 ipcMain.handle("platform:open-web", async () => {
   await findCli();
   const urls = await getServiceUrls();
