@@ -193,10 +193,8 @@ async function prepareApplication(root, values) {
     NODE_ENV: "production",
     DATABASE_URL: values.DATABASE_URL || "postgresql://build:build@127.0.0.1:5432/build?schema=public",
   };
-  run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["prisma:generate"], { cwd: root, env, shell: process.platform === "win32" });
-  for (const script of ["api:build", "web:build", "runtime:build"]) {
-    run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", [script], { cwd: root, env, shell: process.platform === "win32" });
-  }
+  pnpm(["prisma:generate"], root, env);
+  for (const script of ["api:build", "web:build", "runtime:build"]) pnpm([script], root, env);
 }
 
 async function serviceState(root, name) {
