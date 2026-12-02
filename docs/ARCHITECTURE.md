@@ -12,7 +12,7 @@ Free Online AI Platform is a self-hosted AI project control plane implemented as
 - `packages/config`: environment configuration.
 - `packages/cli`: publishable npm bootstrap and management CLI. It is source-implemented but not published; see [npm CLI distribution](NPM-CLI.md).
 - `services/ai-runtime`: paired Runtime client, workspace operations, and Linux process sandbox.
-- `docker` and root deployment files: PostgreSQL initialization, Docker image, and local-evaluation Compose topology.
+- `scripts` and release configuration: native Node.js lifecycle, per-user process supervision, database migration and backup utilities.
 - `scripts`: installation, host management, backup/restore, release packaging, and static validation utilities.
 - `docs`: product specifications, architecture decisions, security/operations guidance, integration contracts, and release evidence.
 
@@ -26,7 +26,7 @@ Provider traffic is routed through the provider gateway. Provider credentials ar
 
 ## Desktop boundaries
 
-The Electron main process invokes a narrow CLI lifecycle interface through preload IPC. The renderer has context isolation, sandboxing and Node integration disabled. The desktop app is a local control surface for the same web application and Compose stack, not an independently hosted service.
+The Electron main process invokes a narrow CLI lifecycle interface through preload IPC. The renderer has context isolation, sandboxing and Node integration disabled. The desktop app is a local control surface for the native API/web processes; PostgreSQL is managed separately by the operator.
 
 Current packaging targets are Windows x64 NSIS, macOS universal DMG/ZIP, and Linux x64 AppImage/DEB/RPM. CI build success does not certify clean-machine installation, signing/notarization, OS credential storage, auto-update or rollback. The npm CLI package is not yet published, so first-run desktop bootstrap is not yet available to end users.
 
@@ -36,7 +36,7 @@ PostgreSQL is accessed through Prisma. Schema changes are represented by ordered
 
 ## Verification and repository policy
 
-The current repository intentionally contains no tracked automated test suite or test fixtures, following the product owner's explicit repository policy. CI currently performs build, type/static syntax, dependency, source-secret, documentation-link, npm package dry-run, installer syntax, Prisma, Compose configuration and desktop packaging checks. These checks do not replace regression, integration, browser, provider-inference, backup/restore or sandbox acceptance testing.
+The current repository intentionally contains no tracked automated test suite or test fixtures, following the product owner's explicit repository policy. CI currently performs build, type/static syntax, dependency, source-secret, documentation-link, npm package dry-run, Prisma and desktop packaging checks. These checks do not replace regression, integration, browser, provider-inference, backup/restore or sandbox acceptance testing.
 
 Historical test reports from earlier commits are historical evidence only and must not be presented as coverage of the current tree.
 
