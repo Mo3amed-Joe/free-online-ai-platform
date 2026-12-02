@@ -19,7 +19,7 @@ interface WorkflowModelRouter {
       requestId: string;
       maxFallbacks: number;
     },
-    scope: { tenantId: string; projectId: string },
+    scope: { tenantId: string; projectId: string; agentId?: string },
     signal?: AbortSignal,
   ): Promise<{
     result: {
@@ -94,7 +94,7 @@ export class AgentWorkflowStepExecutor {
       parameters,
       requestId: `workflow:${input.runId}:${input.stepId}`,
       maxFallbacks: maxFallbacks as number,
-    }, { tenantId: input.tenantId, projectId: input.projectId }, input.signal);
+    }, { tenantId: input.tenantId, projectId: input.projectId, agentId: agent.id }, input.signal);
 
     return {
       output: {
