@@ -1,26 +1,39 @@
 # Roadmap
 
-## Near term
+## Implemented in the current mainline / Phase B pull request
 
-- Fix and verify the provider ecosystem contract build before merging Phase A.
-- Implement FreeLLMAPI adapter behavior (ready-model discovery, route-header attribution, usage reconciliation) and its security/contract tests.
-- Add user-owned LiteLLM and Bifrost gateway connectors after protocol and license review.
-- Complete durable worker leases, fencing tokens, heartbeats, cancellation propagation and checkpoint resume.
-- Implement the internal human/agent workforce MVP on top of existing projects, tasks, agents and workflows.
-- Design and implement freelance contracts, milestones, reviews and audit before marketplace payments or escrow.
-- Complete independent verification of builds and database-backed suites.
-- Complete production installer and service lifecycle work.
-- Complete authenticated provider and project browser acceptance.
-- Complete deployment, TLS, monitoring, and operational recovery guidance.
+- Phase A provider ecosystem contracts merged to `main` in PR #15.
+- Phase B adds FreeLLMAPI ready-model discovery through the local OpenAI-compatible adapter, route-header attribution, normalized usage metadata and policy checks that do not mistake a self-hosted gateway for free upstream inference.
+- User-owned generic OpenAI-compatible gateway presets for FreeLLMAPI, LiteLLM, Bifrost, OpenRouter, Ollama, LM Studio, vLLM and SGLang.
+- Database-backed WorkflowRun leases with expiry, fencing tokens, heartbeat renewal and fenced state updates.
+- A constrained model-only AGENT workflow step requiring an active evaluated agent version and Free-Only/privacy-approved model routing.
+- Agent tool execution remains deliberately blocked until the server-enforced tool-grant and isolated Runtime bridge is complete.
 
-## Ongoing
+## Remaining provider and connector work
 
-- Integrate user-owned local aggregators (starting with FreeLLMAPI) without turning single-user free tiers into a shared public inference service.
-- Expand provider coverage without weakening free-provider or privacy policies.
-- Expand agent, tool, workflow, search, and execution management.
-- Improve runtime isolation, quota enforcement, and failure recovery.
-- Add maintained CI coverage for database-backed integration and security tests.
+- Authenticated FreeLLMAPI `/v1/usage` synchronization, quota snapshots, reset semantics and reconciliation against logical request records.
+- Live smoke tests against user-owned FreeLLMAPI, LiteLLM and Bifrost instances; no credentials or endpoints are assumed.
+- Native LiteLLM/Bifrost management and usage APIs beyond generic OpenAI-compatible inference.
+- Hosted Cloudflare AI Gateway, Vercel AI Gateway and Portkey connectors with account-specific auth, terms, region and usage review.
+- Native Anthropic, Gemini, OpenAI Responses, image/audio/video, streaming, reranking and MCP adapters; generic presets do not imply native protocol support.
+- Connector version/terms/region evidence, disable/rollback controls and production eligibility indicators.
 
-## Not claimed
+## Remaining agent and workforce work
 
-This roadmap describes intended work. Items are not complete merely because interfaces or documentation exist.
+- Durable queue/outbox dispatch, independent worker service, graceful shutdown/drain and recovery of abandoned runs.
+- Checkpointing within long-running tasks, resumable Runtime jobs, distributed cancellation and per-tenant fairness/concurrency budgets.
+- Server-enforced delegated tool grants, approval-aware tool invocation and isolated Runtime execution for agents.
+- Team planning/DAG orchestration, typed handoffs, artifact review, worker assignment, SLA/resource budgets and agent-to-agent evaluation.
+- End-to-end multi-replica acceptance tests, security tests and production observability.
+
+## Freelance workspace
+
+- The current repository has project/task/agent/workflow/runtime foundations, not a complete freelance marketplace.
+- Still required: talent profiles, service listings, client briefs, proposals, immutable contract versions, change orders, milestones, submissions, reviews, assignments, time tracking, invoices, ledger, payments, disputes, moderation and reputation.
+- Build internal human/agent workforce and contract/milestone delivery first. Payment, escrow, KYC and payouts require provider, jurisdiction, tax, consumer-protection and legal approval. AI agents must never accept legal contracts, approve payouts or resolve disputes.
+
+## Release gates
+
+- Do not merge until required CI, CodeQL and Dependency Audit checks pass on the final PR head and a human code review is complete.
+- Do not claim production-ready without database migration acceptance, multi-tenant and multi-replica tests, provider contract tests, live opt-in smoke tests, installer-backed deployment checks and monitoring/rollback.
+- No live endpoint, credential, user machine or external account is assumed to be available in this repository workflow.
