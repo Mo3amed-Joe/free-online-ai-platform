@@ -1,4 +1,4 @@
-# Free AI Mr. Joe Platform Runtime
+# Free Online AI Platform Runtime
 
 The Runtime is a separately installed, unprivileged Linux worker. It enrolls with the API, sends heartbeats, polls for authorized jobs, reports progress/results, observes cancellation, and executes only registered job handlers.
 
