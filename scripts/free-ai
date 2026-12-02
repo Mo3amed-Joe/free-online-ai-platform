@@ -67,11 +67,15 @@ case "$cmd" in
     ;;
   uninstall)
     need_docker
-    echo "This stops the services and removes the installed program. PostgreSQL volume is preserved."
+    echo "This removes the installed application and stops its containers. PostgreSQL data volume is preserved."
     read -r -p "Continue? [y/N] " answer
     [[ "$answer" =~ ^[Yy]$ ]] || exit 0
     "${COMPOSE[@]}" down
-    printf 'Remove the program directory manually if desired: %s\n' "$ROOT"
+    link="$(command -v free-ai || true)"
+    if [[ -n "$link" && -L "$link" && "$(readlink -f "$link")" == "$ROOT/scripts/free-ai" ]]; then rm -f "$link"; fi
+    cd "$HOME"
+    rm -rf -- "$ROOT"
+    echo "Free AI Platform application files removed. The Docker database volume was preserved."
     ;;
   *) echo "Unknown command: $cmd"; usage; exit 2;;
 esac
