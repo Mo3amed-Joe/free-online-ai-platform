@@ -2,6 +2,12 @@
 
 ## Near term
 
+- Fix and verify the provider ecosystem contract build before merging Phase A.
+- Implement FreeLLMAPI adapter behavior (ready-model discovery, route-header attribution, usage reconciliation) and its security/contract tests.
+- Add user-owned LiteLLM and Bifrost gateway connectors after protocol and license review.
+- Complete durable worker leases, fencing tokens, heartbeats, cancellation propagation and checkpoint resume.
+- Implement the internal human/agent workforce MVP on top of existing projects, tasks, agents and workflows.
+- Design and implement freelance contracts, milestones, reviews and audit before marketplace payments or escrow.
 - Complete independent verification of builds and database-backed suites.
 - Complete production installer and service lifecycle work.
 - Complete authenticated provider and project browser acceptance.
