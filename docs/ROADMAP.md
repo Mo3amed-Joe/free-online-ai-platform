@@ -9,6 +9,7 @@
 
 ## Ongoing
 
+- Integrate user-owned local aggregators (starting with FreeLLMAPI) without turning single-user free tiers into a shared public inference service.
 - Expand provider coverage without weakening free-provider or privacy policies.
 - Expand agent, tool, workflow, search, and execution management.
 - Improve runtime isolation, quota enforcement, and failure recovery.

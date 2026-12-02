@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ProviderOfferMetadataSchema } from "./provider-ecosystem.schemas";
 import { isIP } from "node:net";
 
 export const ProviderStatusSchema = z.enum([
@@ -116,6 +117,7 @@ export const GatewayRequestSchema = z.object({
 });
 
 export const ProviderModelDefinitionSchema = z.object({
+  ecosystem: ProviderOfferMetadataSchema.optional(),
   modelId: z.string().trim().min(1).max(160),
   displayName: z.string().trim().min(1).max(180),
   family: z.string().max(100).optional(),
@@ -132,7 +134,7 @@ export const ProviderModelDefinitionSchema = z.object({
   outputPricePerMillion: z.number().nonnegative().nullable().optional(),
   privacyApproved: z.boolean().default(false),
   officialDocumentationUrl: z.string().url().optional(),
-  metadata: z.record(z.string(), z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}).refine((value) => !("ecosystem" in value), "Use the validated top-level ecosystem field"),
 }).strict();
 
 export type ProviderDefinition = z.infer<typeof ProviderDefinitionSchema>;
