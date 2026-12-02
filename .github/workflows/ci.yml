@@ -73,6 +73,15 @@ jobs:
             exit 1
           fi
           (cd "$output" && sha256sum -c "$(basename "$archive").sha256")
+      - name: Validate npm CLI package
+        run: |
+          node --check packages/cli/bin/free-ai.js
+          (cd packages/cli && npm pack --dry-run)
+      - name: Verify release versions
+        run: |
+          ROOT_VERSION="$(node -p "require('./package.json').version")"
+          CLI_VERSION="$(node -p "require('./packages/cli/package.json').version")"
+          test "$ROOT_VERSION" = "$CLI_VERSION"
       - name: Validate Prisma schema and generate client
         run: |
           pnpm prisma:validate
