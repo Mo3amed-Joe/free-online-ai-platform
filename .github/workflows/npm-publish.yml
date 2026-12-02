@@ -40,6 +40,6 @@ jobs:
           test "$WORKSPACE_VERSION" = "$TAG"
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)
-      - name: Publish with npm provenance
+      - name: Publish with npm Trusted Publishing and provenance
         working-directory: packages/cli
         run: npm publish --access public --ignore-scripts
