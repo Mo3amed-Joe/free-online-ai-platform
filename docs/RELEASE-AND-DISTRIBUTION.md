@@ -1,128 +1,98 @@
 # Repository, npm and desktop release runbook
 
-Product identity: **Free Online AI Platform**  
+Product: **Free Online AI Platform**  
 npm package: `free-online-ai-platform`  
 CLI: `free-ai`  
-GitHub target: `online-life/free-online-ai-platform`  
+Repository: `online-life/free-online-ai-platform`  
 License: Apache-2.0; Copyright 2026 Mr. Joe.
 
-## 1. GitHub repository rename
+## Current repository state
 
-The repository currently exists as `online-life/free-ai-platform`. The GitHub connector used for source changes does not expose repository-settings mutation, so the owner must complete the rename in GitHub:
+- Canonical repository rename is complete.
+- PR #45 (per-user runtime isolation and Electron desktop packaging) was squash-merged as `366d7290a69511bf755fdd5193b39180b0281ed2`.
+- PR-head CI, CodeQL, dependency audit and all three desktop packaging jobs passed.
+- The desktop artifacts are unsigned build outputs; they have not passed clean-machine installation, signing, notarization, update or rollback acceptance.
+- The npm package is not published and no stable GitHub release exists.
 
-1. Open the existing repository.
-2. Open **Settings → General → Repository name**.
-3. Change the repository name to `free-online-ai-platform` and save.
-4. Confirm that `https://github.com/online-life/free-online-ai-platform` resolves to the renamed repository and that the old URL redirects.
-5. Recheck clone URLs, Actions badges, release links, webhooks, connected apps and any external automation.
+## npm registry ownership
 
-The PR source configuration is prepared for the target slug. Do not merge or release it until the repository rename is completed, because package metadata and install scripts intentionally reference the target canonical URL.
+The approved intended npm owner is `mr_joe_online`. The package owner must run `npm whoami` locally and verify the exact unscoped name `free-online-ai-platform` in npm. A GitHub repository name does not reserve the npm name. Stop if another publisher owns it or npm rejects the name. Never use another owner's namespace.
 
-## 2. npm registry name and ownership
+The user selected the **first stable release** route. Do not publish a bootstrap, placeholder or prerelease package.
 
-**Intended npm owner:** `mr_joe_online`. Confirm this locally with `npm whoami`; do not send credentials or tokens in chat. A repository name does not reserve an npm package name. Before first publication:
+## First stable npm publication
 
-1. Sign in to the intended npm owner account.
-2. Verify the exact unscoped name `free-online-ai-platform` in npm's registry/package settings.
-3. If another owner controls it or npm rejects it as too similar/reserved, stop and obtain a different approved package name. Do not publish under another owner's identity.
-4. Create/claim the package under the intended owner and enable account-level 2FA.
-5. Confirm the package's `repository.url` points exactly to `https://github.com/online-life/free-online-ai-platform.git`.
+Because Trusted Publishing is configured on an existing npm package, first publication is a coordinated owner action:
 
-A search-engine result or an npm 404 is not an authoritative availability or ownership check.
+1. Review the exact release commit and pass all applicable release gates.
+2. Set root workspace, CLI and desktop versions to the same stable version.
+3. Create the matching annotated tag (first planned version: `v0.1.0`).
+4. Let `.github/workflows/source-release.yml` create the draft source release with archive, SHA-256 and manifest.
+5. Let `.github/workflows/desktop.yml` attach the platform packaging outputs.
+6. Verify all assets, source archive contents, checksum, manifest, package README, LICENSE and NOTICE. Confirm clean-host installation and first-owner bootstrap.
+7. After explicit release approval, the owner verifies `npm whoami`, enables account-level 2FA and manually publishes the exact CLI package `0.1.0` from the reviewed tag. This is the first stable package version.
+8. Verify the npm tarball integrity, package metadata and executable on clean hosts.
+9. Configure npm Trusted Publishing for the existing package and exact workflow tuple below. Then publish the reviewed GitHub Release.
+10. The release-triggered npm workflow must verify the existing `0.1.0` tarball matches the reviewed package exactly and skip duplicate publication. A mismatch must fail closed. Future new versions publish through OIDC with npm provenance.
 
-## 3. GitHub OIDC / npm Trusted Publishing
+Do not publish the npm package or GitHub Release until the product owner explicitly approves the exact stable candidate.
 
-After the package exists, configure npm Trusted Publishing for this exact tuple:
+## npm Trusted Publishing
 
 | Setting | Required value |
 | --- | --- |
-| npm package | `free-online-ai-platform` |
+| npm owner | `mr_joe_online` |
+| Package | `free-online-ai-platform` |
 | Provider | GitHub Actions |
 | GitHub owner | `online-life` |
 | Repository | `free-online-ai-platform` |
 | Workflow filename | `npm-publish.yml` |
 | GitHub environment | `npm-publish` |
-| Allowed action | Direct `npm publish` (or a deliberately designed staged-publish workflow) |
 
-The workflow uses GitHub-hosted runners, Node.js 22+, npm CLI 11.5.1+, `contents: read`, and `id-token: write`. It must not use an npm write token stored in GitHub Secrets. npm Trusted Publishing generates provenance for a public package published from a public GitHub repository.
+Use GitHub-hosted runners, Node.js 22+, npm CLI 11.5.1+, `contents: read`, and `id-token: write`. Configure an environment reviewer approval. Do not store a long-lived npm write token in GitHub Secrets. Configure the trusted publisher only when ready to complete the first OIDC publication within npm's setup window.
 
-Configure the `npm-publish` GitHub environment with required reviewer approval if the account's release policy requires it. Keep secrets out of this environment; OIDC is the publishing credential. A newly created npm trusted-publisher relationship must complete its first successful publish within two days. Configure it only when the first approved release is ready.
+## Release artifact lifecycle
 
-## 4. Version, tag and release archive lifecycle
+The root workspace, `packages/cli` and `apps/desktop` versions must match the Git tag. The source-release workflow builds:
 
-The root workspace and publishable CLI package must have the same version:
+- `free-online-ai-platform-<version>.tar.gz`
+- `free-online-ai-platform-<version>.tar.gz.sha256`
+- `free-online-ai-platform-<version>.manifest.json`
 
-- `package.json` — private workspace version.
-- `packages/cli/package.json` — public npm package version.
-- Git tag — `v<version>`, for example `v0.1.0`.
+The manifest binds product, package, repository, version, commit, archive filename and SHA-256 digest. The workflow validates these and creates a draft GitHub Release. The desktop workflow attaches Windows, macOS and Linux artifacts. Review the draft before publishing.
 
-Release sequence:
+SHA-256 detects transfer corruption; it is not a publisher signature. Add an SBOM and signed source provenance before claiming a fully verified stable supply chain.
 
-1. Merge reviewed source to protected `main`.
-2. Update both package versions to the same stable SemVer version.
-3. Verify CI, CodeQL, dependency audit, package dry-run, installer syntax, Prisma and Compose checks on the exact commit.
-4. Create and push the matching annotated tag.
-5. The source-release workflow checks tag/version/package identity and builds:
-   - `free-online-ai-platform-<version>.tar.gz`
-   - `free-online-ai-platform-<version>.tar.gz.sha256`
-   - `free-online-ai-platform-<version>.manifest.json`
-6. The manifest records product, package, canonical repository, version, source commit, archive filename and SHA-256 digest.
-7. The workflow validates the checksum and manifest, then creates a **draft** GitHub Release with all three assets.
-8. Review the exact tagged source, archive contents, notices, privacy and release gates. Publish the GitHub Release only after approval.
-9. Publishing a non-prerelease GitHub Release triggers `npm-publish.yml`. The workflow checks the release tag, root version, CLI version and npm package name, downloads the matching archive and checksum, verifies them, runs package dry-run, then publishes through OIDC.
-10. Verify the npm package page, version, provenance statement and dist-tag after the workflow succeeds.
+## Desktop matrix
 
-Never create a stable tag solely to test the pipeline. Use a prerelease workflow or a disposable package/repository for end-to-end release rehearsal.
+| OS | Build target | Current state | Required before public stable distribution |
+| --- | --- | --- | --- |
+| Windows x64 | Electron NSIS | CI build passed; unsigned | Authenticode signing, clean-machine install/uninstall, secure credential storage, update/rollback |
+| macOS universal | Electron DMG/ZIP | CI build passed; unsigned | Developer ID signing/notarization, Keychain integration, clean-machine validation, Intel/Apple Silicon checks |
+| Linux x64 | Electron AppImage/DEB/RPM | CI build passed; unsigned | Package signing, Secret Service integration, distro smoke checks, update/rollback |
 
-## 5. Installer verification
+The desktop app bootstraps the npm CLI and manages a local Docker Compose installation. It does not bundle Docker, PostgreSQL or a cross-platform native execution Runtime. The sandboxed execution Runtime remains Linux-only.
 
-The `free-ai` npm CLI is a bootstrap/management client, not the full application bundled into npm. It must:
+## Branch and release controls
 
-- Resolve the latest published stable GitHub Release from the canonical repository.
-- Reject draft/prerelease/non-SemVer releases.
-- Require archive, checksum and manifest assets.
-- Verify archive SHA-256 and manifest product/package/repository/version/commit identity.
-- Reject unsafe archive paths, links and special files.
-- Check the root workspace identity and release tag/version before moving files into place.
-- Never overwrite an existing installation or silently use a moving `main` branch.
-- Preserve legacy install locations during the rebrand; do not create a second installation automatically.
-
-The current CLI intentionally blocks transactional archive upgrades until database migration, backup, rollback and recovery behavior is certified.
-
-## 6. Desktop release matrix
-
-**A first Electron desktop shell now exists under `apps/desktop`.** It can bootstrap the npm CLI (Node.js 22+ and npm required), then delegates local service lifecycle to the CLI and Docker Compose. It does not bundle Docker, a database engine, or a cross-platform native Runtime. Matrix packaging is available through `.github/workflows/desktop.yml`; artifacts are unsigned CI outputs, not production-certified installers.
-
-| OS | Current status | Required before claiming support |
-| --- | --- | --- |
-| Windows 10/11 | Electron NSIS installer build target; unsigned CI artifact only | Code signing, clean-machine smoke checks, secure credential storage, lifecycle supervision, upgrade/rollback |
-| macOS | Electron DMG/ZIP build target; unsigned CI artifact only | Developer ID signing/notarization, Keychain integration, clean-machine smoke checks, lifecycle supervision and Intel/Apple Silicon validation |
-| Linux | Electron AppImage/DEB/RPM build targets; unsigned CI artifacts only | Secret Service integration, package signing, clean distro smoke checks, lifecycle supervision and rollback |
-
-A web console opened in a browser or a Docker Compose stack is not a native desktop application. The current Runtime sandbox is Linux-only; desktop packaging on Windows/macOS does not make that Runtime native on those systems.
-
-## 7. Branch and release permissions
-
-Configure repository rules in GitHub Settings after the rename:
+Configure and verify repository rules in GitHub Settings:
 
 - Protect `main`; disallow force-push and branch deletion.
-- Require successful CI, CodeQL and dependency-review checks before merge.
-- Require pull requests for changes to release workflows and package metadata.
-- Restrict creation/update/deletion of stable `v*.*.*` tags to release maintainers.
-- Require an approved deployment environment for `npm-publish`.
-- Keep workflow permissions least-privilege. Only source-release gets `contents: write`; only npm publication gets `id-token: write`.
+- Require CI, CodeQL and dependency-review checks before merge.
+- Require pull requests and review for package metadata and release workflows.
+- Restrict creation/update/deletion of stable `v*.*.*` tags.
+- Require approval for the `npm-publish` environment.
+- Keep workflow permissions least-privilege.
 
-These settings are repository/account administration and must be confirmed in GitHub. Source files alone cannot enforce them.
+Source files do not prove these repository settings are active.
 
-## 8. Current blockers
+## Current blockers
 
-- GitHub repository rename is not performed by this source PR.
-- npm package name availability and ownership are unverified.
-- npm Trusted Publisher configuration and first OIDC publish require owner action.
+- npm package ownership and availability have not been verified by the owner.
+- First stable npm publication and npm Trusted Publisher setup remain owner actions.
 - No stable release exists.
-- Initial Electron desktop shell and Windows/macOS/Linux packaging targets are implemented in the open desktop PR; unsigned artifacts, owner signing credentials, clean-machine validation, auto-update/rollback and native Runtime parity remain outstanding.
-- Native Windows/macOS Runtime support is not implemented.
-- Clean-host install, live provider inference, backup/restore, and production deployment acceptance remain unverified.
-- SBOM and signed source-artifact provenance are not yet part of the release assets.
+- Desktop signing/notarization, clean-host lifecycle, secure OS credential storage and updater/rollback remain incomplete.
+- Live provider inference, quota reconciliation, complete agent orchestration, Runtime worker provisioning, backup/restore drills and production deployment controls remain incomplete.
+- SBOM and signed source provenance are not yet attached to a stable release.
 
 See [current release status](STATUS.md) and [npm CLI distribution](NPM-CLI.md).
