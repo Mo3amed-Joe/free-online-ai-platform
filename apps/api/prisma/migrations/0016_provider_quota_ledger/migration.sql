@@ -90,3 +90,28 @@ CREATE INDEX "provider_quota_snapshots_tenant_project_model_observed_idx"
   ON "provider_quota_snapshots"("tenantId","projectId","providerModelId","observedAt");
 CREATE INDEX "provider_quota_snapshots_provider_model_credential_observed_idx"
   ON "provider_quota_snapshots"("providerId","providerModelId","credentialScopeHash","observedAt");
+
+-- Preserve tenant/project/model isolation with composite foreign keys.
+ALTER TABLE "provider_quota_windows"
+  ADD CONSTRAINT "provider_quota_windows_tenant_fkey"
+    FOREIGN KEY ("tenantId") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT "provider_quota_windows_project_fkey"
+    FOREIGN KEY ("tenantId","projectId") REFERENCES "project_workspaces"("tenantId","id") ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT "provider_quota_windows_model_fkey"
+    FOREIGN KEY ("providerId","providerModelId") REFERENCES "provider_models"("providerId","id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "provider_quota_reservations"
+  ADD CONSTRAINT "provider_quota_reservations_tenant_fkey"
+    FOREIGN KEY ("tenantId") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT "provider_quota_reservations_project_fkey"
+    FOREIGN KEY ("tenantId","projectId") REFERENCES "project_workspaces"("tenantId","id") ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT "provider_quota_reservations_model_fkey"
+    FOREIGN KEY ("providerId","providerModelId") REFERENCES "provider_models"("providerId","id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "provider_quota_snapshots"
+  ADD CONSTRAINT "provider_quota_snapshots_tenant_fkey"
+    FOREIGN KEY ("tenantId") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT "provider_quota_snapshots_project_fkey"
+    FOREIGN KEY ("tenantId","projectId") REFERENCES "project_workspaces"("tenantId","id") ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT "provider_quota_snapshots_model_fkey"
+    FOREIGN KEY ("providerId","providerModelId") REFERENCES "provider_models"("providerId","id") ON DELETE CASCADE ON UPDATE CASCADE;
