@@ -65,6 +65,8 @@ export class PrismaProviderQuotaLedger {
           providerModelId: input.providerModelId,
           credentialScopeHash: fingerprint,
           requestId: input.requestId,
+          ...(input.scope.userId ? { requestingUserId: input.scope.userId } : {}),
+          ...(input.scope.agentId ? { agentId: input.scope.agentId } : {}),
           idempotencyKey,
           reservedInputTokens: 0,
           reservedOutputTokens: input.estimatedTokens,
