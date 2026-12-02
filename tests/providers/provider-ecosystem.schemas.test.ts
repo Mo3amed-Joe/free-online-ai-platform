@@ -225,6 +225,7 @@ describe("provider ecosystem contracts", () => {
       upstreamProviderId: "provider-x",
       upstreamModelId: "model-y",
       aggregatorId: "gateway-z",
+      upstreamAttribution: "KNOWN",
       observedAt: "2026-12-02T10:00:00Z",
     })).toMatchObject({
       aggregatorId: "gateway-z",
@@ -232,14 +233,37 @@ describe("provider ecosystem contracts", () => {
     });
   });
 
-  it("rejects aggregator usage with no upstream attribution", () => {
+  it("requires an explicit unavailable state when an aggregator hides upstream identity", () => {
     expect(UsageAttributionSchema.safeParse({
       schemaVersion: 1,
       requestId: "request-1",
       rootRequestId: "root-1",
       sourceKind: "HOSTED_FREE",
       measurement: "PROVIDER_REPORTED",
+      outputTokens: 4,
       aggregatorId: "gateway-z",
+      observedAt: "2026-12-02T10:00:00Z",
+    }).success).toBe(false);
+    expect(UsageAttributionSchema.parse({
+      schemaVersion: 1,
+      requestId: "request-2",
+      rootRequestId: "root-2",
+      sourceKind: "HOSTED_FREE",
+      measurement: "PROVIDER_REPORTED",
+      outputTokens: 4,
+      aggregatorId: "gateway-z",
+      upstreamAttribution: "UNAVAILABLE",
+      observedAt: "2026-12-02T10:00:00Z",
+    })).toMatchObject({ upstreamAttribution: "UNAVAILABLE" });
+  });
+
+  it("rejects a provider-reported usage record without any token count", () => {
+    expect(UsageAttributionSchema.safeParse({
+      schemaVersion: 1,
+      requestId: "request-empty",
+      rootRequestId: "request-empty",
+      sourceKind: "HOSTED_FREE",
+      measurement: "PROVIDER_REPORTED",
       observedAt: "2026-12-02T10:00:00Z",
     }).success).toBe(false);
   });
