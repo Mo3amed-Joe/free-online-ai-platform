@@ -6,7 +6,7 @@
 - A dedicated unprivileged account for the API and Runtime. The Runtime refuses to run as root.
 - A one-time owner bootstrap token with at least 32 characters and a 32-byte base64-encoded `SECRETS_MASTER_KEY`. Generate and store both through the deployment secret manager; do not commit them or put them in shell history.
 
-The Docker Compose setup scripts provide a local-evaluation application stack. The npm CLI is the intended end-user installer after its first stable publication; the package is not published yet. Windows/macOS container installation does not provide native Runtime sandbox support; see [current release status](../STATUS.md).
+The native CLI manages per-user Node.js API/web processes and a separately managed PostgreSQL service. The npm CLI is the intended end-user installer after its first stable publication; the package is not published yet. Windows/macOS desktop packaging does not yet establish native Runtime sandbox parity; see [current release status](../STATUS.md).
 
 ## Database roles (required)
 
@@ -29,7 +29,7 @@ For upgrades, back up first, deploy the versioned source, and review migration c
 
 The web preview reads `API_BASE_URL` at server startup and exposes it through a non-secret, no-store `/config.js` response. The same value determines the browser Content Security Policy `connect-src`. For local use it defaults to `http://127.0.0.1:3000`. Behind a same-origin reverse proxy, set `API_BASE_URL=` (empty) and route the platform's `/api/` and `/health` paths to the API; set `WEB_ORIGIN` on the API to the public web origin. For a separate API origin, use its HTTPS origin in `API_BASE_URL` and configure the matching `WEB_ORIGIN`. Do not configure browser access to an arbitrary provider URL.
 
-Build a reproducible source distribution with `scripts/build-release-package.sh [output-directory]`. It creates a versioned `.tar.gz` and SHA-256 sidecar, normalizes archive timestamps/ownership, includes `LICENSE`, `NOTICE`, Docker deployment files, and curated user/developer guides, and excludes local environments, credentials, dependency caches, model weights, build output, unreviewed skill content, and internal audit/planning reports. The archive still requires Docker Engine/Compose or Node.js/pnpm and dependency-registry access; it is not a self-contained binary installer and does not provision TLS or an operating-system service manager. Validate the digest from the output directory with `sha256sum -c free-ai-platform-<version>.tar.gz.sha256`.
+Build a reproducible source distribution with `scripts/build-release-package.sh [output-directory]`. It creates a versioned `.tar.gz` and SHA-256 sidecar, normalizes archive timestamps/ownership, includes `LICENSE`, `NOTICE`, native runtime scripts, and curated user/developer guides, and excludes local environments, credentials, dependency caches, model weights, build output, unreviewed skill content, and internal audit/planning reports. The archive requires Node.js/npm, dependency-registry access and a separately managed PostgreSQL service; it is not a self-contained binary installer and does not provision TLS or an operating-system service manager. Validate the digest from the output directory with `sha256sum -c free-ai-platform-<version>.tar.gz.sha256`.
 
 ## Backup
 
@@ -41,8 +41,8 @@ Create a new, verified-empty PostgreSQL database. Set `RESTORE_DATABASE_URL` to 
 
 ## Validation limits
 
-The current repository intentionally contains no tracked automated test suite or test fixtures. CI performs build, type/static, source-security, dependency, installer-syntax, documentation-link, package dry-run, Prisma, and Compose configuration validation only. These checks do not prove clean-host installation, migration behavior, backup/restore correctness, browser workflows, or Runtime sandbox behavior. Those operational capabilities must not be advertised as verified until separately exercised on disposable, isolated infrastructure and recorded with commit-specific evidence.
+The current repository intentionally contains no tracked automated test suite or test fixtures. CI performs build, type/static, source-security, dependency, documentation-link, package dry-run, Prisma and desktop packaging validation only. These checks do not prove clean-host installation, migration behavior, backup/restore correctness, browser workflows, or Runtime sandbox behavior. Those operational capabilities must not be advertised as verified until separately exercised on disposable, isolated infrastructure and recorded with commit-specific evidence.
 
 ## Production limits
 
-The source distribution and database migration/backup scripts do not install an OS service manager, provision TLS, configure a production secret manager, start provider services, or provide a certified rollback and data-preserving uninstall lifecycle. Docker Compose is a local-evaluation profile, not a complete internet-facing production deployment.
+The source distribution and database migration/backup scripts do not install an OS service manager, provision TLS, configure a production secret manager, start provider services, or provide a certified rollback and data-preserving uninstall lifecycle. The native local runtime is not yet a complete internet-facing production deployment.
