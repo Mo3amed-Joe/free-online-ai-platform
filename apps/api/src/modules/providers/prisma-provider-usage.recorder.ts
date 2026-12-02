@@ -22,6 +22,7 @@ export class PrismaProviderUsageRecorder implements GatewayUsageRecorder {
         ...(input.usage?.outputTokens !== undefined ? { outputTokens: input.usage.outputTokens } : {}),
         durationMs: Math.max(0, Math.round(input.durationMs)),
         ...(input.errorCode ? { errorCode: input.errorCode.slice(0, 100) } : {}),
+        metadata: input.routing ? { routing: input.routing } : {},
       },
       select: { id: true },
       });
