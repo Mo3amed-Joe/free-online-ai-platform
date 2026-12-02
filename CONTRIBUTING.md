@@ -1,12 +1,12 @@
 # Contributing
 
-Thank you for helping improve Free AI Platform. This repository is under active development and is not production-ready.
+Thank you for helping improve Free AI Mr. Joe Platform. This repository is under active development and is not production-ready.
 
 ## Before contributing
 
 - Read `AGENTS.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, and `docs/SECURITY.md`.
 - Search existing issues and proposals before starting unrelated work.
-- Use the relevant technical specification and acceptance tests before implementation.
+- Use the relevant technical specification and acceptance criteria before implementation.
 - Do not introduce secrets, private infrastructure details, or machine-specific paths.
 
 ## Development setup
@@ -15,7 +15,7 @@ Requirements:
 
 - Node.js 22 or newer
 - pnpm 9
-- PostgreSQL for database-backed tests
+- PostgreSQL for running the local application and database operations
 
 Install dependencies and run local checks:
 
@@ -26,18 +26,18 @@ pnpm typecheck
 pnpm web:typecheck
 pnpm api:build
 pnpm web:build
-pnpm exec vitest run
+pnpm audit --prod --audit-level=high
 ```
 
-Database-backed tests require an explicitly configured disposable `DATABASE_URL`. Never run migrations against a production or valuable database.
+The repository intentionally contains no automated test suite by product-owner direction. CI currently validates builds, type/static checks, security scans, dependency audit, installer syntax, and Compose configuration only. Use a disposable database for any manual migration or operational validation; never use production or valuable data.
 
 ## Pull requests
 
 - Keep changes focused and reversible.
-- Add or update focused tests for behavior changes.
-- Do not weaken existing tests or claim unrun results.
+- Document behavior changes and their manual acceptance evidence.
+- Do not claim checks or runtime scenarios that were not executed.
 - Document security-sensitive behavior and known limitations.
-- Use clear commit messages and include test evidence in the pull request.
+- Use clear commit messages and include validation evidence in the pull request.
 
 ## Security
 
