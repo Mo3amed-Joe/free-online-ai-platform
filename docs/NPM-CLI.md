@@ -49,7 +49,9 @@ The source archive checksum detects transfer corruption; it is not a publisher s
 
 ## npm trusted publisher configuration
 
-Before the first publish, claim/create the package on npm under the intended owner account, enable account-level 2FA, then configure npm Trusted Publishing for:
+**Intended npm owner account:** `mr_joe_online`. Verify locally with `npm whoami`; it must print this exact username before any first publication. Account creation alone does not establish package ownership or configure GitHub OIDC.
+
+Before the first publish, claim/create the package on npm under `mr_joe_online`, enable account-level 2FA, then configure npm Trusted Publishing for:
 - npm package: `free-online-ai-platform`
 - GitHub owner/repository: `online-life/free-online-ai-platform`
 - Workflow filename: `npm-publish.yml` (enter the filename only, not the `.github/workflows/` path)
