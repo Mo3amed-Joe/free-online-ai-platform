@@ -56,6 +56,17 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Enforce no-test-assets policy
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)(tests?|__tests__|fixtures)(/|$)|\\.(test|spec)\\.[^.]+$|(^|/)vitest\\.config'; then
+            echo "Automated test assets are prohibited by repository policy."
+            exit 1
+          fi
+          if grep -Eiq 'vitest|@vitest' package.json pnpm-lock.yaml; then
+            echo "Unused Vitest dependencies remain in package metadata or lockfile."
+            exit 1
+          fi
       - name: Validate local documentation links
         run: node scripts/check-public-doc-links.mjs $(git ls-files '*.md')
       - name: Validate release archive script syntax
