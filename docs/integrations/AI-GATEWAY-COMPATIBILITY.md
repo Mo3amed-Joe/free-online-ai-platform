@@ -20,6 +20,7 @@ Every connector manifest declares protocol, endpoint class, authentication, supp
 | FreeLLMAPI | Local aggregator | User-owned local OpenAI-compatible endpoint | Local catalog, auto routes and user's own upstream keys | Local/single-user orientation; never turn it into a shared public free-token pool |
 | LiteLLM | Self-hosted gateway + SDK | User-owned gateway endpoint; management adapter later | Broad provider coverage, virtual keys, budgets, fallbacks, usage and MCP | Self-host securely; audit exact release and dependencies |
 | Bifrost | Self-hosted gateway | User-owned OpenAI-compatible endpoint | Provider routing, fallbacks and multimodal surfaces | Local preset uses port 8080; enable inference authentication and use a virtual key; verify OSS/Enterprise split and version-specific operations |
+| OmniRoute | Self-hosted multi-provider gateway | User-owned `/v1` endpoint and dedicated inference key | Provider-prefixed model catalog, routing and provider combinations | Existing local preset only; model discovery/inference can use the generic adapter where compatible. Management API, quota/usage sync, native protocol matrix and upstream attribution are not fully integrated; every routed model must retain its own free/paid/unknown classification. |
 | OpenRouter | Hosted aggregator | Direct user credential through compatible adapter | Broad hosted catalog and provider failover | Hosted third-party data path, terms, regions and fees; never classify all models as free |
 | Portkey Gateway | Gateway / governance | User-owned gateway endpoint | Routing, retries, guardrails and observability | Separate open-source gateway from hosted/enterprise features |
 | Cloudflare AI Gateway | Hosted gateway | User-owned account endpoint / dedicated adapter | Analytics, caching, rate controls and proxy | Cloudflare is in the request data path |
@@ -41,9 +42,10 @@ Marketing model counts and monthly token estimates are not user entitlements or 
 
 ### Tier 1 — user-owned local gateways
 1. FreeLLMAPI (ready-model discovery, route attribution, and protected read-only `/api/v1/providers/:providerId/usage` snapshot retrieval implemented; local quota reconciliation and enforcement pending).
-2. LiteLLM (generic OpenAI-compatible connector preset; no native management/usage sync).
-3. Bifrost (generic OpenAI-compatible connector preset; no native management/usage sync).
-4. Ollama, LM Studio, vLLM, SGLang and llama.cpp compatible endpoints.
+2. OmniRoute (local OpenAI-compatible inference preset exists; versioned model discovery, quota/usage management sync and complete attribution remain pending).
+3. LiteLLM (generic OpenAI-compatible connector preset; no native management/usage sync).
+4. Bifrost (generic OpenAI-compatible connector preset; no native management/usage sync).
+5. Ollama, LM Studio, vLLM, SGLang and llama.cpp compatible endpoints.
 
 Local endpoints require explicit connector type, SSRF-safe DNS pinning, strict destination allowlists, tenant ownership and no browser-side secrets.
 
