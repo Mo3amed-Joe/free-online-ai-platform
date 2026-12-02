@@ -1006,8 +1006,7 @@ snapshots:
 
   ohash@2.0.12: {}
 
-  pathe@2.0.3:
-    resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==} {}
+  pathe@2.0.3: {} {}
 
   perfect-debounce@1.0.0: {}
 
