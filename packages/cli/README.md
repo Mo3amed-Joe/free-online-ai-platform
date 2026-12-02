@@ -29,9 +29,9 @@ npx free-online-ai-platform --help
 
 ## Current CLI behavior
 
-The CLI provides a verified-release bootstrap path and delegates lifecycle commands to the installed platform. Installation requires Docker Engine/Desktop and Docker Compose v2, Git, and tar. Linux/macOS setup additionally requires OpenSSL; Windows requires PowerShell 7 and WSL 2/Linux containers. The bootstrap downloads only a published stable GitHub release, checks the SHA-256 asset, rejects unsafe archive paths, and refuses to install a moving `main` branch.
+The CLI downloads only a published stable GitHub release, verifies its SHA-256 checksum and release manifest, installs the pinned workspace dependencies, generates the Prisma client and builds the native API, web and Runtime services. It starts and supervises the API and web console as native per-user Node.js processes. PostgreSQL 16+ must already be available as a host service and is configured through the private `.env` file. Docker, containers and Compose are not used.
 
-No stable release is currently published. Consequently, `free-ai install` fails safely until the release archive and checksum are available. Release-archive upgrades are deliberately disabled until a transactional migration/rollback flow is implemented and accepted.
+No stable release is currently published. Consequently, `free-ai install` fails safely until the versioned release archive and checksum are available. Transactional release upgrades remain disabled until migration and rollback support is certified.
 
 Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `api-url`, `version`, `update`, `uninstall`, `help`.
 
@@ -41,6 +41,6 @@ Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `ba
 - The CLI never runs privileged commands automatically.
 - Installation does not overwrite an existing installation.
 - The archive checksum detects transfer corruption; it is not a cryptographic publisher signature. Signed release provenance and SBOM are still required before a stable production release.
-- The CLI requires Node.js 22+. The running Dockerized platform does not depend on the CLI process remaining installed.
+- The CLI requires Node.js 22+ and pnpm 9.12.0. PostgreSQL is an independently managed host service.
 
 See the [main repository](https://github.com/online-life/free-online-ai-platform), [installation guide](https://github.com/online-life/free-online-ai-platform/blob/main/docs/getting-started/system-installation.md), and [current release status](https://github.com/online-life/free-online-ai-platform/blob/main/docs/STATUS.md).
