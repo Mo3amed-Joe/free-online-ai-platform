@@ -93,7 +93,7 @@ Do not run these install commands until the package is visible in the public npm
 
 ## Desktop application
 
-Native desktop packaging is a separate release target, not currently delivered. Windows MSI/EXE, macOS signed/notarized DMG/APP and Linux AppImage/DEB/RPM must not be advertised as available until a real desktop shell, local service lifecycle, secure OS credential storage, signed builds, update/rollback behavior and clean-machine smoke checks exist for each target.
+A native Electron desktop shell and cross-platform packaging pipeline are now included under `desktop/`. The build workflow targets Windows NSIS (x64/ARM64), macOS DMG/ZIP and Linux AppImage/DEB (x64/ARM64). The desktop shell provisions the local source directory, starts the Compose stack, checks API/web health and opens the local console. It displays the first-owner bootstrap token locally. See [desktop application guide](docs/DESKTOP-APPLICATION.md).\n\n**Release status:** desktop installers are not yet signed or notarized, and clean-machine install/upgrade/rollback smoke checks have not been completed. The current Runtime execution sandbox remains Linux-only. Do not treat desktop build artifacts as production-certified until those gates pass.
 
 ## Security and data ownership
 
