@@ -34,7 +34,7 @@ console, PostgreSQL persistence, and a separately bounded Runtime service.
 | Status | Capability |
 | --- | --- |
 | Implemented | First-owner bootstrap, server-side browser sessions, tenant/project APIs, and permission-checked project access. |
-| Implemented | Provider/model administration and routing through generic OpenAI-compatible and loopback-only local connectors. |
+| Implemented | Provider/model administration and routing through generic remote OpenAI-compatible and explicitly local connectors. |
 | Implemented | Paired Runtime management and dispatch of approved work into restricted Linux execution boundaries. |
 | Partially verified | Project requests are tested with a mock provider; real external inference and the complete authenticated browser journey are not yet evidenced. |
 | Incomplete | End-to-end agent orchestration, workflow execution, and production service lifecycle. |
@@ -56,7 +56,7 @@ boundaries.
 
 The current adapter registry supports:
 - OPENAI_COMPATIBLE for remote HTTPS endpoints.
-- LOCAL_OPENAI_COMPATIBLE for explicitly configured loopback endpoints.
+- LOCAL_OPENAI_COMPATIBLE for loopback endpoints or the explicitly allowlisted Docker host gateway used by local model servers.
 
 These are protocol-compatible connectors, not dedicated integrations for
 every provider brand. The remote adapter currently supports compatible chat
