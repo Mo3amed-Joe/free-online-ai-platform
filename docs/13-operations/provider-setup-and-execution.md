@@ -7,8 +7,9 @@ The API currently registers two connectors:
 - `OPENAI_COMPATIBLE` for remote OpenAI-compatible endpoints. The endpoint must
   use HTTPS and must not embed credentials in its URL.
 - `LOCAL_OPENAI_COMPATIBLE` for an explicitly local endpoint. The URL must
-  use a loopback hostname or address; a remote endpoint cannot use this
-  connector.
+  use a loopback hostname/address or the exact Docker host-gateway hostname
+  `host.docker.internal`; the gateway pins that hostname to RFC1918/ULA
+  addresses only. A remote endpoint cannot use this connector.
 
 These are protocol-compatible connectors, not dedicated integrations for
 specific provider brands. Provider access is limited to these documented
