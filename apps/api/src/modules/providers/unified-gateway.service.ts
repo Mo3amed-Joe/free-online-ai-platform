@@ -68,6 +68,13 @@ export class UnifiedGatewayService {
     if (!adapter.supports(input.operation)) throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
     const model = await this.providers.findModel(provider.id, input.modelKey, scope);
     if (!model || !model.enabled) throw new Error("MODEL_NOT_AVAILABLE");
+    if (model.billingMode !== "SELF_HOSTED") {
+      if (!model.offerVerified) {
+        throw new Error(model.offerExpiresAt && Date.parse(model.offerExpiresAt) <= Date.now()
+          ? "MODEL_OFFER_VERIFICATION_EXPIRED"
+          : "MODEL_OFFER_VERIFICATION_REQUIRED");
+      }
+    }
     if (!model.privacyApproved) throw new Error("MODEL_PRIVACY_NOT_APPROVED");
     if (provider.key === "freellmapi" && /^(?:auto(?::|$)|fusion$)/i.test(input.modelKey)) {
       throw new Error("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
