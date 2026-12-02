@@ -72,6 +72,26 @@ export const providerPresets = Object.freeze([
     pricingMode: "UNKNOWN",
     freeTierStatus: "UNKNOWN",
   }),
+  Object.freeze({
+    key: "ollama-local",
+    name: "Ollama (local host)",
+    providerType: "LOCAL_OPENAI_COMPATIBLE",
+    baseUrl: "http://host.docker.internal:11434/v1",
+    documentationUrl: "https://docs.ollama.com/openai",
+    requiresApiKey: false,
+    pricingMode: "SELF_HOSTED",
+    freeTierStatus: "UNKNOWN",
+  }),
+  Object.freeze({
+    key: "lm-studio-local",
+    name: "LM Studio (local host)",
+    providerType: "LOCAL_OPENAI_COMPATIBLE",
+    baseUrl: "http://host.docker.internal:1234/v1",
+    documentationUrl: "https://lmstudio.ai/docs/app/api/endpoints/openai",
+    requiresApiKey: false,
+    pricingMode: "SELF_HOSTED",
+    freeTierStatus: "UNKNOWN",
+  }),
 ]);
 
 export function getProviderPreset(key) {
