@@ -47,11 +47,26 @@ The CLI never replaces an existing installation. It does not create a provider a
 
 The source archive checksum detects transfer corruption; it is not a publisher signature. SBOM generation, signed artifact provenance, and a complete release acceptance process remain required before a stable production release.
 
-## npm trusted publisher configuration
+## First npm publication and trusted publisher bootstrap
 
-The workflow installs npm 11.5.1 or later because npm's OIDC trusted publishing requires that CLI version and Node.js 22.14.0 or later. The GitHub Actions workflow uses Node.js 22 and disables package-manager caching for the publish job. See the [official npm trusted publishing requirements](https://docs.npmjs.com/trusted-publishers/).
+npm requires the package to exist before its Trusted Publisher relationship can be configured. The first publication is therefore a one-time owner action; subsequent releases can use GitHub Actions OIDC.
 
-Before enabling publication, configure npm Trusted Publishing for:
+1. Check the exact name in the npm registry and confirm that it is registrable and controlled by the intended publisher. A 404 lookup is not a guarantee against npm's similar-name restrictions.
+2. Sign in to the intended npm owner account and ensure account-level two-factor authentication is enabled.
+3. From the repository root, publish the initial CLI package under the non-default `next` dist-tag:
+
+   ```bash
+   cd packages/cli
+   npm publish --access public --tag next --ignore-scripts
+   ```
+
+   This initial bootstrap uses the package version in `packages/cli/package.json` (currently `0.1.0`). It makes the package name exist but does not set it as the default `latest` install channel.
+4. In npmjs.com, open the newly created package's Settings → Trusted Publishing and add GitHub Actions with owner `online-life`, repository `free-ai-platform`, workflow filename `npm-publish.yml`, and environment `npm-publish`. Allow direct `npm publish`.
+5. The first automated publish must occur within npm's trusted-publisher validation window. The next stable release must use a new version (for example, `0.1.1`) and matching root workspace/CLI versions. Do not re-publish version `0.1.0`.
+
+The workflow installs npm 11.5.1 or later because npm's OIDC trusted publishing requires that CLI version and Node.js 22.14.0 or later. The GitHub Actions workflow uses Node.js 22 and disables package-manager caching for the publish job. npm automatically generates provenance when trusted publishing is used from this public GitHub repository. See the [official npm trusted publishing requirements](https://docs.npmjs.com/trusted-publishers/).
+
+Configure npm Trusted Publishing for:
 - npm package: `free-ai-mr-joe-platform`
 - GitHub owner/repository: `online-life/free-ai-platform`
 - Workflow file: `.github/workflows/npm-publish.yml`
