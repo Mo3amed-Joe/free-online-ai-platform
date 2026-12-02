@@ -45,7 +45,7 @@ The CLI never replaces an existing installation. It does not create a provider a
 5. Review the draft release and its assets manually. Publish it only when the release gates have been met.
 6. A published non-prerelease release triggers the npm publishing workflow. The workflow checks the tag/package version and uses npm provenance.
 
-The source archive checksum detects transfer corruption; it is not a publisher signature. SBOM generation, signed artifact provenance, and a complete release acceptance process remain required before a stable production release.
+The source archive checksum detects transfer corruption; it is not a publisher signature. npm Trusted Publishing provides npm provenance for the package publication, but the source archive still needs its own signed provenance and SBOM before a stable production release. A clean-host install and documented acceptance record are also required.
 
 ## npm trusted publisher configuration
 
