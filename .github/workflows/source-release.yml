@@ -1,0 +1,58 @@
+name: Source release archive
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: source-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-draft-release:
+    name: Build verified source archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Verify tag matches workspace version
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="${GITHUB_REF_NAME#v}"
+          test "$VERSION" = "$TAG"
+      - name: Build source archive and checksum
+        run: |
+          mkdir -p "$RUNNER_TEMP/free-ai-release"
+          bash scripts/build-release-package.sh "$RUNNER_TEMP/free-ai-release"
+          cd "$RUNNER_TEMP/free-ai-release"
+          sha256sum --check ./*.sha256
+          tar -tzf ./*.tar.gz >/dev/null
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          Free AI Mr. Joe Platform source archive.
+
+          This release is created as a draft. Review the artifact, checksum,
+          privacy notice, third-party notices, and current release gates before
+          publishing it. A source archive and checksum alone do not certify
+          production readiness or signed provenance.
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            "$RUNNER_TEMP/free-ai-release"/*.tar.gz \
+            "$RUNNER_TEMP/free-ai-release"/*.sha256 \
+            --verify-tag --draft --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
