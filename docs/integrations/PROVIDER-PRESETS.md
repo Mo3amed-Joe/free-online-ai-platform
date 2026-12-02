@@ -34,7 +34,7 @@ Google's OpenAI-compatible endpoint is a compatibility layer, not full Gemini AP
 | vLLM | `http://host.docker.internal:8000/v1` | Local OpenAI-compatible server. |
 | SGLang | `http://host.docker.internal:30000/v1` | Local OpenAI-compatible server. |
 
-These hostnames are intended for the platform API running inside Docker Desktop/Engine. If a gateway runs on another machine, use its reachable HTTPS URL and apply an explicit network policy.
+These hostnames are intended for the platform API running inside Docker Desktop/Engine. If a gateway runs on another machine, use its reachable HTTPS URL and apply an explicit network policy. LiteLLM, Bifrost, FreeLLMAPI and OmniRoute are routing gateways, not proof of local model inference; their preset billing classification remains UNKNOWN because the upstream model may be paid. Only Ollama, LM Studio, vLLM and SGLang are marked SELF_HOSTED by these presets.
 
 ## Custom gateway
 
