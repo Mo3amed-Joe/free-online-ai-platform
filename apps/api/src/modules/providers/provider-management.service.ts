@@ -476,6 +476,35 @@ export class ProviderManagementService {
     });
   }
 
+  async getFreeLLMAPIUsage(actor: ProviderManagerActor, providerId: string) {
+    await this.authorize(actor, "provider.manage");
+    const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
+      where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
+    }));
+    if (!provider) throw new Error("PROVIDER_NOT_FOUND");
+    if (provider.key !== "freellmapi" || provider.providerType !== "LOCAL_OPENAI_COMPATIBLE") throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    if (!provider.credentialId) throw new Error("PROVIDER_CREDENTIAL_MISSING");
+    const record: ProviderRecord = {
+      id: provider.id, key: provider.key, name: provider.displayName, baseUrl: provider.baseUrl,
+      status: provider.enabled ? provider.status as ProviderRecord["status"] : "DISABLED",
+      billingMode: provider.billingMode as ProviderRecord["billingMode"],
+      freeTierStatus: provider.freeTierStatus as ProviderRecord["freeTierStatus"],
+      timeoutMs: provider.timeoutMs,
+      secretReference: `provider-secret:/${provider.tenantId}/${provider.scopeKey}/${provider.credentialId}`,
+      providerType: provider.providerType,
+      authenticationType: provider.authenticationType as ProviderRecord["authenticationType"],
+      customHeaders: isStringRecord(provider.customHeaders) ? provider.customHeaders : {},
+      healthStatus: "UNKNOWN",
+    };
+    const credential = await this.credentials.resolve(record.secretReference, actor);
+    const adapter = this.adapters.get(record);
+    if (!adapter.getUsage) throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), Math.min(provider.timeoutMs, 15_000));
+    try { return await adapter.getUsage(credential, controller.signal); }
+    finally { clearTimeout(timeout); }
+  }
+
   async testConnection(actor: ProviderManagerActor, providerId: string) {
     await this.authorize(actor, "provider.manage");
     const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
