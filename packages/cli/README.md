@@ -29,7 +29,7 @@ npx free-ai-mr-joe-platform --help
 
 ## Current CLI behavior
 
-The CLI provides a verified-release bootstrap path and delegates lifecycle commands to the installed platform. Installation requires Docker Engine/Desktop and Docker Compose v2. The bootstrap downloads only a published stable GitHub release, checks the SHA-256 asset, rejects unsafe archive paths, and refuses to install a moving `main` branch.
+The CLI provides a verified-release bootstrap path and delegates lifecycle commands to the installed platform. Installation requires Docker Engine/Desktop and Docker Compose v2, Git, and tar. Linux/macOS setup additionally requires OpenSSL; Windows requires PowerShell 7 and WSL 2/Linux containers. The bootstrap downloads only a published stable GitHub release, checks the SHA-256 asset, rejects unsafe archive paths, and refuses to install a moving `main` branch.
 
 No stable release is currently published. Consequently, `free-ai install` fails safely until the release archive and checksum are available. Release-archive upgrades are deliberately disabled until a transactional migration/rollback flow is implemented and accepted.
 
