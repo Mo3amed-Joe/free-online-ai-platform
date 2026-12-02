@@ -48,6 +48,30 @@ export class PrismaProviderQuotaLedger {
       .digest("hex");
 
     return withTenantTransaction(input.scope, async (tx) => {
+      const now = new Date();
+      const expired = await tx.providerQuotaReservation.findMany({
+        where: {
+          tenantId: input.scope.tenantId,
+          projectId: input.scope.projectId,
+          status: "RESERVED",
+          expiresAt: { lt: now },
+        },
+        select: { id: true, windowIds: true, reservedInputTokens: true, reservedOutputTokens: true },
+        take: 100,
+      });
+      for (const stale of expired) {
+        for (const windowId of stale.windowIds) {
+          await tx.$executeRaw`UPDATE "provider_quota_windows"
+            SET "requestsReserved" = GREATEST("requestsReserved" - 1, 0),
+                "tokensReserved" = GREATEST("tokensReserved" - ${BigInt(stale.reservedInputTokens + stale.reservedOutputTokens)}, 0),
+                "updatedAt" = NOW()
+            WHERE "id" = ${windowId}`;
+        }
+        await tx.providerQuotaReservation.update({
+          where: { id: stale.id },
+          data: { status: "EXPIRED", settledAt: now },
+        });
+      }
       const existing = await tx.providerQuotaReservation.findFirst({
         where: { tenantId: input.scope.tenantId, requestId: input.requestId },
         select: { id: true, status: true },
