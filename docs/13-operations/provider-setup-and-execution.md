@@ -19,7 +19,7 @@ protocol-compatible connectors.
 
 The Providers screen includes setup presets for the following compatible
 endpoints. Selecting a preset fills the display name, provider key, and base
-URL; you must supply your own provider API key.
+URL; cloud providers require your own API key, while the local Ollama/LM Studio presets do not.
 
 | Preset | Base URL | Official documentation |
 |---|---|---|
