@@ -5,7 +5,7 @@ import { encryptSecret } from "../secrets/encryption";
 import { isLocalProviderEndpoint, ProviderDefinitionSchema, ProviderModelDefinitionSchema, ProviderUpdateSchema } from "./provider.schemas";
 import type { ProviderRecord, ProviderRequestScope } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
-import { mergeProviderModelMetadata } from "./provider-ecosystem.schemas";
+import { mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
 import { SecretVaultService } from "../secrets/secret-vault.service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -371,9 +371,13 @@ export class ProviderManagementService {
     const input = ProviderModelDefinitionSchema.parse(raw);
     const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
       where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
-      select: { id: true },
+      select: { id: true, providerType: true },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
+    if (input.ecosystem?.billingClass === "SELF_HOSTED" && !provider.providerType.startsWith("LOCAL_")) {
+      throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
+    }
+    const offerPolicy = input.ecosystem ? toLegacyOfferPolicy(input.ecosystem) : undefined;
     return withTenantTransaction(actor, async (tx) => {
       const existingModel = await tx.providerModel.findUnique({
         where: { providerId_modelId: { providerId, modelId: input.modelId } },
@@ -394,8 +398,8 @@ export class ProviderManagementService {
         outputModalities: input.outputModalities,
         capabilities: toPrismaJson(input.capabilities),
         features: toPrismaJson(input.features),
-        billingMode: input.billingMode,
-        freeTierStatus: input.freeTierStatus,
+        billingMode: offerPolicy?.billingMode ?? input.billingMode,
+        freeTierStatus: offerPolicy?.freeTierStatus ?? input.freeTierStatus,
         ...(input.inputPricePerMillion !== undefined && input.inputPricePerMillion !== null
           ? { inputPricePerMillion: input.inputPricePerMillion }
           : {}),
