@@ -25,6 +25,9 @@ URL; you must supply your own provider API key.
 | OpenRouter | https://openrouter.ai/api/v1 | https://openrouter.ai/docs |
 | Groq | https://api.groq.com/openai/v1 | https://console.groq.com/docs/openai |
 | DeepSeek | https://api.deepseek.com | https://api-docs.deepseek.com/quick_start/agent_integrations/ |
+| Cerebras | https://api.cerebras.ai/v1 | https://inference-docs.cerebras.ai/ |
+| Mistral | https://api.mistral.ai/openai/v1 | https://docs.mistral.ai/inference/conversations/chat-completion |
+| Fireworks AI | https://api.fireworks.ai/inference/v1 | https://docs.fireworks.ai/ |
 | OpenAI | https://api.openai.com/v1 | https://platform.openai.com/docs/api-reference |
 
 These are endpoint presets for the generic OpenAI-compatible adapter, not
