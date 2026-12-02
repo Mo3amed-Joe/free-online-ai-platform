@@ -190,6 +190,46 @@ describe("gateway cost policy and model selection", () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it("blocks FreeLLMAPI virtual auto and fusion routes until upstream policy is enforceable", async () => {
+    const selectedProvider = provider({
+      key: "freellmapi",
+      providerType: "LOCAL_OPENAI_COMPATIBLE",
+      billingMode: "SELF_HOSTED",
+      freeTierStatus: "UNKNOWN",
+    });
+    const resolve = vi.fn(async () => "unified-secret");
+    const execute = vi.fn(async () => ({ output: "should not execute" }));
+    const registry = new ProviderAdapterRegistry();
+    registry.register({
+      providerKey: "freellmapi",
+      supports: (operation: string) => operation === "CHAT",
+      execute,
+    });
+    const service = new UnifiedGatewayService(
+      {
+        findByKey: async () => selectedProvider,
+        listActive: async () => [selectedProvider],
+        findModel: async (_providerId, modelId) => ({
+          modelId, capabilities: ["TEXT_GENERATION"], enabled: true,
+          privacyApproved: true, billingMode: "FREE", freeTierStatus: "VERIFIED_FREE",
+          contextWindow: 4096, maxOutputTokens: 1024,
+        }),
+      },
+      registry,
+      { resolve },
+      { record: async () => undefined },
+    );
+    for (const modelKey of ["auto", "auto:smart", "auto:fast", "fusion"]) {
+      await expect(service.execute({
+        providerKey: "freellmapi", modelKey, operation: "CHAT",
+        messages: [{ role: "user", content: "hello" }], requestId: `virtual-${modelKey}`,
+      }, { tenantId: "tenant-a", projectId: "project-a" }))
+        .rejects.toThrow("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
+    }
+    expect(resolve).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("runs an authorized free model through the gateway and records scoped usage", async () => {
     const selectedProvider = provider();
     const scope = { tenantId: "tenant-a", projectId: "project-a" };
