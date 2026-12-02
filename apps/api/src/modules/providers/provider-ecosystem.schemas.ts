@@ -161,3 +161,29 @@ export const UsageAttributionSchema = z.object({
 
 export type ProviderOfferMetadata = z.infer<typeof ProviderOfferMetadataSchema>;
 export type UsageAttribution = z.infer<typeof UsageAttributionSchema>;
+
+/**
+ * Preserve legacy model metadata when a model form does not yet submit the
+ * ecosystem contract. The dedicated ecosystem field is validated separately.
+ */
+export function mergeProviderModelMetadata(
+  existing: unknown,
+  metadata: Record<string, unknown>,
+  ecosystem?: ProviderOfferMetadata,
+): Record<string, unknown> {
+  const previous = typeof existing === "object" && existing !== null && !Array.isArray(existing)
+    ? existing as Record<string, unknown>
+    : {};
+  return {
+    ...previous,
+    ...metadata,
+    ...(ecosystem ? { ecosystem } : {}),
+  };
+}
+
+export function readProviderOfferMetadata(metadata: unknown): ProviderOfferMetadata | null {
+  if (typeof metadata !== "object" || metadata === null || Array.isArray(metadata)) return null;
+  const candidate = (metadata as Record<string, unknown>).ecosystem;
+  const parsed = ProviderOfferMetadataSchema.safeParse(candidate);
+  return parsed.success ? parsed.data : null;
+}
