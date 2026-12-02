@@ -50,6 +50,9 @@ else
   printf 'Using existing .env; it was not overwritten.\n'
 fi
 
+project_name="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env | tail -n 1)"
+[[ "$project_name" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fail "COMPOSE_PROJECT_NAME in .env is invalid."
+export COMPOSE_PROJECT_NAME="$project_name"
 api_port="$(sed -n 's/^FREE_AI_API_PORT=//p' .env | tail -n 1)"
 web_port="$(sed -n 's/^FREE_AI_WEB_PORT=//p' .env | tail -n 1)"
 [[ "$api_port" =~ ^[0-9]+$ ]] || fail "FREE_AI_API_PORT in .env is invalid."
