@@ -84,7 +84,7 @@ Native Windows, macOS, and Linux desktop application packages are **not present 
 - Runtime operations must be explicitly authorized and restricted.
 - Installation and uninstall flows must preserve user data unless destructive removal is explicitly requested.
 
-Read [security policy](SECURITY.md), [privacy](PRIVACY.md), and [threat model](docs/11-security/threat-model.md).
+Read [security policy](SECURITY.md), [privacy](PRIVACY.md), [acceptable use](ACCEPTABLE-USE.md), and [threat model](docs/11-security/threat-model.md).
 
 ## License and ownership
 
