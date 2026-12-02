@@ -30,9 +30,7 @@ check [current status](STATUS.md) before relying on them.
 - The running API serves its OpenAPI document at `/api/v1/openapi.json`.
 - Use the [developer guide](developer-guide/README.md#api-and-database) for
   API, database, and implementation pointers.
-- [API contract proposal](09-api-contracts/api-contracts.md) and
-  [contract guidelines](19-contracts/api-guidelines.md) are design references,
-  not substitutes for the current runtime OpenAPI schema.
+- [API guidelines](19-contracts/api-guidelines.md), [error catalog](19-contracts/error-catalog.md), and [event guidelines](19-contracts/event-guidelines.md) describe the current contract conventions; the runtime OpenAPI schema remains authoritative for implemented HTTP routes.
 
 ## Integrations
 
