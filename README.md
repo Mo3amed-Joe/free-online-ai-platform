@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
 </p>
 
-> **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and CI-tested build, security, database, Runtime, and container checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
+> **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and build, static validation, security scans, dependency audit, and container configuration checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
 
 **Explore:** [Capabilities](#capabilities) · [Architecture](#architecture) · [Providers](#providers-and-models) · [Installation](#installation) · [Documentation](docs/README.md)
 
@@ -108,8 +108,9 @@ projects/tasks/agents/workflows are foundations, not a complete marketplace.
 ## Installation
 
 Free AI Mr. Joe Platform is installed as a self-hosted application in a managed
-system directory. It is **not** installed inside another Node.js project and
-is not currently published as an npm package. The intended package name is `free-ai-mr-joe-platform`; publication and a verified install command are still pending. Docker Compose runs the API,
+system directory. The dedicated npm CLI package `free-ai-mr-joe-platform` has
+been added to the source tree but is **not published yet**. The npm bootstrap is
+release-gated and will not install a moving `main` branch. Docker Compose runs the API,
 web console, and PostgreSQL with ports bound to loopback for local evaluation.
 
 ### Linux and macOS
@@ -154,7 +155,11 @@ checks. Open http://127.0.0.1:4173, complete owner setup, save the generated
 credentials, sign in, and change the temporary password.
 
 Read the [system installation guide](docs/getting-started/system-installation.md)
-for first-run token handling and the full `free-ai` command reference.
+for first-run token handling and the full `free-ai` command reference. See the
+[npm CLI release guide](docs/NPM-CLI.md) for publication status and future npm
+installation commands. See the
+[npm CLI release guide](docs/NPM-CLI.md) for the package publication state and
+future npm installation commands.
 The separate restricted Runtime worker remains Linux-only and is not started
 by this Compose setup. This is a pre-release local-evaluation installation,
 not a certified internet-facing production deployment.
