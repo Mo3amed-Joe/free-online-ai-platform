@@ -54,8 +54,18 @@ switch ($Command) {
         Write-Host "Backup created: $Argument"
     }
     "uninstall" {
-        Write-Host "This removes the program directory after stopping services. The database volume is preserved."
+        Write-Host "This removes the application files and stops containers. The PostgreSQL data volume is preserved."
         $confirm = Read-Host "Continue? [y/N]"
-        if ($confirm -match "^[Yy]$") { Compose @("down"); Write-Host "Remove the install directory manually if desired: $Root" }
+        if ($confirm -match "^[Yy]$") {
+            Compose @("down")
+            $bin = Join-Path $Root "bin"
+            $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+            $parts = @($userPath -split ";" | Where-Object { $_ -and $_.TrimEnd("\") -ne $bin.TrimEnd("\") })
+            [Environment]::SetEnvironmentVariable("Path", ($parts -join ";"), "User")
+            Set-Location $HOME
+            Remove-Item -LiteralPath $Root -Recurse -Force
+            Write-Host "Application files removed. PostgreSQL data volume was preserved."
+            Write-Host "Open a new terminal to refresh PATH."
+        }
     }
 }
