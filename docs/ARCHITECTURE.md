@@ -1,6 +1,6 @@
 # Architecture
 
-Free AI Platform is a modular monolith for local or self-hosted AI project operations.
+Free AI Mr. Joe Platform is a modular monolith for local or self-hosted AI project operations.
 
 ## Main components
 
@@ -10,8 +10,6 @@ Free AI Platform is a modular monolith for local or self-hosted AI project opera
 - `packages/contracts`: shared TypeScript contracts.
 - `packages/config`: workspace configuration.
 - `services/ai-runtime`: unprivileged outbound Runtime client, workspace operations, and Linux sandbox execution.
-- `infra`: deployment and infrastructure support.
-- `tests`: unit, integration, security, and E2E coverage.
 
 ## Boundaries
 
@@ -23,4 +21,4 @@ PostgreSQL is accessed through Prisma. Database role requirements and row-level 
 
 ## Status
 
-See `docs/STATUS.md` and `docs/reports/FINAL-PRODUCTION-CLOSURE-REPORT.md` for verified scope and unresolved production blockers.
+See `docs/STATUS.md` and `docs/reports/PRODUCTION-CLOSURE-AUDIT-2026-12-02.md` for verified scope and unresolved production blockers.
