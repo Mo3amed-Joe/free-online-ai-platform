@@ -50,7 +50,7 @@ export class UnifiedGatewayService {
     private readonly costPolicy: ProviderCostPolicy = new FreeOnlyProviderPolicy(),
   ) {}
 
-  async execute(raw: unknown, scope: ProviderRequestScope): Promise<ProviderExecutionResult> {
+  async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
     const input = GatewayRequestSchema.parse(raw);
     if (!scope.tenantId || !scope.projectId) throw new Error("PROVIDER_SCOPE_REQUIRED");
     const started = Date.now();
@@ -105,6 +105,9 @@ export class UnifiedGatewayService {
     };
 
     const controller = new AbortController();
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
     const timeout = setTimeout(() => controller.abort(), provider.timeoutMs);
     let result: ProviderExecutionResult;
     try {
@@ -113,9 +116,11 @@ export class UnifiedGatewayService {
         credential,
       );
     } catch (error) {
-      const normalizedError = controller.signal.aborted
-        ? new Error("PROVIDER_TIMEOUT")
-        : error;
+      const normalizedError = externalSignal?.aborted
+        ? new Error("PROVIDER_CANCELLED")
+        : controller.signal.aborted
+          ? new Error("PROVIDER_TIMEOUT")
+          : error;
       await this.usage.record({
         scope,
         requestId: input.requestId,
@@ -133,6 +138,7 @@ export class UnifiedGatewayService {
       throw normalizedError;
     } finally {
       clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
     }
     await this.usage.record({
       scope,
