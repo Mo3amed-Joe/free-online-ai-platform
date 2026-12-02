@@ -19,6 +19,7 @@ export interface ModelRecord {
   inputPricePerMillion?: number | null;
   outputPricePerMillion?: number | null;
   privacyApproved?: boolean;
+  rateLimits?: Record<string, unknown>;
 }
 
 export interface ModelRepository {
