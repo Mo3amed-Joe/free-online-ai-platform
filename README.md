@@ -70,6 +70,12 @@ treated as free. Provider health or model discovery does not prove that
 inference works or that a model is free. See
 [provider setup and project requests](docs/13-operations/provider-setup-and-execution.md).
 
+The provider form includes cloud connection presets and local-host presets for
+Ollama and LM Studio. The local presets use host.docker.internal to reach the
+host from Docker. The local model server must listen on an interface reachable
+from Docker, and the host firewall must restrict access to the Docker
+network; never expose model ports to the public internet.
+
 ## Agents and workflows
 
 Agent definitions and workflow-related components exist, but complete
