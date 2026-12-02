@@ -1,12 +1,12 @@
 # Agent Workforce and Orchestration Architecture
 
-Status: **Model-only AGENT workflow step implemented; autonomous workforce is incomplete.** The repository has an agent registry, immutable versions, evaluation records, project memory, workflow definitions/runs/approvals and Runtime jobs. A workflow can now invoke an evaluated active agent through the existing smart model router, but it is not yet a durable worker pool or full tool-using team.
+Status: **Constrained AGENT workflow execution and database-backed workflow leases implemented; full autonomous workforce remains incomplete.** A workflow can invoke an evaluated active agent through the existing smart model router. Workflow runs now use database-backed leases, expiry, fencing tokens, heartbeat renewal and fenced state writes. This is not yet a general-purpose worker pool or full tool-using team.
 
 ## 1. Existing foundations
 
 The current runtime is not yet a complete autonomous agent workforce. The API can register/version/evaluate agents, and the workflow engine now supports a constrained AGENT step that calls the active evaluated agent through SmartModelRouterService. This step requires Free-Only and privacy-approved model selection, and it rejects agents with declared tools because a server-enforced tool-grant/runtime bridge is not yet connected. MODEL, TOOL, EXECUTION and NOTIFICATION workflow steps remain unavailable.
 
-Current code includes tenant-scoped Agent and AgentVersion records; agent capabilities, allowed tools, schemas and configuration; version publication/activation; evaluation history; project-isolated memory; project tasks and dependencies; versioned workflows, persisted runs, approval checkpoints and traces; a model-only AGENT workflow executor; paired Runtime devices, project grants, isolated workspaces and runtime jobs; and a provider gateway with project scope, privacy approval and free-only policy.
+Current code includes tenant-scoped Agent and AgentVersion records; agent capabilities, allowed tools, schemas and configuration; version publication/activation; evaluation history; project-isolated memory; project tasks and dependencies; versioned workflows, persisted runs, approval checkpoints and traces; a model-only AGENT workflow executor; paired Runtime devices, project grants, isolated workspaces and runtime jobs; and a provider gateway with project scope, privacy approval and free-only policy. The workflow lease migration adds owner, expiry and monotonically increasing fencing token. A worker claims conditionally, renews its lease periodically, and all worker-owned state transitions require the same unexpired lease and fencing token. Pause/cancel invalidates the lease and signals an in-process active step; other replicas detect lease loss through heartbeat renewal.
 
 These remain the source of truth. Do not create a second agent registry, task table, provider gateway or permission system.
 
@@ -31,10 +31,10 @@ QUEUED -> CLAIMED -> INITIALIZING -> RUNNING -> VALIDATING -> SUCCEEDED
 Alternative states: WAITING_APPROVAL, WAITING_INPUT, RETRY_WAIT, BLOCKED, FAILED, CANCELLED, EXPIRED.
 
 Requirements:
-- Claiming uses a database lease with expiry and fencing token; an in-memory lock is insufficient across replicas.
+- Claiming uses a database lease with expiry and fencing token. Implemented for WorkflowRun; other worker/Runtime job types still need equivalent claims.
 - Every transition is transactional and append-only in event history.
 - Retries are bounded, classified and idempotent.
-- Pause/resume restores persisted checkpoints, not process memory.
+- Workflow state is persisted after each completed step, so resume can skip completed steps after process restart. Mid-step model execution is not checkpointed; an interrupted step may need to run again and therefore must remain idempotent.
 - Worker heartbeats detect abandoned leases.
 - Cancellation propagates to the Runtime process and downstream tools.
 - A worker cannot change its role, permissions, budget or acceptance criteria.
@@ -68,7 +68,7 @@ Runtime must enforce process/container isolation; CPU, memory, disk, process, wa
 
 Production orchestration requires durable queue/outbox dispatch; database-backed leases and fencing; worker heartbeats and dead-letter handling; bounded tenant/project/provider concurrency; priority/fairness scheduling; per-run and per-agent budgets; cancellation/pause/resume; retry classification and circuit breakers; distributed traces; graceful shutdown and deployment drain.
 
-The current WorkflowEngine in-process in-flight guard is not a distributed claim mechanism. Its cancel operation does not yet abort an active provider request, and pause does not checkpoint/stop a running agent call. Until durable claims, fencing, heartbeat renewal and cancellation propagation exist, autonomous workflow execution must run as a single API worker and must not be horizontally scaled.
+The in-process in-flight guard is only a local duplicate-work optimization; database lease ownership and fencing are the cross-replica correctness mechanism. Remaining production gaps: there is no durable queue/outbox dispatcher that automatically schedules and recovers all workflow runs; no independent worker service/deployment drain; no checkpoint inside a running model call; no Runtime-process cancellation bridge for workflow steps; and no distributed tool-grant execution bridge. Cancellation of a model-only AGENT step propagates through AbortSignal to the provider request. If cancellation originates on another replica, the owning worker stops after its next lease heartbeat detects invalidation. Do not claim arbitrary shell/browser/tool execution or full autonomous workforce readiness.
 
 ## 7. Quality and evaluation
 
