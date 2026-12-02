@@ -145,11 +145,14 @@ function pnpm(args, root) {
 }
 
 async function prepareApplication(root, values) {
-  assertConfig(values);
   pnpm(["install", "--frozen-lockfile"], root);
-  const env = { ...process.env, ...values, NODE_ENV: "production" };
+  const env = {
+    ...process.env,
+    ...values,
+    NODE_ENV: "production",
+    DATABASE_URL: values.DATABASE_URL || "postgresql://build:build@127.0.0.1:5432/build?schema=public",
+  };
   run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["prisma:generate"], { cwd: root, env, shell: process.platform === "win32" });
-  run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["prisma:migrate:deploy"], { cwd: root, env, shell: process.platform === "win32" });
   for (const script of ["api:build", "web:build", "runtime:build"]) {
     run(process.platform === "win32" ? "pnpm.cmd" : "pnpm", [script], { cwd: root, env, shell: process.platform === "win32" });
   }
