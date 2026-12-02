@@ -34,7 +34,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       throw new Error("PROVIDER_KEY_INVALID");
     }
     const url = new URL(baseUrl);
-    const localEndpoint = isLoopbackHost(url.hostname) || isDockerHostGateway(url.hostname);
+    const localEndpoint = isLoopbackHost(url.hostname);
     if (localEndpoint && options.allowLocal !== true) throw new Error("PROVIDER_LOCAL_ENDPOINT_NOT_ALLOWED");
     if (url.protocol !== "https:" && !(url.protocol === "http:" && localEndpoint && options.allowLocal === true)) {
       throw new Error("PROVIDER_URL_MUST_USE_HTTPS");
@@ -204,14 +204,6 @@ async function resolveSafeProviderDestination(
   if (isLoopbackHost(host)) {
     if (!allowLocal) throw new Error("PROVIDER_DESTINATION_NOT_ALLOWED");
     return [host === "localhost" || host.endsWith(".localhost") ? "127.0.0.1" : host];
-  }
-  if (isDockerHostGateway(host)) {
-    if (!allowLocal) throw new Error("PROVIDER_DESTINATION_NOT_ALLOWED");
-    const addresses = await resolver(host);
-    if (!addresses.length || addresses.some((address) => !isPrivateAddress(address))) {
-      throw new Error("PROVIDER_DESTINATION_NOT_ALLOWED");
-    }
-    return addresses;
   }
   const addresses = isIP(host) ? [host] : await resolver(host);
   if (!addresses.length || addresses.some((address) => !isPublicAddress(address))) {
