@@ -44,7 +44,7 @@ Confirmed foundations:
 Critical gaps:
 - Compose does not provision a durable Runtime worker.
 - Runtime process isolation is Linux-only; native Windows/macOS Runtime parity is absent.
-- No demonstrated full key rotation/recovery lifecycle for encrypted provider credentials.
+- The secret schema records a `keyVersion`, but decryption currently uses only one `SECRETS_MASTER_KEY` and does not resolve historical key versions. No full key rotation/recovery lifecycle is implemented.
 - Public production deployment controls (TLS/reverse proxy, distributed rate limiting, external secrets, firewall/egress, monitoring, HA, scheduled backups, restore drills and disaster recovery) are not certified.
 
 ## Provider ecosystem and connectors
@@ -65,7 +65,7 @@ Provider work still required:
 
 - `ProviderQuotaService` defines a reservation/release interface, but no persistent atomic quota repository is wired into the production gateway.
 - The gateway blocks provider-wide limited-free offers when enforcement is unavailable.
-- Usage records are not a complete per-user, per-key, per-model, per-agent, per-project and per-tenant quota ledger.
+- `ProviderUsage` stores tenant/project/provider/model/request/task and usage metadata, but does not store the credential ID, requesting user ID or agent ID, and its request ID is not unique/idempotent. Usage records are therefore not a complete per-user, per-key, per-model, per-agent, per-project and per-tenant quota ledger.
 - Aggregator snapshots are not reconciled into a single idempotent accounting ledger.
 - There is no verified exhaustion-aware routing with independent reservations and settlement.
 
