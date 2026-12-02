@@ -3,7 +3,7 @@
 Last reviewed: 2 December 2026  
 Main baseline reviewed: `12dd1ebb283cabd8cef00fb9811ea0a729460912`  
 Product display name: **Free AI Mr. Joe Platform**  
-Intended npm package: `free-ai-mr-joe-platform` (not published or install-verified)  
+npm CLI package: `free-ai-mr-joe-platform` (source package prepared on a review branch; not merged to main, not published, and not install-verified)  
 Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
 ## Release decision
@@ -29,7 +29,7 @@ Do not publish a stable or internet-facing production release yet. A green build
 - Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fairness, dead-letter recovery, and mid-step checkpoints remain open.
 - Compose does not provision or start a Runtime worker. Runtime execution currently requires Linux, Bubblewrap, and prlimit; native Windows/macOS Runtime parity is not certified.
 - The freelance marketplace, human workforce contracts, payment-provider integration, disputes, escrow, and payouts are not implemented as a complete product domain.
-- The existing system installer is an application installer, not an npm package installation. The intended npm package name is reserved in project metadata only; publication, package contents, install lifecycle, upgrade, and rollback are not verified.
+- The existing system installer is an application installer, not an npm package installation. A dedicated npm CLI bootstrap package has been prepared on a review branch. It is not yet in main or published. Its release workflow is gated on a versioned GitHub Release and npm Trusted Publishing configuration. Clean-machine installation, upgrade, rollback, and restore are not yet verified.
 - Claude Code and Codex are not yet certified as end-to-end integrations. Any future integration must use supported authentication and documented extension/provider interfaces; it must not bypass subscriptions, paid access, or provider terms.
 
 ## Installation support
@@ -56,7 +56,7 @@ Historical CI/test results from commits before the removal remain historical evi
 5. Complete production deployment controls: TLS/reverse proxy, firewall and egress policy, external secret management, monitoring, process supervision, scheduled backups, restore drills, and recovery procedures.
 6. Implement the Runtime lifecycle, scoped tool grants, isolated tool bridge, durable worker/outbox, fair scheduling, dead-letter recovery, and safe cancellation semantics.
 7. Implement and review the freelance domain and payment/legal controls before enabling contracts, escrow, or payouts.
-8. Build and publish the npm package only after package-content review, clean-machine install/upgrade verification, and release provenance.
+8. Merge and review the dedicated npm CLI package, confirm npm name ownership, configure npm Trusted Publishing, then build and publish only after package-content review, clean-machine install/upgrade verification, and release provenance.
 9. Produce an SBOM and signed provenance for a versioned release.
 10. Configure main branch protection/rulesets and release permissions.
 
