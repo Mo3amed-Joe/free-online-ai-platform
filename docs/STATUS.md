@@ -1,7 +1,7 @@
 # Free Online AI Platform — Release Status
 
 Last reviewed: 2 December 2026  
-Main baseline: `366d7290a69511bf755fdd5193b39180b0281ed2` (PR #45 squash merge)  
+Main baseline: `be97c51f70378f327ecfb871221834c6b1122b65` (PR #47 squash merge; includes PR #45)  
 Product: **Free Online AI Platform**  
 npm package: `free-online-ai-platform` (not published; registry ownership is not yet verified)  
 CLI executable: `free-ai`  
