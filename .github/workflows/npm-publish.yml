@@ -33,12 +33,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ARCHIVE="free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz"
+          ARCHIVE="free-online-ai-platform-${GITHUB_REF_NAME#v}.tar.gz"
           CHECKSUM="$ARCHIVE.sha256"
+          MANIFEST="${ARCHIVE%.tar.gz}.manifest.json"
           mkdir -p "$RUNNER_TEMP/verified-release"
-          gh release download "$GITHUB_REF_NAME" --pattern "$ARCHIVE" --pattern "$CHECKSUM" --dir "$RUNNER_TEMP/verified-release"
+          gh release download "$GITHUB_REF_NAME" --pattern "$ARCHIVE" --pattern "$CHECKSUM" --pattern "$MANIFEST" --dir "$RUNNER_TEMP/verified-release"
           cd "$RUNNER_TEMP/verified-release"
           sha256sum --check "$CHECKSUM"
+          VERSION="${GITHUB_REF_NAME#v}" SHA256="$(sha256sum "$ARCHIVE" | awk '{print $1}')" ARCHIVE="$ARCHIVE" node -e 'const fs=require("node:fs");const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(m.package!=="free-online-ai-platform"||m.repository!=="online-life/free-online-ai-platform"||m.version!==process.env.VERSION||m.archive!==process.env.ARCHIVE||m.sha256!==process.env.SHA256||!/^[a-f0-9]{40}$/i.test(m.commit||""))process.exit(1)' "$MANIFEST"
           tar -tzf "$ARCHIVE" >/dev/null
       - name: Verify CLI version matches release tag
         shell: bash

@@ -12,8 +12,8 @@ Requirements: Docker Desktop using WSL 2 and Linux containers, PowerShell 7+,
 virtualization enabled, and at least 4 GB RAM for Docker (8 GB recommended).
 
 \`\`\`powershell
-git clone https://github.com/online-life/free-ai-platform.git
-Set-Location free-ai-platform
+git clone https://github.com/online-life/free-online-ai-platform.git
+Set-Location free-online-ai-platform
 pwsh -NoProfile -File .\scripts\docker-setup.ps1
 \`\`\`
 
@@ -27,8 +27,8 @@ Requirements: Docker Desktop with Compose v2, OpenSSL, and at least 4 GB RAM
 available to Docker (8 GB recommended).
 
 \`\`\`bash
-git clone https://github.com/online-life/free-ai-platform.git
-cd free-ai-platform
+git clone https://github.com/online-life/free-online-ai-platform.git
+cd free-online-ai-platform
 bash scripts/docker-setup.sh
 \`\`\`
 
@@ -38,8 +38,8 @@ Requirements: Docker Engine, Docker Compose v2, OpenSSL, and at least 4 GB RAM
 available to Docker (8 GB recommended).
 
 \`\`\`bash
-git clone https://github.com/online-life/free-ai-platform.git
-cd free-ai-platform
+git clone https://github.com/online-life/free-online-ai-platform.git
+cd free-online-ai-platform
 bash scripts/docker-setup.sh
 \`\`\`
 

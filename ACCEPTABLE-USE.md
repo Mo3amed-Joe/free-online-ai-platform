@@ -1,13 +1,13 @@
 # Acceptable Use Policy
 
-**Project:** Free AI Mr. Joe Platform  
+**Project:** Free Online AI Platform  
 **Copyright:** Copyright 2026 Mr. Joe  
 **Policy status:** Project policy draft for official services; obtain jurisdiction-specific legal review before using it as a binding contract.  
 **Last updated:** 2 December 2026
 
 ## 1. Scope and relationship to the software license
 
-This policy describes acceptable use of official hosted services, accounts, gateways, infrastructure, and support endpoints operated by the project owner for Free AI Mr. Joe Platform.
+This policy describes acceptable use of official hosted services, accounts, gateways, infrastructure, and support endpoints operated by the project owner for Free Online AI Platform.
 
 The source code is separately licensed under the Apache License, Version 2.0. This policy does not amend, replace, or add restrictions to the Apache-2.0 license for copies of the source code that are used, modified, or redistributed under that license. Operators of self-hosted deployments are responsible for publishing and enforcing their own service terms and acceptable-use rules.
 
@@ -59,7 +59,7 @@ Users and operators must:
 - Stop or disable routes when free eligibility cannot be verified.
 - Avoid sharing provider credentials with other users unless the provider expressly permits that arrangement.
 
-Free AI Mr. Joe Platform does not promise any minimum amount of free inference, tokens, requests, uptime, or model availability.
+Free Online AI Platform does not promise any minimum amount of free inference, tokens, requests, uptime, or model availability.
 
 ## 5. Data, credentials, and security
 

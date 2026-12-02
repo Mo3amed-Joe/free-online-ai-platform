@@ -1,7 +1,7 @@
 {
-  "name": "free-ai-mr-joe-platform",
+  "name": "free-online-ai-platform",
   "version": "0.1.0",
-  "description": "Cross-platform bootstrap and management CLI for Free AI Mr. Joe Platform",
+  "description": "Cross-platform bootstrap and management CLI for Free Online AI Platform",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -18,17 +18,18 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/online-life/free-ai-platform.git",
+    "url": "https://github.com/online-life/free-online-ai-platform.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/online-life/free-ai-platform#readme",
+  "homepage": "https://github.com/online-life/free-online-ai-platform#readme",
   "bugs": {
-    "url": "https://github.com/online-life/free-ai-platform/issues"
+    "url": "https://github.com/online-life/free-online-ai-platform/issues"
   },
   "publishConfig": {
     "access": "public"
   },
   "keywords": [
+    "free-online-ai-platform",
     "free-ai",
     "ai-platform",
     "ai-cli",

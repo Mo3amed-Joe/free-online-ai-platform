@@ -1,6 +1,6 @@
 # Architecture
 
-Free AI Mr. Joe Platform is a self-hosted AI project control plane implemented as a modular monolith with a separately bounded execution Runtime.
+Free Online AI Platform is a self-hosted AI project control plane implemented as a modular monolith with a separately bounded execution Runtime.
 
 ## Repository components
 

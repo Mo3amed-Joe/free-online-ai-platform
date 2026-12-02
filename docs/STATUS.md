@@ -1,85 +1,74 @@
-# Free AI Mr. Joe Platform — Current Release Status
+# Free Online AI Platform — Release Status
 
 Last reviewed: 2 December 2026  
-Main baseline reviewed: `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`  
-Latest main change: documentation alignment for Claude Code and Codex guidance  
-Product display name: **Free AI Mr. Joe Platform**  
-npm CLI package: `free-ai-mr-joe-platform` (source package version 0.1.0; not published)  
+Source baseline: `main` at `e93b44484123950889486cb84f3b75e0d7e4beb2` plus the open rebrand proposal.  
+Product name: **Free Online AI Platform**  
+Planned npm package: `free-online-ai-platform` — not published; registry ownership is unverified.  
 CLI executable: `free-ai`  
-License: Apache-2.0; copyright notice: **Copyright 2026 Mr. Joe**  
-Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
+Copyright: **Copyright 2026 Mr. Joe**  
+License: Apache-2.0  
+Release state: **PRE-RELEASE — NO STABLE TAG OR PUBLISHED PACKAGE**.
 
 ## Release decision
 
-Do not publish a stable release or claim internet-facing production readiness. The repository is an actively developed pre-release platform. A green build does not prove live inference, full workflow behavior, secure production deployment, desktop readiness, or supported-OS Runtime parity.
+Do not claim production readiness, publish a stable release, or advertise the npm installation command as available. The current source is a development/local-evaluation platform. A successful build is not proof of live inference, end-to-end agent operation, clean-host installation, backup recovery, native desktop behavior, or production security.
 
-## Latest verified repository checks
+The repository rename from `online-life/free-ai-platform` to `online-life/free-online-ai-platform` is an owner-level GitHub repository setting change. Source URLs and release configuration are prepared for the target identity, but the GitHub repository itself has not been renamed by this code change.
 
-The latest fully completed main-branch validation evidence available during this review is for commit `ca0f3aa24c4b858cec669130d6a71328ad7370a3`:
+The npm package name is not reserved by the repository. The owner must verify and claim it in the npm registry. A web search result or an npm 404 is not proof that the name is publishable or that the owner controls it.
 
-- CI: passed.
-- CodeQL: passed.
-- Dependency Audit: passed.
-
-Main subsequently advanced through documentation-only changes to `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`. No workflow run is associated with this final documentation commit in the available run evidence. Do not describe the earlier check results as a run against the later commit. Re-check CI and security workflows against the exact release candidate before publishing.
-
-Current CI validation includes frozen dependency installation, no-test-assets policy, documentation-link checks, Prisma validation/client generation, API/Runtime/Web builds, installer and CLI syntax checks, npm package dry-run, production dependency audit, and Docker Compose configuration. Windows installer PowerShell syntax is checked separately. Gitleaks and CodeQL run in dedicated workflows.
-
-These are build/static/security/configuration checks, not automated regression or end-to-end tests.
-
-## Implemented foundations
+## Verified foundations
 
 - First-owner bootstrap, server-managed browser sessions, tenant/project APIs, and permission-checked project access.
-- Provider/model administration and central routing through generic remote and local OpenAI-compatible adapters.
-- Presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama, and LM Studio.
-- FreeLLMAPI ready-model discovery filtering, sanitized upstream route attribution, persisted provider-usage metadata, and a protected read-only usage snapshot endpoint.
+- Provider/model administration and generic OpenAI-compatible remote/local adapters.
+- Presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and LM Studio.
 - Model selection checks enabled/available state, privacy approval, and free/self-hosted billing policy metadata. Unknown pricing is not treated as free.
+- FreeLLMAPI ready-model discovery filtering, sanitized route attribution, persisted usage metadata, and a protected read-only usage snapshot endpoint.
+- Constrained model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved routing, with database-backed leases and fencing.
 - Linux Runtime foundations for pairing, heartbeat, workspace operations, and explicitly approved Bubblewrap process execution.
-- Constrained model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved model routing, with database-backed leases and fencing.
-- Docker Compose local-evaluation stack for PostgreSQL, API, and web console.
-- Bash and PowerShell system-installation scripts, plus a separate npm bootstrap/management CLI source package.
+- PostgreSQL/Prisma persistence, Docker Compose local-evaluation stack, Bash/PowerShell installation scripts.
+- npm bootstrap CLI source under `packages/cli`; the package is not published.
 
-## Known limitations
+## Important limitations
 
-- Provider presets are mostly protocol-compatible configurations, not native integrations for every provider brand. The current adapter supports compatible chat/structured completions, embeddings, and model discovery; provider-specific dialects, streaming, image/audio/video inference, and several modalities remain unsupported. NVIDIA, Google AI Studio, Cloudflare Workers AI, OpenCode, and OmniRoute do not have dedicated production connectors in the current codebase.
-- A configured provider or discovered model is not proof that live inference works or that the model is free. Provider terms, model billing, quotas, and availability can change independently.
-- Provider quota enforcement is not implemented end-to-end. `ProviderQuotaService` currently defines a reservation interface but has no persistent quota repository and is not wired into the production provider runtime/gateway. `FREE_LIMITED` provider connections are blocked with `PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE`. `ProviderUsage` records tenant/project/provider/model/task usage but has no user or agent attribution, and there is no atomic per-key, per-model, per-user, per-agent, or per-tenant quota ledger. FreeLLMAPI usage snapshots are read-only and are not reconciled into local limits or a usage dashboard.
-- Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fairness, dead-letter recovery, and mid-step checkpoints remain open.
-- Compose does not provision or start a Runtime worker. Runtime execution currently requires Linux, Bubblewrap, and prlimit. Native Windows/macOS Runtime parity is not certified.
-- No native desktop application project or signed desktop installers are present in the current repository tree.
-- The freelance marketplace, human workforce contracts, payment-provider integration, disputes, escrow, and payouts are not implemented as a complete product domain.
-- The npm package is not published. Package-name availability, registry ownership, clean-host installation, upgrade, rollback, and restore have not been verified. Its installer refuses to download a moving `main` branch and requires a published stable GitHub Release archive and checksum.
-- Claude Code and Codex are not certified end-to-end integrations. The current compatibility document is a design guide; the Anthropic Messages and OpenAI Responses gateway protocols are not implemented as complete compatible endpoints.
-- No verified evidence currently demonstrates aggregate free-provider capacity at the scale of 100 trillion tokens per month. Such capacity depends on real provider quotas, rate limits, model eligibility, and operator/user-owned resources; the platform cannot create or guarantee third-party free capacity.
+- Provider presets are mostly protocol-compatible configurations, not native integrations for every provider. Provider-specific dialects, streaming, and several modalities remain unsupported.
+- A configured provider or discovered model does not prove live inference, a free tier, or remaining quota.
+- Provider usage snapshots are not reconciled into a complete local quota ledger for each user, provider account, API key, model, and agent.
+- Tool-declaring agents are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery and mid-step checkpoints remain incomplete.
+- Compose does not provision or start a Runtime worker. The current workspace/process sandbox is Linux-only and requires Linux sandbox prerequisites. Native Windows/macOS Runtime parity is not implemented or certified.
+- There is no native desktop application project in the repository. No Windows MSI/EXE, macOS signed/notarized DMG/APP, or Linux AppImage/DEB/RPM is available.
+- The freelance marketplace, human workforce contracts, payments, disputes, escrow and payouts are not implemented as a complete product domain.
+- The npm package has not been published. npm name ownership, Trusted Publisher configuration, first OIDC publish, clean-host install, upgrade and rollback are unverified.
+- The source archive checksum detects corruption but is not a publisher signature. The release workflow emits a manifest and SHA-256 file; signed source provenance and an SBOM still need to be added and verified before a stable production release.
+- No evidence establishes 100 trillion monthly free tokens. Third-party providers control their free quotas, rates, eligibility and availability. Local inference must be accounted separately from provider-issued free usage.
 
-## Installation support
+## Supported local-evaluation installation paths
 
-The current system installation paths target:
+- Linux: Bash, Docker Engine and Compose v2.
+- macOS: Bash, Docker Desktop and Compose v2.
+- Windows 10/11: PowerShell 7, Docker Desktop and WSL 2/Linux containers.
 
-- Linux with Bash, Docker Engine, and Compose v2.
-- macOS with Bash and Docker Desktop/Compose v2.
-- Windows 10/11 with PowerShell 7, Docker Desktop, and WSL 2/Linux containers.
-
-These paths provide a local-evaluation application stack. They do not certify a native desktop application, native Windows/macOS Runtime, or internet-facing production deployment.
+These installers start a containerized local-evaluation stack. They do not certify a native desktop app or native Runtime on all operating systems.
 
 ## Validation policy
 
-At the product owner's explicit direction, tracked automated test files, test fixtures, test runners, and test-plan artifacts were removed from the current main-branch tree. CI enforces the no-test-assets policy. CI still performs static/build/security/configuration validation, but it does not provide automated regression, integration, E2E, installer-behavior, or sandbox-acceptance coverage.
+At the product owner's explicit direction, tracked automated test files, fixtures, test runners and test-plan artifacts are excluded from the repository. CI performs builds, type/static/syntax checks, dependency audit, source-secret scanning, documentation-link checks, package dry-run, Prisma validation and Compose configuration checks. These are not automated regression, integration, browser, provider-inference, migration, backup/restore or sandbox acceptance tests.
 
-Some product specifications may retain acceptance criteria as design requirements. Those documents are not executable tests and must not be described as test coverage. Historical test results from commits before removal remain historical evidence only; deleting files from the current tree does not erase Git history.
+Historical test results from commits before removal are historical evidence only. This release status must not imply that those tests exist or run in the current source.
 
 ## Required release gates
 
-1. Demonstrate a real authenticated inference request through at least one approved external HTTPS provider using an operator-supplied key.
-2. Complete a real browser journey on a clean installation: owner bootstrap, password change, login/logout, user administration, provider setup, model enablement, project request, and session revocation.
-3. Validate install, upgrade, rollback, backup, and restore on clean supported hosts.
-4. Certify actual Windows and macOS host behavior and distinguish application-container support from native Runtime support.
-5. Complete production deployment controls: TLS/reverse proxy, firewall and egress policy, external secret management, monitoring, process supervision, scheduled backups, restore drills, and recovery procedures.
-6. Implement the Runtime lifecycle, scoped tool grants, isolated tool bridge, durable worker/outbox, fair scheduling, dead-letter recovery, and safe cancellation semantics.
-7. Implement and review the freelance domain and payment/legal controls before enabling contracts, escrow, or payouts.
-8. Verify npm name availability and ownership, configure npm Trusted Publishing, complete clean-host installation and package-content review, and publish only after a matching stable GitHub Release archive/checksum and applicable release gates are approved.
-9. Produce an SBOM and signed provenance for a versioned release.
-10. Configure main branch protection/rulesets and release permissions.
-11. Build and certify native desktop packages, update lifecycle, signing/notarization, and platform-specific Runtime strategy before advertising desktop availability.
+1. Complete the GitHub repository rename to `online-life/free-online-ai-platform`, then verify the canonical URL, default branch, clone URL, webhooks and workflow links.
+2. Verify that `free-online-ai-platform` is available and can be owned by the intended npm account; create/claim it and enable account-level 2FA.
+3. Configure npm Trusted Publishing for the exact repository, workflow filename `npm-publish.yml`, and GitHub environment `npm-publish`. Verify the first OIDC publish within npm's two-day trust-configuration window. Do not store a long-lived npm write token in GitHub.
+4. Configure main branch rules, protected release tags, and the `npm-publish` environment approval policy.
+5. Update root and CLI package versions together; build the release archive, checksum and manifest from the exact tagged commit.
+6. Verify the source archive contains the expected product version, package identity, LICENSE, NOTICE and install scripts; verify checksum and manifest identity before publishing the GitHub Release.
+7. Complete clean-host install, owner bootstrap, provider-key configuration, one real authenticated provider inference, CLI lifecycle, and data-preserving backup/restore on disposable infrastructure.
+8. Complete production deployment controls: TLS/reverse proxy, firewall/egress policy, external secret management, monitoring, service supervision, scheduled backups, restore drills and recovery procedures.
+9. Implement the durable Runtime worker/outbox, scoped tool grants, isolated tool bridge, fair scheduling, cancellation/recovery semantics and non-Linux Runtime strategy.
+10. Build a real desktop app and validate signed artifacts, credential storage, updates and rollback on Windows, macOS and Linux. Do not advertise desktop support before the native smoke checks pass.
+11. Produce an SBOM and signed provenance for the exact versioned source and release artifacts.
+12. Review residual risk, licensing/NOTICE, privacy disclosure and release notes before publishing the stable GitHub Release. Publishing that release triggers the npm OIDC workflow.
 
-**Current release decision: PRE-RELEASE.** No stable or production-ready claim is justified until applicable gates have commit-specific evidence and a residual-risk review.
+**Current release decision: PRE-RELEASE.** No stable release or production-ready claim is justified until the applicable gates have commit-specific evidence and an approved residual-risk review.

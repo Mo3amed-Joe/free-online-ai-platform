@@ -8,10 +8,10 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 
-const REPOSITORY = "online-life/free-ai-platform";
+const REPOSITORY = "online-life/free-online-ai-platform";
 const RELEASE_API = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
-const APP_NAME = "Free AI Mr. Joe Platform";
-const USER_AGENT = "free-ai-mr-joe-platform-cli";
+const APP_NAME = "Free Online AI Platform";
+const USER_AGENT = "free-online-ai-platform-cli";
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024;
 
 function help() {
@@ -39,7 +39,7 @@ Commands:
 The npm CLI is a bootstrap and management client. The application itself runs
 from a separately verified release archive and requires Docker Compose v2.
 
-Package: free-ai-mr-joe-platform
+Package: free-online-ai-platform
 Command: free-ai
 
 No stable release is published yet. Until one is published, 'install' will
@@ -62,9 +62,9 @@ function defaultInstallRoot() {
   if (process.env.FREE_AI_HOME) return path.resolve(process.env.FREE_AI_HOME);
   if (process.platform === "win32") {
     const local = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
-    return path.join(local, "Programs", "FreeAIPlatform");
+    return path.join(local, "Programs", "FreeOnlineAIPlatform");
   }
-  return path.join(os.homedir(), ".local", "share", "free-ai-platform");
+  return path.join(os.homedir(), ".local", "share", "free-online-ai-platform");
 }
 
 async function installedRoot() {
@@ -72,8 +72,10 @@ async function installedRoot() {
   try {
     if ((await lstat(preferred)).isDirectory()) return preferred;
   } catch {}
-  if (!process.env.FREE_AI_HOME && process.platform !== "win32") {
-    const legacy = path.join(os.homedir(), ".local", "share", "free-ai-platform");
+  if (!process.env.FREE_AI_HOME) {
+    const legacy = process.platform === "win32"
+      ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "Programs", "FreeAIPlatform")
+      : path.join(os.homedir(), ".local", "share", "free-ai-platform");
     try {
       if ((await lstat(legacy)).isDirectory()) return legacy;
     } catch {}
@@ -171,12 +173,17 @@ async function installFromRelease(noStart) {
   if (release.draft || release.prerelease || !/^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(release.tag_name || "")) {
     throw new Error("The latest GitHub release is not a stable semantic-version release; refusing to install it.");
   }
-  const archiveAsset = (release.assets || []).find(asset => /^free-ai-mr-joe-platform-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\.tar\.gz$/.test(asset.name));
+  const archiveAsset = (release.assets || []).find(asset => /^free-online-ai-platform-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\.tar\.gz$/.test(asset.name));
   if (!archiveAsset || archiveAsset.size <= 0 || archiveAsset.size > MAX_ARCHIVE_BYTES) {
-    throw new Error("The stable release does not contain a valid Free AI Mr. Joe Platform source archive.");
+    throw new Error("The stable release does not contain a valid Free Online AI Platform source archive.");
   }
   const checksumAsset = (release.assets || []).find(asset => asset.name === `${archiveAsset.name}.sha256`);
   if (!checksumAsset) throw new Error("The release is missing its SHA-256 checksum asset.");
+  const manifestName = archiveAsset.name.replace(/\.tar\.gz$/, ".manifest.json");
+  const manifestAsset = (release.assets || []).find(asset => asset.name === manifestName);
+  if (!manifestAsset || manifestAsset.size <= 0 || manifestAsset.size > 1024 * 1024) {
+    throw new Error("The stable release is missing its bounded release manifest.");
+  }
 
   const root = defaultInstallRoot();
   const parent = path.dirname(root);
@@ -192,14 +199,27 @@ async function installFromRelease(noStart) {
   const stage = await mkdtemp(path.join(parent, ".free-ai-stage-"));
   const archive = path.join(downloadDir, archiveAsset.name);
   const checksumFile = path.join(downloadDir, checksumAsset.name);
+  const manifestFile = path.join(downloadDir, manifestAsset.name);
   let moved = false;
   try {
     await download(archiveAsset.browser_download_url, archive);
     await download(checksumAsset.browser_download_url, checksumFile);
+    await download(manifestAsset.browser_download_url, manifestFile);
     const expected = (await readFile(checksumFile, "utf8")).trim().split(/\s+/)[0].toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("The release SHA-256 file has an invalid format.");
     const actual = await sha256(archive);
     if (actual !== expected) throw new Error("Release archive SHA-256 verification failed; no files were installed.");
+    const releaseManifest = JSON.parse(await readFile(manifestFile, "utf8"));
+    if (releaseManifest.schemaVersion !== 1 ||
+        releaseManifest.product !== "Free Online AI Platform" ||
+        releaseManifest.package !== "free-online-ai-platform" ||
+        releaseManifest.repository !== REPOSITORY ||
+        releaseManifest.version !== release.tag_name.replace(/^v/, "") ||
+        releaseManifest.archive !== archiveAsset.name ||
+        releaseManifest.sha256 !== actual ||
+        !/^[a-f0-9]{40}$/i.test(releaseManifest.commit || "")) {
+      throw new Error("Release manifest identity, version, commit, or archive digest does not match; no files were installed.");
+    }
 
     safeTarEntries(archive);
     run("tar", ["-xzf", archive, "-C", stage]);
@@ -208,7 +228,7 @@ async function installFromRelease(noStart) {
       catch { throw new Error(`The release archive is missing required file: ${required}`); }
     }
     const manifest = JSON.parse(await readFile(path.join(stage, "package.json"), "utf8"));
-    if (manifest.name !== "free-ai-mr-joe-platform-workspace") {
+    if (manifest.name !== "free-online-ai-platform-workspace") {
       throw new Error("The release archive has an unexpected workspace identity.");
     }
     const releaseVersion = release.tag_name.replace(/^v/, "");

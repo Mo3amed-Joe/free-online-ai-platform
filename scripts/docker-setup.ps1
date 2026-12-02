@@ -94,7 +94,7 @@ if (-not $SkipHealthWait) {
 }
 
 Write-Host ""
-Write-Host "Free AI Mr. Joe Platform containers are running."
+Write-Host "Free Online AI Platform containers are running."
 Write-Host "Web console: http://127.0.0.1:4173"
 Write-Host "API health:  http://127.0.0.1:3000/api/v1/health"
 Write-Host ""

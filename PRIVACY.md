@@ -1,12 +1,12 @@
 # Privacy Policy
 
-**Product:** Free AI Mr. Joe Platform  
+**Product:** Free Online AI Platform  
 **Last updated:** 2 December 2026  
 **Status:** Initial self-hosted software policy. Each public deployment must publish its own controller identity, contact details, hosting region, and retention schedule before collecting personal data.
 
 ## 1. Scope and deployment model
 
-Free AI Mr. Joe Platform is self-hostable software. This repository does not, by itself, operate a central hosted service or receive every user's prompts. For a self-hosted instance, the organization or person operating that instance determines why and how account, workspace, project, and operational data is processed and is responsible for its privacy notice and applicable legal obligations.
+Free Online AI Platform is self-hostable software. This repository does not, by itself, operate a central hosted service or receive every user's prompts. For a self-hosted instance, the organization or person operating that instance determines why and how account, workspace, project, and operational data is processed and is responsible for its privacy notice and applicable legal obligations.
 
 This document describes intended software data flows. It is not a substitute for a deployment-specific privacy notice or legal review.
 

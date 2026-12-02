@@ -1,4 +1,4 @@
-# Free AI Mr. Joe Platform — Documentation
+# Free Online AI Platform — Documentation
 
 This index links to current setup and implementation guidance. Technical
 specifications and older reports may describe proposed or historical behavior;
@@ -56,6 +56,7 @@ check [current status](STATUS.md) before relying on them.
 
 ## Security
 
+- [Acceptable use policy](../ACCEPTABLE-USE.md)
 - [Security policy and reporting](../SECURITY.md)
 - [Security implementation guidance](SECURITY.md)
 - [Authorization model](20-security/authorization-model.md)
@@ -68,6 +69,7 @@ check [current status](STATUS.md) before relying on them.
 
 ## Product and distribution
 
+- [Repository, npm and desktop release runbook](RELEASE-AND-DISTRIBUTION.md)
 - [npm CLI package and release process](NPM-CLI.md)
 - [npm, Desktop and free-provider ecosystem specification](PRODUCT-EXPANSION-SPEC.md)
 - [CLI package source and commands](../packages/cli/README.md)

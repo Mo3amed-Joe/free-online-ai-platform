@@ -31,6 +31,8 @@ jobs:
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           CLI_VERSION="$(node -p "require('./packages/cli/package.json').version")"
+          PACKAGE_NAME="$(node -p "require('./packages/cli/package.json').name")"
+          test "$PACKAGE_NAME" = "free-online-ai-platform"
           TAG="${GITHUB_REF_NAME#v}"
           test "$VERSION" = "$TAG"
           test "$CLI_VERSION" = "$TAG"
@@ -40,13 +42,14 @@ jobs:
           bash scripts/build-release-package.sh "$RUNNER_TEMP/free-ai-release"
           cd "$RUNNER_TEMP/free-ai-release"
           sha256sum --check ./*.sha256
+          VERSION="${GITHUB_REF_NAME#v}" SHA256="$(sha256sum ./*.tar.gz | awk '{print $1}')" COMMIT="$(git rev-parse HEAD)" ARCHIVE="$(basename ./*.tar.gz)" node -e 'const fs=require("node:fs");const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(m.package!=="free-online-ai-platform"||m.repository!=="online-life/free-online-ai-platform"||m.version!==process.env.VERSION||m.sha256!==process.env.SHA256||m.commit!==process.env.COMMIT||m.archive!==process.env.ARCHIVE)process.exit(1)' ./*.manifest.json
           tar -tzf ./*.tar.gz >/dev/null
       - name: Create draft GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
-          Free AI Mr. Joe Platform source archive.
+          Free Online AI Platform source archive.
 
           This release is created as a draft. Review the artifact, checksum,
           privacy notice, third-party notices, and current release gates before
@@ -56,5 +59,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             "$RUNNER_TEMP/free-ai-release"/*.tar.gz \
             "$RUNNER_TEMP/free-ai-release"/*.sha256 \
+            "$RUNNER_TEMP/free-ai-release"/*.manifest.json \
             --verify-tag --draft --title "$GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/release-notes.md"

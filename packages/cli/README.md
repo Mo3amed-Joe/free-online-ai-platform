@@ -1,22 +1,22 @@
-# Free AI Mr. Joe Platform CLI
+# Free Online AI Platform CLI
 
-The `free-ai` command-line bootstrap and management client for **Free AI Mr. Joe Platform**.
+The `free-ai` command-line bootstrap and management client for **Free Online AI Platform**.
 
-- npm package: `free-ai-mr-joe-platform`
+- npm package: `free-online-ai-platform`
 - executable: `free-ai`
 - license: Apache-2.0
 - Node.js: 22 or newer
 
 ## Publication status
 
-This package is prepared in the source repository but is **not published to npm yet**. The platform has no stable release at this time. Do not advertise `npm install -g free-ai-mr-joe-platform` as an available installation until the package is published and a versioned stable platform release exists.
+This package is prepared in the source repository but is **not published to npm yet**. The platform has no stable release at this time. Do not advertise `npm install -g free-online-ai-platform` as an available installation until the package is published and a versioned stable platform release exists.
 
 ## Intended installation
 
 After npm publication:
 
 ```bash
-npm install --global free-ai-mr-joe-platform
+npm install --global free-online-ai-platform
 free-ai doctor
 free-ai install
 ```
@@ -24,7 +24,7 @@ free-ai install
 One-shot help:
 
 ```bash
-npx free-ai-mr-joe-platform --help
+npx free-online-ai-platform --help
 ```
 
 ## Current CLI behavior
@@ -43,4 +43,4 @@ Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `ba
 - The archive checksum detects transfer corruption; it is not a cryptographic publisher signature. Signed release provenance and SBOM are still required before a stable production release.
 - The CLI requires Node.js 22+. The running Dockerized platform does not depend on the CLI process remaining installed.
 
-See the [main repository](https://github.com/online-life/free-ai-platform), [installation guide](https://github.com/online-life/free-ai-platform/blob/main/docs/getting-started/system-installation.md), and [current release status](https://github.com/online-life/free-ai-platform/blob/main/docs/STATUS.md).
+See the [main repository](https://github.com/online-life/free-online-ai-platform), [installation guide](https://github.com/online-life/free-online-ai-platform/blob/main/docs/getting-started/system-installation.md), and [current release status](https://github.com/online-life/free-online-ai-platform/blob/main/docs/STATUS.md).

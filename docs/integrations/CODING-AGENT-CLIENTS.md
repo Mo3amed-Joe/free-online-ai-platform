@@ -2,7 +2,7 @@
 
 Status: **DESIGN REQUIREMENTS — NOT IMPLEMENTED OR CERTIFIED**
 
-This document describes how Free AI Mr. Joe Platform can act as a policy-controlled model gateway for external coding-agent clients. Installing or launching a client remains separate from the platform. The platform must not impersonate a vendor subscription, bypass authentication, or unlock paid-only capabilities.
+This document describes how Free Online AI Platform can act as a policy-controlled model gateway for external coding-agent clients. Installing or launching a client remains separate from the platform. The platform must not impersonate a vendor subscription, bypass authentication, or unlock paid-only capabilities.
 
 ## 1. Supported integration model
 
@@ -89,7 +89,7 @@ model = "free-model-alias"
 model_provider = "free-ai"
 
 [model_providers.free-ai]
-name = "Free AI Mr. Joe Platform"
+name = "Free Online AI Platform"
 base_url = "https://<free-ai-gateway-host>/v1"
 env_key = "FREE_AI_GATEWAY_TOKEN"
 wire_api = "responses"
