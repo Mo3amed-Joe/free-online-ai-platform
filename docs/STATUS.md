@@ -1,9 +1,9 @@
 # Free AI Mr. Joe Platform — Current Release Status
 
 Last reviewed: 2 December 2026  
-Main baseline reviewed: `12dd1ebb283cabd8cef00fb9811ea0a729460912`  
+Main baseline reviewed: `30f12dfef385ab6f6c4a76d55b626a293613d7c0`  
 Product display name: **Free AI Mr. Joe Platform**  
-npm CLI package: `free-ai-mr-joe-platform` (included in main at version 0.1.0; not published to npm and not install-verified)  
+npm CLI package: `free-ai-mr-joe-platform` (merged in main at version 0.1.0; not published to npm; package-name availability and clean-host installation are not yet verified)  
 Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
 ## Release decision
@@ -43,7 +43,7 @@ These paths provide a local evaluation stack. They do not certify native Runtime
 
 ## Validation policy change
 
-At the product owner's explicit direction, all tracked automated test files, test fixtures, test runners, and test-plan/acceptance-test documents have been removed from the current main-branch repository tree. The CI workflow is being reduced to build, type/static, dependency, source-security, and configuration validation only. It no longer provides automated regression, integration, E2E, installer-behavior, or sandbox-acceptance coverage.
+At the product owner's explicit direction, all tracked automated test files, test fixtures, test runners, and test-plan/acceptance-test documents have been removed from the current main-branch repository tree. The CI workflow now provides build, type/static, dependency, source-security, package dry-run, documentation-link, and configuration validation only. It does not provide automated regression, integration, E2E, installer-behavior, or sandbox-acceptance coverage.
 
 Historical CI/test results from commits before the removal remain historical evidence only. The deletion does not erase prior Git history. This deliberate reduction in verification materially increases regression risk and must be reflected in all release claims.
 
@@ -56,7 +56,7 @@ Historical CI/test results from commits before the removal remain historical evi
 5. Complete production deployment controls: TLS/reverse proxy, firewall and egress policy, external secret management, monitoring, process supervision, scheduled backups, restore drills, and recovery procedures.
 6. Implement the Runtime lifecycle, scoped tool grants, isolated tool bridge, durable worker/outbox, fair scheduling, dead-letter recovery, and safe cancellation semantics.
 7. Implement and review the freelance domain and payment/legal controls before enabling contracts, escrow, or payouts.
-8. Merge and review the dedicated npm CLI package, confirm npm name ownership, configure npm Trusted Publishing, then build and publish only after package-content review, clean-machine install/upgrade verification, and release provenance.
+8. The npm CLI source package is merged. Before publishing, verify npm name availability and owner access, configure npm Trusted Publishing, complete clean-host installation and package-content review, and ensure a matching stable GitHub Release archive/checksum exists. Publish only after the platform's applicable release gates and provenance review are approved.
 9. Produce an SBOM and signed provenance for a versioned release.
 10. Configure main branch protection/rulesets and release permissions.
 
