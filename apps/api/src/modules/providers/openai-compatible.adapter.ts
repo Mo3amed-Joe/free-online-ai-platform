@@ -352,6 +352,6 @@ function normalizeRoutingMetadata(headers: Record<string, string>) {
 
 function safeRoutingHeader(value: string | undefined, maxLength: number): string | undefined {
   if (!value) return undefined;
-  const normalized = value.replace(/[\\r\\n\\t]/g, " ").replace(/[^a-zA-Z0-9._:/,@ >-]/g, "").trim().slice(0, maxLength);
+  const normalized = value.replace(/[\r\n\t]/g, " ").replace(/[^a-zA-Z0-9._:/,@ >-]/g, "").trim().slice(0, maxLength);
   return normalized || undefined;
 }
