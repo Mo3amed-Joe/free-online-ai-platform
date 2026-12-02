@@ -5,7 +5,7 @@ The `free-ai` command-line bootstrap and management client for **Free Online AI 
 - npm package: `free-online-ai-platform`
 - executable: `free-ai`
 - license: Apache-2.0
-- Node.js: 22 or newer
+- Node.js: 22 or newer (npm included; pinned pnpm is provisioned privately)
 
 ## Publication status
 
