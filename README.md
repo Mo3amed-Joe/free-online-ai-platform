@@ -63,9 +63,10 @@ These are protocol-compatible connectors, not dedicated integrations for
 every provider brand. The current presets include OpenRouter, Groq, DeepSeek,
 Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and
 LM Studio. FreeLLMAPI receives ready-model discovery filtering and sanitized
-upstream route attribution; LiteLLM and Bifrost currently use the generic
-OpenAI-compatible adapter. The adapter supports compatible chat completions,
-embeddings, and model discovery. Streaming, image/audio inference, and
+upstream route attribution, and a protected read-only usage snapshot API
+(`/api/v1/providers/:providerId/usage`); LiteLLM and Bifrost currently use the
+generic OpenAI-compatible adapter. The adapter supports compatible chat
+completions, embeddings, and model discovery. Streaming, image/audio inference, and
 provider-specific API dialects are not supported by this adapter.
 
 The project request flow enforces enabled/available model state, privacy
@@ -90,10 +91,12 @@ The workflow engine now supports a constrained model-only AGENT step. It
 requires an active agent version with a passing evaluation and routes through
 the existing smart model router with Free-Only and privacy-approved policy.
 Agents that declare tools are rejected until server-enforced tool grants and
-the isolated Runtime tool bridge are connected. Durable distributed worker
-leases, pause/resume checkpoints and cancellation propagation are not yet
-complete; do not scale autonomous workflow execution across multiple API
-replicas yet.
+the isolated Runtime tool bridge are connected. Workflow runs use
+PostgreSQL-backed leases, fencing tokens and heartbeat renewal; pause/cancel
+invalidates the lease and aborts the active provider request. Completed steps
+are checkpointed, but an interrupted active model step is rerun from its last
+completed boundary. A durable outbox/worker service, fair scheduling,
+mid-step checkpoints and tool execution remain incomplete.
 
 ## Freelance workspace
 

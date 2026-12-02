@@ -1,6 +1,6 @@
 # FreeLLMAPI Integration — Architecture and Acceptance Plan
 
-Status: **Initial connector behavior implemented in PR #17; authenticated usage synchronization and live smoke tests remain incomplete.**
+Status: **Initial connector and authenticated read-only usage snapshot implemented in PR #17; ledger reconciliation and live smoke tests remain incomplete.**
 
 Reference implementation: [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi)  
 Catalog: [freellmapi.co/models](https://freellmapi.co/models)  
@@ -66,7 +66,7 @@ FreeLLMAPI documents these compatible surfaces:
 | Video generation | `POST /v1/videos/generations` | Later; asynchronous job lifecycle required |
 | MCP | `/mcp` | Separate agent/tool connector, not an inference-provider adapter |
 
-The generic Free AI OpenAI-compatible adapter supports chat/structured output, embeddings and model discovery. The FreeLLMAPI connector preset classifies the local router process as self-hosted while keeping every upstream model's billing class independent; unknown/paid/trial models remain blocked by the model-level execution policy. PR #17 adds the FreeLLMAPI local preset, requests only ready models for the reserved provider key `freellmapi`, and preserves sanitized `X-Routed-Via`, fallback-attempt and fallback-trail response headers through the project AI execution response. Free AI also persists this routing evidence in the same ProviderUsage metadata row as the logical request. It still does not implement authenticated usage synchronization, streaming, media, Anthropic, Gemini or MCP. Do not advertise those surfaces as integrated until their adapters and end-to-end tests exist.
+The generic Free AI OpenAI-compatible adapter supports chat/structured output, embeddings and model discovery. The FreeLLMAPI connector preset classifies the local router process as self-hosted while keeping every upstream model's billing class independent; unknown/paid/trial models remain blocked by the model-level execution policy. PR #17 adds the FreeLLMAPI local preset, requests only ready models for the reserved provider key `freellmapi`, and preserves sanitized `X-Routed-Via`, fallback-attempt and fallback-trail response headers through the project AI execution response. Free AI also persists this routing evidence in the same ProviderUsage metadata row as the logical request. A protected `GET /api/v1/providers/:providerId/usage` endpoint (requires `provider.manage`) now fetches and validates the user's FreeLLMAPI `GET /v1/usage` snapshot using the stored unified key. The snapshot is read-only: it is not yet reconciled into Free AI's local quota ledger or a usage dashboard. Streaming, media, Anthropic, Gemini and MCP remain unimplemented. Do not advertise those surfaces as integrated until their adapters and end-to-end tests exist.
 
 ## 4. Model discovery and routing modes
 
@@ -178,10 +178,10 @@ Free AI must support the free snapshot without a Premium key. If an operator cho
 ## 10. Implementation sequence
 
 1. Finish and pass the current provider ecosystem contract PR.
-2. [Implemented in PR #16] Add a FreeLLMAPI setup preset using the existing local OpenAI-compatible connector; it remains disabled until the operator configures it.
-3. [Implemented in PR #16] Add model discovery filtering for `execution_status=ready` for the reserved provider key `freellmapi`, preserving virtual routing IDs returned by the gateway.
-4. [Implemented in PR #16] Preserve selected response headers and sanitized route metadata through the adapter and project AI execution API.
-5. Add a read-only, opt-in usage sync using `GET /v1/usage`.
+2. [Implemented in PR #17] Add a FreeLLMAPI setup preset using the existing local OpenAI-compatible connector; it remains disabled until the operator configures it.
+3. [Implemented in PR #17] Add model discovery filtering for `execution_status=ready` for the reserved provider key `freellmapi`, preserving virtual routing IDs returned by the gateway.
+4. [Implemented in PR #17] Preserve selected response headers and sanitized route metadata through the adapter and project AI execution API.
+5. [Implemented in PR #17] Expose a protected read-only usage snapshot endpoint that calls the user's `GET /v1/usage`; persist/reconcile snapshots and expose them in a dashboard in a later phase.
 6. Add durable quota reservation/deduplication and route attribution reconciliation tests.
 7. Add dedicated Responses, Anthropic, Gemini, streaming and media adapters only after protocol-specific contracts exist.
 8. Run live smoke tests only against an operator-owned local instance and explicitly supplied keys.

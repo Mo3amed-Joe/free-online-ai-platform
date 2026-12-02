@@ -74,7 +74,7 @@ Sensitive actions require explicit permission, step-up authentication where avai
 ## 7. External integrations
 
 Use pluggable adapters:
-- payments: Stripe Connect, Adyen or regional providers only after target-market availability, platform eligibility, KYC and marketplace/escrow rules are verified;
+- payments: choose a provider adapter per launch country only after platform eligibility, KYC, settlement, chargeback and marketplace rules are verified. For an Egypt-first launch, evaluate Paymob Marketplace plus Paymob Payouts as the initial candidate; retain Stripe Connect and Adyen for Platforms only for eligible platform entities/markets.
 - identity: optional KYC provider;
 - e-signature: document integrity and signature evidence;
 - tax/invoicing: jurisdiction-specific adapter;
@@ -82,7 +82,7 @@ Use pluggable adapters:
 - search: public talent projection with abuse controls;
 - calendar: availability sync with explicit scopes.
 
-Payment-provider availability does not prove escrow legality. Do not advertise escrow or instant payouts until provider contract, geography and operating model are confirmed.
+Payment-provider availability does not prove escrow legality. Paymob's Marketplace product describes marketplace/split-payment capabilities, and its Payout API documents Egypt, UAE and KSA coverage subject to account-manager onboarding, legal agreement, staging and technical approval. This is not an escrow guarantee. Stripe's current global availability list does not include Egypt; Adyen for Platforms' published supported-country list also does not list Egypt. A foreign-incorporated platform entity may have different eligibility and must be assessed separately. Do not advertise escrow or instant payouts until provider contract, geography and operating model are confirmed.
 
 ## 8. MVP sequence
 
@@ -92,6 +92,12 @@ Payment-provider availability does not prove escrow legality. Do not advertise e
 4. Trust and marketplace: public discovery, verification, disputes, moderation and reputation.
 5. Automation: AI matching, proposal drafting, project planning and agent execution under human approval.
 
-## 9. Release gates
+## 9. Payment-provider market notes
+
+- Egypt-first candidate: [Paymob Marketplace](https://paymob.com/en/marketplace) for marketplace/split-payment flows and [Paymob Payout API](https://developers.paymob.com/egypt/payouts/overview) for approved disbursement use cases. Confirm the actual marketplace contract, fees, recipient onboarding, payout settlement, refunds and chargebacks directly with Paymob before implementation.
+- Global expansion: [Stripe Connect availability](https://stripe.com/global) and [Adyen for Platforms supported countries](https://docs.adyen.com/platforms/platform-setup/supported-countries/) must be checked against the platform legal entity and recipient countries. Do not assume Egypt is eligible.
+- Never implement an internal escrow balance or custody flow without jurisdiction-specific legal advice and a licensed provider contract.
+
+## 10. Release gates
 
 Do not call this production-ready until schema/migrations and tenant isolation pass; contract acceptance/scope changes/audit pass; agents cannot sign/approve/settle; financial ledger reconciliation and idempotency pass; payment/KYC/legal checks pass for each launch country; dispute/refund/chargeback workflows pass; privacy/retention/deletion pass; authenticated UI E2E and monitoring pass.
