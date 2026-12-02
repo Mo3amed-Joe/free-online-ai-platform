@@ -398,7 +398,7 @@ export class ProviderManagementService {
           : {}),
         privacyApproved: input.privacyApproved,
         ...(input.officialDocumentationUrl ? { officialDocumentationUrl: input.officialDocumentationUrl } : {}),
-        metadata: toPrismaJson(input.metadata),
+        metadata: toPrismaJson({ ...input.metadata, ...(input.ecosystem ? { ecosystem: input.ecosystem } : {}) }),
         enabled: false,
       },
       update: {
@@ -417,7 +417,7 @@ export class ProviderManagementService {
         outputPricePerMillion: input.outputPricePerMillion ?? null,
         privacyApproved: input.privacyApproved,
         officialDocumentationUrl: input.officialDocumentationUrl ?? null,
-        metadata: toPrismaJson(input.metadata),
+        metadata: toPrismaJson({ ...input.metadata, ...(input.ecosystem ? { ecosystem: input.ecosystem } : {}) }),
         enabled: false,
       },
       select: {
