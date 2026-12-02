@@ -114,6 +114,18 @@ describe("provider ecosystem contracts", () => {
     }).success).toBe(false);
   });
 
+  it("rejects verified free-tier metadata backed only by unrelated official evidence", () => {
+    expect(ProviderOfferMetadataSchema.safeParse({
+      ...verifiedOffer,
+      evidence: [{
+        kind: "PRIVACY",
+        url: "https://provider.example.com/privacy",
+        source: "OFFICIAL_PROVIDER",
+        capturedAt: "2026-12-02T09:00:00Z",
+      }],
+    }).success).toBe(false);
+  });
+
   it("requires official pricing evidence for permanent-free classification", () => {
     expect(ProviderOfferMetadataSchema.safeParse({
       ...verifiedOffer,
