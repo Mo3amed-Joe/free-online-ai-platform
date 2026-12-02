@@ -31,7 +31,7 @@ Do not publish an npm install command in marketing material until the package na
 ## Supported current CLI commands
 
 - `install [--no-start]`: install from the latest published stable GitHub release. Refuses to install if no stable release and checksum asset exist.
-- `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `version`, `uninstall`: delegate to the existing application CLI.
+- `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `api-url`, `version`, `uninstall`: delegate to the existing application CLI.
 - `update`: supports Git-based installations only. Release-archive upgrades are blocked until a transactional update, migration, backup, and rollback path is implemented.
 
 The CLI never replaces an existing installation. It does not create a provider account, generate a provider API key, or bypass a provider's authentication, subscription, quota, or usage limits.
