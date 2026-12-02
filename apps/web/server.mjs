@@ -62,18 +62,18 @@ server.on("error", async (error) => {
       isManagedInstance = response.ok && response.headers.get("x-free-ai-platform-server") === "web-preview-v1";
     } catch { /* an occupied port is reported below */ }
     if (isManagedInstance) {
-      process.stdout.write(`Free AI Platform web preview is already healthy at http://${host}:${port}; reusing it.\n`);
+      process.stdout.write(`Free Online AI Platform web preview is already healthy at http://${host}:${port}; reusing it.\n`);
       process.exitCode = 0;
       return;
     }
-    process.stderr.write(`Cannot start Free AI Platform web preview: ${host}:${port} is already in use by another process. Set WEB_PORT to an available port; the existing process was left untouched.\n`);
+    process.stderr.write(`Cannot start Free Online AI Platform web preview: ${host}:${port} is already in use by another process. Set WEB_PORT to an available port; the existing process was left untouched.\n`);
   } else {
-    process.stderr.write(`Cannot start Free AI Platform web preview: ${error.message}\n`);
+    process.stderr.write(`Cannot start Free Online AI Platform web preview: ${error.message}\n`);
   }
   process.exitCode = 1;
 });
 
-server.listen(port, host, () => process.stdout.write(`Free AI Platform web preview listening on http://${host}:${port}\n`));
+server.listen(port, host, () => process.stdout.write(`Free Online AI Platform web preview listening on http://${host}:${port}\n`));
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, () => server.close(() => process.exit(0)));
 }
