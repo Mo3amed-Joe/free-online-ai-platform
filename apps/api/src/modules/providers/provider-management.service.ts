@@ -5,7 +5,7 @@ import { encryptSecret } from "../secrets/encryption";
 import { isLocalProviderEndpoint, ProviderDefinitionSchema, ProviderModelDefinitionSchema, ProviderUpdateSchema } from "./provider.schemas";
 import type { ProviderRecord, ProviderRequestScope } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
-import { mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
+import { isLocalAggregatorProviderKey, mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
 import { SecretVaultService } from "../secrets/secret-vault.service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -377,7 +377,7 @@ export class ProviderManagementService {
     if (input.ecosystem?.billingClass === "SELF_HOSTED" && !provider.providerType.startsWith("LOCAL_")) {
       throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
     }
-    if (provider.key === "freellmapi" &&
+    if (isLocalAggregatorProviderKey(provider.key) &&
         (input.billingMode === "SELF_HOSTED" || input.ecosystem?.billingClass === "SELF_HOSTED")) {
       throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
@@ -590,7 +590,7 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const freeVerified = (model.billingMode === "SELF_HOSTED" && model.provider.key !== "freellmapi") ||
+      const freeVerified = (model.billingMode === "SELF_HOSTED" && !isLocalAggregatorProviderKey(model.provider.key)) ||
         (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
       if (model.billingMode === "FREE_LIMITED" || model.freeTierStatus === "VERIFIED_LIMITED") {
         throw new Error("MODEL_QUOTA_ENFORCEMENT_UNAVAILABLE");
