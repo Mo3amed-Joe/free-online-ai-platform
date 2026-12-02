@@ -1,130 +1,136 @@
 # Free AI Platform — Current Release Status
 
 Last reviewed: 2026-12-02  
-Main baseline: 0245cce94b990c33ba3f262c096775645b8338ec  
+Main commit: be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0  
 Current release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
-This file distinguishes repository CI evidence from full product and
-deployment acceptance. A green CI run does not certify live provider
-connectivity, every supported host operating system, or an internet-facing
-production deployment.
+This document separates repository-level verification from real-world product
+acceptance and deployment readiness. Passing CI does not certify live
+third-party inference, native Runtime support on every desktop OS, or an
+internet-facing production deployment.
 
-## Repository and CI baseline
+## Main branch and verification evidence
 
-The production-hardening PR was merged into main as commit
-0245cce94b990c33ba3f262c096775645b8338ec. Immediately before merge, its
-candidate commit passed:
+The production-hardening work was merged in commit
+0245cce94b990c33ba3f262c096775645b8338ec. Cross-platform installer and
+provider-connection improvements were merged in commit
+be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0 (PR #9).
 
-- CI #56: build, unit, integration, PostgreSQL backup/restore, Linux sandbox,
-  Docker image and clean Compose startup acceptance.
-- CodeQL #38: passed.
-- Dependency Audit #38: passed.
-- Gitleaks: passed in the CI security job.
+The latest main-branch verification for be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0 completed successfully:
 
-The merge commit itself did not have a separately recorded post-merge CI run
-at the time of this review.
+- [CI #98](https://github.com/online-life/free-ai-platform/actions/runs/46894587897):
+  build, unit/contract/API/auth/Runtime/operations tests, PostgreSQL
+  backup/restore, Linux sandbox acceptance, dependency audit, Compose
+  validation, and installer-backed clean Docker Compose startup.
+- [CodeQL #80](https://github.com/online-life/free-ai-platform/actions/runs/46894587804):
+  passed.
+- [Dependency Audit #80](https://github.com/online-life/free-ai-platform/actions/runs/46894587935):
+  passed.
+- Windows PowerShell installer validation: passed on the PR head before merge.
+- Gitleaks secret/source scan: passed on both the PR head and main CI.
 
-A follow-up installer PR is open:
-[PR #9 — Cross-platform desktop setup and release readiness corrections](https://github.com/online-life/free-ai-platform/pull/9).
-It adds a Windows PowerShell 7 installer, Windows first-run instructions,
-macOS/Linux health-wait behavior, and clearer release/platform claims.
-Its CI evidence must be read from the PR's current head, not inferred from the
-main baseline above.
+The merged installer changes include a Windows PowerShell 7 setup path,
+Windows/macOS/Linux first-run documentation, health-wait behavior for the
+Bash installer, cloud and local Ollama/LM Studio presets, and additional
+OpenAI-compatible adapter destination/redirect/response-size protections.
 
-## Current product capabilities
+## Implemented capabilities and limits
 
 - Owner bootstrap, server-managed browser sessions, tenant/project APIs, and
-  permission-checked project access are implemented and covered by focused
-  tests.
-- Provider/model administration and central routing support the generic
-  OPENAI_COMPATIBLE remote HTTPS connector and the LOCAL_OPENAI_COMPATIBLE
-  connector for loopback services or the explicitly allowlisted Docker host
-  gateway. The UI includes cloud presets and local Ollama/LM Studio presets.
-- The current remote adapter supports compatible chat completions, embeddings,
-  and model discovery. It is not a dedicated native integration for every
-  provider brand.
-- Model selection enforces enabled/available state, privacy approval, and
-  free/self-hosted policy metadata. Unknown pricing is not considered free.
-- A Linux Runtime client supports pairing, heartbeat, workspace operations,
-  and explicitly approved Bubblewrap process execution when its host
-  prerequisites and local bindings are configured.
-- Agent and workflow components exist, but full autonomous agent
-  orchestration is not complete end-to-end through the project request path.
+  permission-checked project access have focused integration coverage.
+- Provider/model administration and routing support generic
+  OPENAI_COMPATIBLE remote HTTPS and LOCAL_OPENAI_COMPATIBLE local
+  endpoints. The UI includes presets for several compatible cloud services,
+  Ollama, and LM Studio.
+- The remote adapter supports compatible chat completions, embeddings, and
+  model discovery. It is not a native adapter for every provider brand.
+- Unknown pricing is not treated as free. Model availability, pricing
+  classification, privacy approval, and enablement remain distinct controls.
+- The Linux Runtime supports pairing, heartbeat, workspace operations, and
+  approved Bubblewrap process execution when host prerequisites and local
+  bindings are configured.
+- Agent and workflow definitions exist, but complete autonomous agent
+  orchestration is not integrated end-to-end through the project request path.
 
-## Installation and operating-system support
+## Installation support
 
-The repository includes Dockerfile and Docker Compose configuration for the
-API, web console, and PostgreSQL. Published ports bind to loopback only.
+The repository includes a Docker Compose evaluation stack for PostgreSQL,
+API, and web console. Published ports bind to loopback only.
 
-- Linux: Bash setup script and Docker Engine/Compose v2.
-- macOS: Bash setup script and Docker Desktop/Compose v2.
-- Windows 10/11: PowerShell 7 setup script and Docker Desktop using WSL 2
-  with Linux containers.
-- The Windows installer CI job validates PowerShell syntax, random secret
-  generation, the 32-byte encryption key, restrictive .env ACL behavior, and
-  non-overwrite behavior using a mocked Docker command.
-- The Linux CI job exercises the Bash installer through clean Docker Compose
-  startup and API/web health checks. The API container maps the Docker host
-  gateway for explicitly configured local model servers.
-- The Bash setup path waits for API and web health checks. Linux CI exercises
-  the installer-backed Compose startup.
+- **Windows 10/11:** PowerShell 7 and Docker Desktop using WSL 2 with Linux
+  containers. Run pwsh -NoProfile -File .\scripts\docker-setup.ps1.
+- **macOS:** Docker Desktop, Compose v2, and OpenSSL. Run
+  bash scripts/docker-setup.sh.
+- **Linux:** Docker Engine, Compose v2, and OpenSSL. Run
+  bash scripts/docker-setup.sh.
 
-These paths provide a local evaluation stack. Windows/macOS host installation
-does not make the separate Runtime worker native on those operating systems.
-The Runtime currently requires Linux, Bubblewrap, and prlimit, and Compose
-does not start a Runtime worker. Native Windows/macOS Runtime parity is not
-certified.
+The installers generate random database credentials, a one-time bootstrap
+token, and a 32-byte provider-secret encryption key. The Windows installer
+restricts inherited/common broad ACL entries on .env; the Bash installer
+uses file mode 0600. Both preserve an existing .env rather than replacing
+it, and wait for API/web health checks.
 
-## Verified before stable release
+These are desktop local-evaluation paths, not certified public production
+installers. The separate Runtime worker remains Linux-only and requires
+Bubblewrap and prlimit. Docker Compose does not provision or start a Runtime
+worker. Native Windows/macOS Runtime parity is not implemented or certified.
 
-The previous hardening pipeline reported:
+## Verified by automated tests
 
-- Prisma validation, client generation, and migrations passed.
-- API, web, and Runtime builds passed.
-- Vitest: 124 passed across 18 files.
-- Node security/unit/web-startup checks: 10 passed.
-- API/auth/project E2E: 3 passed.
-- Clean install and PostgreSQL backup/restore E2E: 1 passed.
+The latest main CI run passed:
+
+- Prisma validation and client generation.
+- API, web, and Runtime builds.
+- Unit, contract, API, authentication, Runtime, and operations test suites.
+- PostgreSQL backup/restore acceptance.
 - Linux Bubblewrap sandbox and unprivileged Runtime workspace/job/revocation
-  acceptance passed.
-- Docker image build, Compose validation, and clean PostgreSQL/API/web startup
-  acceptance passed.
+  acceptance.
+- Production dependency audit.
+- Docker Compose configuration validation and clean installer-backed startup.
+- API and web health checks after startup.
+- Windows PowerShell parser, secret-generation, .env ACL, and non-overwrite
+  tests on the merged PR head.
+- Gitleaks and CodeQL security checks.
 
-The new cross-platform installer PR has separate CI runs and must pass on its
-latest commit before merge. Do not use results from an earlier PR head as
-evidence for a later commit.
+These are automated CI results. They do not substitute for operator-host
+acceptance or a live external provider test.
 
-## Open release gates
+## Open production release gates
 
-1. Run a successful real inference request through the authenticated gateway
-   against at least one approved external HTTPS provider/model. This requires
-   an operator-supplied provider key, tenant, project, and enabled model.
-2. Complete authenticated browser acceptance from a clean install: owner
-   bootstrap, temporary-password change, login/logout, user administration,
-   provider setup, model enablement, project request, session revocation.
-3. Certify Docker Desktop installation and first-run behavior on actual
-   Windows and macOS hosts, in addition to CI script tests.
-4. Define and test a supported OS/container/PostgreSQL matrix, including
-   upgrades and recovery.
-5. Complete the production deployment profile: TLS/reverse proxy, firewall
-   and egress policy, external secret management, monitoring, process
-   supervision, scheduled backups, restore drills, and recovery procedures.
-6. Integrate and acceptance-test the Runtime lifecycle for the intended
-   deployment. The current Compose stack does not provision a Runtime worker.
-7. Complete end-to-end agent and workflow execution, tool policy, approvals,
-   cancellation, quotas, and failure recovery before advertising these as
-   complete product capabilities.
-8. Attach an SBOM and signed provenance to a versioned release.
-9. Configure main branch protection/rulesets and release permissions.
-   The available GitHub connector does not expose the required administrative
-   write action.
+1. **Live provider inference:** run a successful authenticated request against
+   at least one approved external HTTPS provider/model. This requires an
+   operator-owned API credential, tenant, project, and enabled model. No
+   provider secret is embedded in this repository.
+2. **Full browser acceptance:** verify the complete clean-install journey in
+   an actual browser: owner bootstrap, temporary-password change, login/logout,
+   user administration, provider setup, model enablement, project request, and
+   session revocation.
+3. **Real desktop certification:** test Docker Desktop installation and
+   first-run behavior on actual supported Windows and macOS machines, not only
+   PowerShell CI and Linux-hosted Compose CI.
+4. **Production deployment profile:** configure and test TLS/reverse proxy,
+   firewall and egress policy, external secret management, monitoring, process
+   supervision, scheduled backups, restore drills, upgrade strategy, and
+   recovery procedures for a named hosting environment and domain.
+5. **Runtime lifecycle:** define, deploy, monitor, update, and recover the
+   Runtime worker for the intended deployment. The current Compose stack does
+   not provision it.
+6. **Agent/workflow completion:** finish end-to-end orchestration, tool
+   authorization, human approvals, cancellation, quotas, failure recovery,
+   and audit evidence before claiming these capabilities are complete.
+7. **Release supply chain:** generate an SBOM and signed build provenance for
+   a versioned release, then publish checksums and a reviewed release record.
+8. **Repository governance:** configure main branch protection/rulesets and
+   release permissions. The available GitHub connection cannot perform the
+   required administrative settings changes.
 
 ## Release decision
 
-**Do not publish a stable or internet-facing production release yet.**
+**Do not label this repository 100% production-ready or publish a stable
+release yet.**
 
-The hardening work substantially improves repository security, Linux
-execution isolation, database operations, and local Compose startup. It does
-not yet prove the complete end-user product journey or deployment-specific
-production readiness. Release only after the open gates above are closed
-with commit-specific evidence and an explicit residual-risk review.
+The repository now has passing main-branch CI, security scanning, Windows
+installer tests, and clean Docker Compose startup acceptance. The open gates
+above require real operator credentials, actual Windows/macOS hosts, and a
+specific production hosting environment. Close them with commit-specific
+evidence and an explicit residual-risk review before creating a stable tag.
