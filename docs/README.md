@@ -1,4 +1,4 @@
-# Documentation
+# Free AI Mr. Joe Platform — Documentation
 
 This index links to current setup and implementation guidance. Technical
 specifications and older reports may describe proposed or historical behavior;
@@ -39,7 +39,6 @@ check [current status](STATUS.md) before relying on them.
 - [AI gateway and provider connector compatibility](integrations/AI-GATEWAY-COMPATIBILITY.md)
 - [LiteLLM gateway integration](integrations/LITELLM.md)
 - [Bifrost gateway integration](integrations/BIFROST.md)
-- [LiteLLM local gateway integration](integrations/LITELLM.md)
 - [FreeLLMAPI local aggregator integration](integrations/FREELLMAPI.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
 - [Provider gateway specification](03-specifications/layer-05-provider-gateway/README.md)
@@ -70,8 +69,13 @@ check [current status](STATUS.md) before relying on them.
 
 - [npm, Desktop and free-provider ecosystem specification](PRODUCT-EXPANSION-SPEC.md)
 
+## Privacy and legal
+
+- [Privacy Policy](../PRIVACY.md)
+- [License](../LICENSE) and [third-party notices](../NOTICE)
+
 ## Project
 
 - [Roadmap](ROADMAP.md)
-- [Final production-closure report](reports/FINAL-PRODUCTION-CLOSURE-REPORT.md)
-- [Final audit report](reports/FINAL-AUDIT-REPORT.md)
+- [Production-closure audit](reports/PRODUCTION-CLOSURE-AUDIT-2026-12-02.md)
+- [Publication inventory](reports/FINAL-PUBLICATION-INVENTORY.csv)
