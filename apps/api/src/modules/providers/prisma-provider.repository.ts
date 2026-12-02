@@ -51,6 +51,7 @@ export class PrismaProviderRepository implements ProviderRepository {
         },
       },
       select: {
+        id: true,
         modelId: true,
         capabilities: true,
         enabled: true,
@@ -59,11 +60,13 @@ export class PrismaProviderRepository implements ProviderRepository {
         freeTierStatus: true,
         contextWindow: true,
         maxOutputTokens: true,
+        rateLimits: true,
       },
     }));
     if (!model) return null;
     return {
       ...model,
+      rateLimits: isUnknownRecord(model.rateLimits) ? model.rateLimits : {},
       capabilities: Array.isArray(model.capabilities)
         ? model.capabilities.filter((value): value is string => typeof value === "string")
         : [],
@@ -100,4 +103,8 @@ function toProviderRecord(row: ProviderConnection & { healthChecks: ProviderHeal
 function isStringRecord(value: unknown): value is Record<string, string> {
   return typeof value === "object" && value !== null && !Array.isArray(value) &&
     Object.values(value).every((item) => typeof item === "string");
+}
+
+function isUnknownRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
