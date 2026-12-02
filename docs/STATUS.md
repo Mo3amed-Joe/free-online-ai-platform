@@ -1,159 +1,63 @@
-# Free AI Platform — Current Release Status
+# Free AI Mr. Joe Platform — Current Release Status
 
-Last reviewed: 2026-12-02  
-Main baseline: 530fff54fa6cf6d9dd7ff24b4cafa0d3b8415b13  
-Current release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
-
-This status separates repository CI evidence from complete product and
-deployment acceptance. Green CI does not certify live provider connectivity,
-every supported host operating system, or internet-facing production readiness.
-
-## Repository and CI baseline
-
-The cross-platform Compose installer hardening was merged through
-[PR #9](https://github.com/online-life/free-ai-platform/pull/9) as
-`be91dc7fb29c9029e9b9ef6a8b13a8f597a16ba0`.
-
-The branded system installer and `free-ai` management CLI were merged through
-[PR #11](https://github.com/online-life/free-ai-platform/pull/11) as
-`05f73b4ddfeab0be630b4eca60cd4e6b34c9948e`. This adds one-command Linux/macOS
-and Windows installation, managed application directories, command-line
-operations, and a gradient SVG wordmark. It is an application installation,
-not an npm package installation.
-
-Before merge, PR #11's exact head
-`ec344b5bbde932ff44e3b6b3e42958cb46b638a7` passed all required checks:
-
-- Build, unit, integration, PostgreSQL, Linux sandbox and Compose acceptance: PASS.
-- Windows PowerShell installer validation: PASS.
-- Secret/source scan: PASS.
-- CodeQL: PASS.
-- Production dependency audit: PASS.
-
-The post-merge main validation run against
-`05f73b4ddfeab0be630b4eca60cd4e6b34c9948e` completed successfully:
-CI run 46900734979, CodeQL run 46900735142, and Dependency Audit run
-46900735546 all passed.
+Last reviewed: 2 December 2026  
+Main baseline reviewed: `c15c5b47e29ef0300c877d8191d23a5e8bcc017e`  
+Product display name: **Free AI Mr. Joe Platform**  
+Intended npm package: `free-ai-mr-joe-platform` (not published or install-verified)  
+Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
 ## Release decision
 
-**Do not publish a stable or internet-facing production release yet.**
+Do not publish a stable or internet-facing production release yet. A green build is not evidence of complete product acceptance, live provider connectivity, security correctness, or supported-OS parity.
 
-The system installer provisions the current Docker Compose local-evaluation
-stack (PostgreSQL, API and web console) with loopback-only published ports.
-It defaults to the moving `main` branch because no stable signed release tag
-has been published. Do not treat this moving channel as reproducible
-production software. The isolated Runtime worker remains Linux-only and is
-not installed or started by the Compose installer.
+## Implemented foundations
 
-## Current product capabilities
+- Owner bootstrap, server-managed browser sessions, tenant/project APIs, and permission-checked project access.
+- Provider/model administration and central routing through generic remote and local OpenAI-compatible adapters.
+- Presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and LM Studio.
+- FreeLLMAPI ready-model discovery filtering, sanitized route attribution, persisted ProviderUsage metadata, and a protected read-only usage snapshot endpoint.
+- Model selection checks enabled/available state, privacy approval, and free/self-hosted billing policy metadata. Unknown pricing is not treated as free.
+- Linux Runtime foundations for pairing, heartbeat, workspace operations, and explicitly approved Bubblewrap process execution.
+- Constrained model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved model routing, with database-backed leases and fencing.
+- Docker Compose local-evaluation stack for PostgreSQL, API, and web console; Linux/macOS Bash and Windows PowerShell installation scripts.
 
-- Owner bootstrap, server-managed browser sessions, tenant/project APIs, and
-  permission-checked project access are implemented and covered by focused
-  tests.
-- Provider/model administration and central routing support generic remote
-  and local OpenAI-compatible connectors. Presets include OpenRouter, Groq,
-  DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost,
-  Ollama and LM Studio. FreeLLMAPI ready-model discovery, route-header
-  attribution, ProviderUsage metadata persistence and a protected read-only
-  usage snapshot endpoint (`/api/v1/providers/:providerId/usage`) were merged
-  in commit `530fff54`. The snapshot is not yet reconciled into the local quota
-  ledger or surfaced in a usage dashboard; LiteLLM/Bifrost use generic compatible routing.
-- The current remote adapter supports compatible chat completions, embeddings,
-  and model discovery. It is not a dedicated native integration for every
-  provider brand.
-- Model selection enforces enabled/available state, privacy approval, and
-  free/self-hosted policy metadata. Unknown pricing is not considered free.
-- A Linux Runtime client supports pairing, heartbeat, workspace operations,
-  and explicitly approved Bubblewrap process execution when its host
-  prerequisites and local bindings are configured.
-- Persisted workflows support a constrained model-only AGENT step. It requires
-  an active evaluated agent version and routes only through Free-Only,
-  privacy-approved model selection. Agents declaring tools are rejected until
-  scoped tool grants and the isolated Runtime tool bridge exist. Database-backed
-  run leases, fencing, heartbeat renewal and pause/cancel invalidation are
-  implemented; durable queue/outbox scheduling, fairness and mid-step
-  checkpoints remain open.
+## Known limitations
 
-## Installation and operating-system support
+- Provider presets are mostly protocol-compatible configurations, not native integrations for every provider brand. The adapter currently supports compatible chat completions, embeddings, and model discovery; provider-specific dialects and several modalities remain unsupported.
+- A configured provider or a discovered model is not proof that live inference works or that a model is free.
+- Provider usage snapshots are not yet reconciled into a local quota ledger or displayed in a complete usage dashboard.
+- Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fairness, dead-letter recovery, and mid-step checkpoints remain open.
+- Compose does not provision or start a Runtime worker. Runtime execution currently requires Linux, Bubblewrap, and prlimit; native Windows/macOS Runtime parity is not certified.
+- The freelance marketplace, human workforce contracts, payment-provider integration, disputes, escrow, and payouts are not implemented as a complete product domain.
+- The existing system installer is an application installer, not an npm package installation. The intended npm package name is reserved in project metadata only; publication, package contents, install lifecycle, upgrade, and rollback are not verified.
+- Claude Code and Codex are not yet certified as end-to-end integrations. Any future integration must use supported authentication and documented extension/provider interfaces; it must not bypass subscriptions, paid access, or provider terms.
 
-The repository includes Dockerfile and Docker Compose configuration for the
-API, web console, and PostgreSQL. Published ports bind to loopback only.
+## Installation support
 
-- Linux: Bash setup script and Docker Engine/Compose v2.
-- macOS: Bash setup script and Docker Desktop/Compose v2.
-- Windows 10/11: PowerShell 7 setup script and Docker Desktop using WSL 2
-  with Linux containers.
-- The Windows installer CI job validates PowerShell syntax, random secret
-  generation, the 32-byte encryption key, restrictive .env ACL behavior, and
-  non-overwrite behavior using a mocked Docker command.
-- The Linux CI job exercises the Bash installer through clean Docker Compose
-  startup and API/web health checks. The API container maps the Docker host
-  gateway for explicitly configured local model servers.
-- The Bash setup path waits for API and web health checks. Linux CI exercises
-  the installer-backed Compose startup.
+The current installation scripts target:
+- Linux with Bash, Docker Engine, and Compose v2.
+- macOS with Bash and Docker Desktop/Compose v2.
+- Windows 10/11 with PowerShell 7, Docker Desktop, and WSL 2/Linux containers.
 
-These paths provide a local evaluation stack. Windows/macOS host installation
-does not make the separate Runtime worker native on those operating systems.
-The Runtime currently requires Linux, Bubblewrap, and prlimit, and Compose
-does not start a Runtime worker. Native Windows/macOS Runtime parity is not
-certified.
+These paths provide a local evaluation stack. They do not certify native Runtime support across all three operating systems or an internet-facing production deployment.
 
-## Verified before stable release
+## Validation policy change
 
-The previous hardening pipeline reported:
+At the product owner's explicit direction, all tracked automated test files, test fixtures, test runners, and test-plan/acceptance-test documents have been removed from the current repository tree in the cleanup branch. The CI workflow is being reduced to build, type/static, dependency, source-security, and configuration validation only. It no longer provides automated regression, integration, E2E, installer-behavior, or sandbox-acceptance coverage.
 
-- Prisma validation, client generation, and migrations passed.
-- API, web, and Runtime builds passed.
-- Vitest: 124 passed across 18 files.
-- Node security/unit/web-startup checks: 10 passed.
-- API/auth/project E2E: 3 passed.
-- Clean install and PostgreSQL backup/restore E2E: 1 passed.
-- Linux Bubblewrap sandbox and unprivileged Runtime workspace/job/revocation
-  acceptance passed.
-- Docker image build, Compose validation, and clean PostgreSQL/API/web startup
-  acceptance passed.
+Historical CI/test results from commits before the removal remain historical evidence only. The deletion does not erase prior Git history. This deliberate reduction in verification materially increases regression risk and must be reflected in all release claims.
 
-The new cross-platform installer PR has separate CI runs and must pass on its
-latest commit before merge. Do not use results from an earlier PR head as
-evidence for a later commit.
+## Required release gates
 
-## Open release gates
-
-1. Run a successful real inference request through the authenticated gateway
-   against at least one approved external HTTPS provider/model. This requires
-   an operator-supplied provider key, tenant, project, and enabled model.
-2. Complete authenticated browser acceptance from a clean install: owner
-   bootstrap, temporary-password change, login/logout, user administration,
-   provider setup, model enablement, project request, session revocation.
-3. Certify Docker Desktop installation and first-run behavior on actual
-   Windows and macOS hosts, in addition to CI script tests.
-4. Define and test a supported OS/container/PostgreSQL matrix, including
-   upgrades and recovery.
-5. Complete the production deployment profile: TLS/reverse proxy, firewall
-   and egress policy, external secret management, monitoring, process
-   supervision, scheduled backups, restore drills, and recovery procedures.
-6. Integrate and acceptance-test the Runtime lifecycle for the intended
-   deployment. The current Compose stack does not provision a Runtime worker.
-7. Complete a durable worker outbox/service, fair scheduling, dead-letter
-   recovery and mid-step checkpointing. Verify pause/cancel and lease fencing
-   across multiple API replicas. Implement scoped tool grants and the isolated
-   Runtime tool bridge before enabling tool-using agents.
-8. Implement the freelance domain: talent profiles, proposals, contracts,
-   milestones, time entries, reviews, ledger, payment-provider integration,
-   disputes and trust/safety. Do not enable escrow or payouts without legal and
-   provider approval for each launch market.
-9. Attach an SBOM and signed provenance to a versioned release.
+1. Prove a real authenticated inference request through at least one approved external HTTPS provider using an operator-supplied key.
+2. Complete a real browser journey on a clean installation: owner bootstrap, password change, login/logout, user administration, provider setup, model enablement, project request, and session revocation.
+3. Validate install, upgrade, rollback, backup, and restore on clean supported hosts.
+4. Certify actual Windows and macOS host behavior; distinguish application-container support from native Runtime support.
+5. Complete production deployment controls: TLS/reverse proxy, firewall and egress policy, external secret management, monitoring, process supervision, scheduled backups, restore drills, and recovery procedures.
+6. Implement the Runtime lifecycle, scoped tool grants, isolated tool bridge, durable worker/outbox, fair scheduling, dead-letter recovery, and safe cancellation semantics.
+7. Implement and review the freelance domain and payment/legal controls before enabling contracts, escrow, or payouts.
+8. Build and publish the npm package only after package-content review, clean-machine install/upgrade verification, and release provenance.
+9. Produce an SBOM and signed provenance for a versioned release.
 10. Configure main branch protection/rulesets and release permissions.
-   The available GitHub connector does not expose the required administrative
-   write action.
 
-## Release decision
-
-**Do not publish a stable or internet-facing production release yet.**
-
-The hardening work substantially improves repository security, Linux
-execution isolation, database operations, and local Compose startup. It does
-not yet prove the complete end-user product journey or deployment-specific
-production readiness. Release only after the open gates above are closed
-with commit-specific evidence and an explicit residual-risk review.
+**Current release decision: PRE-RELEASE.** No stable or production-ready claim is justified until the applicable gates have commit-specific evidence and a residual-risk review.
