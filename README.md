@@ -63,9 +63,10 @@ These are protocol-compatible connectors, not dedicated integrations for
 every provider brand. The current presets include OpenRouter, Groq, DeepSeek,
 Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and
 LM Studio. FreeLLMAPI receives ready-model discovery filtering and sanitized
-upstream route attribution; LiteLLM and Bifrost currently use the generic
-OpenAI-compatible adapter. The adapter supports compatible chat completions,
-embeddings, and model discovery. Streaming, image/audio inference, and
+upstream route attribution, and a protected read-only usage snapshot API
+(`/api/v1/providers/:providerId/usage`); LiteLLM and Bifrost currently use the
+generic OpenAI-compatible adapter. The adapter supports compatible chat
+completions, embeddings, and model discovery. Streaming, image/audio inference, and
 provider-specific API dialects are not supported by this adapter.
 
 The project request flow enforces enabled/available model state, privacy
