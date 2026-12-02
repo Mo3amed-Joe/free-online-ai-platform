@@ -25,6 +25,18 @@ export const WorkflowStepTypeSchema = z.enum([
   "NOTIFICATION",
 ]);
 
+const AgentWorkflowStepConfigSchema = z.object({
+  agentId: z.string().min(1).max(160),
+  inputKey: z.string().min(1).max(120).optional(),
+  selection: z.record(z.string(), z.unknown()).optional(),
+  parameters: z.object({
+    max_tokens: z.number().int().min(1).max(8192).optional(),
+    temperature: z.number().min(0).max(2).optional(),
+    top_p: z.number().gt(0).max(1).optional(),
+  }).strict().optional(),
+  maxFallbacks: z.number().int().min(0).max(2).optional(),
+}).strict();
+
 export const WorkflowDefinitionSchema = z.object({
   key: z.string().min(2).max(100),
   name: z.string().min(2).max(160),
@@ -42,9 +54,12 @@ export const WorkflowDefinitionSchema = z.object({
 }).strict().superRefine((workflow, context) => {
   const ids = new Set<string>();
 
-  for (const step of workflow.steps) {
+  for (const [index, step] of workflow.steps.entries()) {
     if (!["AGENT", "APPROVAL", "CONDITION", "WAIT"].includes(step.type)) {
-      context.addIssue({ code: "custom", path: ["steps"], message: `WORKFLOW_STEP_NOT_CONNECTED:${step.id}:${step.type}` });
+      context.addIssue({ code: "custom", path: ["steps", index, "type"], message: `WORKFLOW_STEP_NOT_CONNECTED:${step.id}:${step.type}` });
+    }
+    if (step.type === "AGENT" && !AgentWorkflowStepConfigSchema.safeParse(step.config).success) {
+      context.addIssue({ code: "custom", path: ["steps", index, "config"], message: `WORKFLOW_AGENT_CONFIG_INVALID:${step.id}` });
     }
     if (ids.has(step.id)) {
       context.addIssue({
