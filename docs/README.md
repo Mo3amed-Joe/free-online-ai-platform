@@ -66,6 +66,10 @@ check [current status](STATUS.md) before relying on them.
 - [Agent workforce and orchestration](architecture/AGENT-WORKFORCE.md)
 - [Freelance workspace and human-agent workforce](architecture/FREELANCE-WORKSPACE.md)
 
+## Product and distribution
+
+- [npm, Desktop and free-provider ecosystem specification](PRODUCT-EXPANSION-SPEC.md)
+
 ## Project
 
 - [Roadmap](ROADMAP.md)
