@@ -91,6 +91,35 @@ describe("OpenAI-compatible adapter", () => {
     }
   });
 
+  it("allows an explicitly configured Docker host gateway only when DNS resolves to a private address", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: "ollama-model" }] }), { status: 200 }));
+    const adapter = new OpenAICompatibleAdapter(
+      "host-ollama-provider",
+      "http://host.docker.internal:11434/v1",
+      fetcher,
+      { authenticationType: "NONE", allowLocal: true },
+      async () => ["192.168.65.254"],
+    );
+    await expect(adapter.listModels("")).resolves.toEqual(["ollama-model"]);
+    expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe("http://host.docker.internal:11434/v1/models");
+  });
+
+  it.each(["93.184.216.34", "169.254.169.254", "127.0.0.1"])(
+    "rejects unsafe Docker host gateway DNS address %s",
+    async (address) => {
+      const fetcher = vi.fn<typeof fetch>();
+      const adapter = new OpenAICompatibleAdapter(
+        "host-gateway-provider",
+        "http://host.docker.internal:11434/v1",
+        fetcher,
+        { authenticationType: "NONE", allowLocal: true },
+        async () => [address],
+      );
+      await expect(adapter.listModels("")).rejects.toThrow("PROVIDER_DESTINATION_NOT_ALLOWED");
+      expect(fetcher).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not follow provider redirects", async () => {
     let requests = 0;
     const server = createServer((_request, response) => {

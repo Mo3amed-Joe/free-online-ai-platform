@@ -41,7 +41,8 @@ inference has not been verified.
 ## Providers and models
 
 The supported connector types are remote `OPENAI_COMPATIBLE` endpoints and
-loopback-only `LOCAL_OPENAI_COMPATIBLE` endpoints. Provider configuration
+`LOCAL_OPENAI_COMPATIBLE` endpoints for loopback services or the explicitly
+allowlisted Docker host gateway used to reach a local model server. Provider configuration
 requires the relevant management permission. Review endpoint security,
 credential validity, pricing, privacy, and model capabilities before
 enabling a connection.
