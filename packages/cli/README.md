@@ -29,7 +29,7 @@ npx free-online-ai-platform --help
 
 ## Current CLI behavior
 
-The CLI downloads only a published stable GitHub release, verifies its SHA-256 checksum and release manifest, installs the pinned workspace dependencies, generates the Prisma client and builds the native API, web and Runtime services. It starts and supervises the API and web console as native per-user Node.js processes. PostgreSQL 16+ must already be available as a host service and is configured through the private `.env` file. Docker, containers and Compose are not used.
+The CLI downloads only a published stable GitHub release, verifies its SHA-256 checksum and release manifest, installs the pinned workspace dependencies, generates the Prisma client and builds the native API, web and Runtime services. It starts and supervises the API and web console as native per-user Node.js processes. PostgreSQL 16+ must already be available as a host service and is configured through the private `.env` file. The deployment is entirely native to the host operating system.
 
 No stable release is currently published. Consequently, `free-ai install` fails safely until the versioned release archive and checksum are available. Transactional release upgrades remain disabled until migration and rollback support is certified.
 
