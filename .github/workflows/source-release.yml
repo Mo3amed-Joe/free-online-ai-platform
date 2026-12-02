@@ -31,6 +31,8 @@ jobs:
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           CLI_VERSION="$(node -p "require('./packages/cli/package.json').version")"
+          PACKAGE_NAME="$(node -p "require('./packages/cli/package.json').name")"
+          test "$PACKAGE_NAME" = "free-online-ai-platform"
           TAG="${GITHUB_REF_NAME#v}"
           test "$VERSION" = "$TAG"
           test "$CLI_VERSION" = "$TAG"
@@ -40,7 +42,7 @@ jobs:
           bash scripts/build-release-package.sh "$RUNNER_TEMP/free-ai-release"
           cd "$RUNNER_TEMP/free-ai-release"
           sha256sum --check ./*.sha256
-          VERSION="${GITHUB_REF_NAME#v}" SHA256="$(sha256sum ./*.tar.gz | awk '{print $1}')" node -e 'const fs=require("node:fs");const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(m.package!=="free-online-ai-platform"||m.repository!=="online-life/free-online-ai-platform"||m.version!==process.env.VERSION||m.sha256!==process.env.SHA256)process.exit(1)' ./*.manifest.json
+          VERSION="${GITHUB_REF_NAME#v}" SHA256="$(sha256sum ./*.tar.gz | awk '{print $1}')" COMMIT="$(git rev-parse HEAD)" ARCHIVE="$(basename ./*.tar.gz)" node -e 'const fs=require("node:fs");const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(m.package!=="free-online-ai-platform"||m.repository!=="online-life/free-online-ai-platform"||m.version!==process.env.VERSION||m.sha256!==process.env.SHA256||m.commit!==process.env.COMMIT||m.archive!==process.env.ARCHIVE)process.exit(1)' ./*.manifest.json
           tar -tzf ./*.tar.gz >/dev/null
       - name: Create draft GitHub release
         env:
