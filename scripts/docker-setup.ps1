@@ -58,7 +58,7 @@ else {
 $envItem = Get-Item -LiteralPath $EnvPath -Force
 if ($envItem.PSIsContainer) { throw ".env must be a regular file, not a directory." }
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-& icacls.exe $EnvPath /inheritance:r /grant:r "$($identity):(R,W)" | Out-Null
+& icacls.exe $EnvPath /inheritance:r /remove:g "*S-1-1-0" "*S-1-5-32-545" "*S-1-5-11" /grant:r "$($identity):(R,W)" | Out-Null
 if ($LASTEXITCODE -ne 0) {
     if ($lines) { Remove-Item -LiteralPath $EnvPath -Force }
     throw "Could not restrict .env permissions. No setup was started."
