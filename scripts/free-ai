@@ -14,6 +14,10 @@ ROOT="$(cd -P "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
 cd "$ROOT"
 
 COMPOSE=(docker compose --project-directory "$ROOT" -f "$ROOT/compose.yaml")
+read_env_value() { [[ -f "$ROOT/.env" ]] && awk -F= -v key="$1" '$1 == key { value=substr($0, index($0, "=") + 1) } END { print value }' "$ROOT/.env"; }
+API_PORT="$(read_env_value FREE_AI_API_PORT)"; WEB_PORT="$(read_env_value FREE_AI_WEB_PORT)"
+[[ "$API_PORT" =~ ^[0-9]+$ ]] || API_PORT=3000
+[[ "$WEB_PORT" =~ ^[0-9]+$ ]] || WEB_PORT=4173
 APP="Free Online AI Platform"
 VERSION="$(node -p "require('$ROOT/package.json').version" 2>/dev/null || printf 'source')"
 cyan=$'\033[38;2;66;214;255m'; violet=$'\033[38;2;145;128;255m'; teal=$'\033[38;2;54;217;208m'; reset=$'\033[0m'
@@ -48,6 +52,7 @@ Usage: free-ai <command>
   backup [file] Create and verify a compressed PostgreSQL backup
   config        Validate Docker Compose configuration
   url           Print the local console URL
+  api-url       Print the local API base URL
   version       Print product version and Git revision
   uninstall     Remove application files; preserve database volume
   help          Show this help
@@ -62,7 +67,8 @@ cmd="${1:-help}"; shift || true
 case "$cmd" in
   help|-h|--help) usage ;;
   version|-v|--version) logo; printf 'Git: '; git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'source archive' ;;
-  url) printf 'http://127.0.0.1:4173\n' ;;
+  url) printf 'http://127.0.0.1:%s\n' "$WEB_PORT" ;;
+  api-url) printf 'http://127.0.0.1:%s\n' "$API_PORT" ;;
   config) need_docker; "${COMPOSE[@]}" config --quiet && echo "Compose configuration: valid" ;;
   doctor)
     errors=0
@@ -80,8 +86,8 @@ case "$cmd" in
     fi
     [[ -f "$ROOT/.env" ]] && echo '  [OK] Private environment file exists' || { echo '  [WARN] .env not created yet; run free-ai install'; }
     if command -v curl >/dev/null 2>&1; then
-      curl -fsS http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1 && echo '  [OK] API health' || echo '  [INFO] API is not healthy (services may be stopped)'
-      curl -fsS http://127.0.0.1:4173/health >/dev/null 2>&1 && echo '  [OK] Web health' || echo '  [INFO] Web is not healthy (services may be stopped)'
+      curl -fsS "http://127.0.0.1:$API_PORT/api/v1/health" >/dev/null 2>&1 && echo '  [OK] API health' || echo '  [INFO] API is not healthy (services may be stopped)'
+      curl -fsS "http://127.0.0.1:$WEB_PORT/health" >/dev/null 2>&1 && echo '  [OK] Web health' || echo '  [INFO] Web is not healthy (services may be stopped)'
     fi
     if (( errors > 0 )); then printf '\nDiagnostics found %s blocking issue(s).\n' "$errors"; exit 1; fi
     echo 'Diagnostics completed.'
