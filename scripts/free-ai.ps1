@@ -6,12 +6,12 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
-function Compose([string[]]$Args) {
-    docker compose --project-directory $Root -f (Join-Path $Root "compose.yaml") @Args
+function Compose([string[]]$ComposeArgs) {
+    docker compose --project-directory $Root -f (Join-Path $Root "compose.yaml") @ComposeArgs
     if ($LASTEXITCODE -ne 0) { throw "Docker Compose command failed." }
 }
 function Show-Help {
-    Write-Host "FREE AI PLATFORM"
+    Write-Host "FREE AI" -ForegroundColor Cyan\n    Write-Host "PLATFORM" -ForegroundColor Magenta
     Write-Host "Usage: free-ai <command>"
     Write-Host "  install/start  Build and start the platform"
     Write-Host "  stop           Stop services; preserve database"
