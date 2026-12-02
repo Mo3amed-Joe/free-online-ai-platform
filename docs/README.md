@@ -40,6 +40,7 @@ check [current status](STATUS.md) before relying on them.
 - [LiteLLM gateway integration](integrations/LITELLM.md)
 - [Bifrost gateway integration](integrations/BIFROST.md)
 - [FreeLLMAPI local aggregator integration](integrations/FREELLMAPI.md)
+- [Claude Code and Codex client compatibility](integrations/CODING-AGENT-CLIENTS.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
 - [Provider gateway specification](03-specifications/layer-05-provider-gateway/README.md)
 - [Provider policy decision](21-technology-decisions/ADR-0008-free-provider-policy.md)
