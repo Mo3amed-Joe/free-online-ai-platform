@@ -836,6 +836,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const result = await providerRouter.execute(await readJson(request), {
       tenantId: actor.tenantId,
       projectId,
+      userId: actor.userId,
     });
     send(response, 200, {
       providerKey: result.providerKey,
