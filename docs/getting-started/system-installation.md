@@ -46,7 +46,7 @@ Open PowerShell 7 and run:
 irm https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.ps1 | iex
 ```
 
-The default install directory is `%LOCALAPPDATA%\\Programs\\FreeAIPlatform`. The installer adds its private command directory to the current user's PATH. Open a new PowerShell window after installation to use `free-ai`.
+The default install directory is `%LOCALAPPDATA%\Programs\FreeAIPlatform`. The installer adds its private command directory to the current user's PATH. Open a new PowerShell window after installation to use `free-ai`.
 
 ## Pin a branch or tag
 
@@ -85,7 +85,7 @@ grep '^BOOTSTRAP_TOKEN=' ~/.local/share/free-ai-platform/.env
 Windows:
 
 ```powershell
-Select-String '^BOOTSTRAP_TOKEN=' "$env:LOCALAPPDATA\\Programs\\FreeAIPlatform\\.env"
+Select-String '^BOOTSTRAP_TOKEN=' "$env:LOCALAPPDATA\Programs\FreeAIPlatform\.env"
 ```
 
 Complete owner setup, save the generated credentials, sign in, and change the temporary password. After bootstrap, remove `BOOTSTRAP_TOKEN` from `.env` and recreate the API container. Keep the exact `SECRETS_MASTER_KEY` in a secure password manager or secret store; losing it makes stored provider credentials unreadable.
