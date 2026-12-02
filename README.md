@@ -117,8 +117,11 @@ projects/tasks/agents/workflows are foundations, not a complete marketplace.
 ## Installation
 
 Free AI Mr. Joe Platform is installed as a self-hosted application in a managed
-system directory. It is **not** installed inside another Node.js project and
-is not currently published as an npm package. The intended package name is `free-ai-mr-joe-platform`; publication and a verified install command are still pending. Docker Compose runs the API,
+system directory. The dedicated npm bootstrap package **`free-ai-mr-joe-platform`**
+is included in this repository, but it is **not published to npm yet**. It
+will download only a versioned stable GitHub release and verify its SHA-256
+checksum; it will not install a moving `main` branch. The platform still
+requires Docker Engine/Desktop and Docker Compose v2. Docker Compose runs the API,
 web console, and PostgreSQL with ports bound to loopback for local evaluation.
 
 ### Linux and macOS
@@ -163,14 +166,16 @@ checks. Open http://127.0.0.1:4173, complete owner setup, save the generated
 credentials, sign in, and change the temporary password.
 
 Read the [system installation guide](docs/getting-started/system-installation.md)
-for first-run token handling and the full `free-ai` command reference.
+for first-run token handling and the full `free-ai` command reference. See the
+[npm CLI distribution guide](docs/NPM-CLI.md) for package publication status,
+release verification, and future npm installation commands.
 The separate restricted Runtime worker remains Linux-only and is not started
 by this Compose setup. This is a pre-release local-evaluation installation,
 not a certified internet-facing production deployment.
 
 ## Platform command line
 
-After installation, use `free-ai help` to see the management commands. The product identity is **Free AI Mr. Joe Platform**; `free-ai` remains the installed system command for backward compatibility. This is a managed system installation, not an npm package. Run `free-ai doctor` to check host prerequisites and local service health.
+After installation, use `free-ai help` to see the management commands. The product identity is **Free AI Mr. Joe Platform**; `free-ai` remains the installed system command for backward compatibility. The npm CLI package is a bootstrap/management client; it does not bundle the API, web console, or PostgreSQL. Run `free-ai doctor` to check host prerequisites and local service health.
 
 Common operations:
 
