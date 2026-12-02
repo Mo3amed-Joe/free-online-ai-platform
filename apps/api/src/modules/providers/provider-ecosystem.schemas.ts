@@ -106,6 +106,22 @@ export const ProviderOfferMetadataSchema = z.object({
       message: "Unverified offers cannot be classified as permanently free",
     });
   }
+  if (value.verificationState === "VERIFIED" &&
+      !value.evidence.some((item) => item.source !== "COMMUNITY")) {
+    context.addIssue({
+      code: "custom",
+      path: ["evidence"],
+      message: "Verified offers require at least one official source",
+    });
+  }
+  if (value.billingClass === "FREE_PERMANENT" &&
+      !value.evidence.some((item) => item.kind === "PRICING" && item.source === "OFFICIAL_PROVIDER")) {
+    context.addIssue({
+      code: "custom",
+      path: ["evidence"],
+      message: "Permanent-free classification requires official provider pricing evidence",
+    });
+  }
   if (value.provenance.sourceKind === "DIRECT_PROVIDER" &&
       (value.provenance.upstreamProviderId || value.provenance.upstreamModelId || value.provenance.upstreamAccountRef)) {
     context.addIssue({
