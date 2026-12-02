@@ -55,8 +55,10 @@ not installed or started by the Compose installer.
   and local OpenAI-compatible connectors. Presets include OpenRouter, Groq,
   DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost,
   Ollama and LM Studio. FreeLLMAPI ready-model discovery, route-header
-  attribution and ProviderUsage metadata persistence are implemented in the
-  pending PR #17; LiteLLM/Bifrost use generic compatible routing.
+  attribution, ProviderUsage metadata persistence and a protected read-only
+  usage snapshot endpoint (`/api/v1/providers/:providerId/usage`) were merged
+  in commit `530fff54`. The snapshot is not yet reconciled into the local quota
+  ledger or surfaced in a usage dashboard; LiteLLM/Bifrost use generic compatible routing.
 - The current remote adapter supports compatible chat completions, embeddings,
   and model discovery. It is not a dedicated native integration for every
   provider brand.
@@ -131,10 +133,10 @@ evidence for a later commit.
    supervision, scheduled backups, restore drills, and recovery procedures.
 6. Integrate and acceptance-test the Runtime lifecycle for the intended
    deployment. The current Compose stack does not provision a Runtime worker.
-7. Complete durable distributed worker leases, fencing, heartbeats, pause/
-   resume checkpoints and cancellation propagation before horizontally scaling
-   agent workflows. Implement scoped tool grants and the isolated Runtime tool
-   bridge before enabling tool-using agents.
+7. Complete a durable worker outbox/service, fair scheduling, dead-letter
+   recovery and mid-step checkpointing. Verify pause/cancel and lease fencing
+   across multiple API replicas. Implement scoped tool grants and the isolated
+   Runtime tool bridge before enabling tool-using agents.
 8. Implement the freelance domain: talent profiles, proposals, contracts,
    milestones, time entries, reviews, ledger, payment-provider integration,
    disputes and trust/safety. Do not enable escrow or payouts without legal and
