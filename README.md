@@ -65,7 +65,7 @@ The platform must classify every model offer independently as permanent free, li
 
 ## Installation
 
-The native installer runs the API and web console as per-user Node.js processes. It requires Node.js 22+, pnpm 9.12.0 and a separately managed PostgreSQL 16+ service configured with DATABASE_URL. No Docker daemon, container image, Compose project or container volume is used. The current execution sandbox remains Linux-only; native Windows/macOS sandbox parity is a separate release gate.
+The native installer runs the API and web console as per-user Node.js processes. It requires Node.js 22+, pnpm 9.12.0 and a separately managed PostgreSQL 16+ service configured with DATABASE_URL. No container runtime, image, orchestration project or managed container volume is part of the product. The current execution sandbox remains Linux-only; native Windows/macOS sandbox parity is a separate release gate.
 
 ### npm CLI — publication pending
 
