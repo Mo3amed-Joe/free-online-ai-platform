@@ -211,7 +211,9 @@ describe("gateway cost policy and model selection", () => {
         listActive: async () => [selectedProvider],
         findModel: async (_providerId, modelId) => ({
           modelId, capabilities: ["TEXT_GENERATION"], enabled: true,
-          privacyApproved: true, billingMode: "FREE", freeTierStatus: "VERIFIED_FREE",
+          privacyApproved: true,
+          billingMode: modelId === "self-hosted-upstream" ? "SELF_HOSTED" : "FREE",
+          freeTierStatus: modelId === "self-hosted-upstream" ? "UNKNOWN" : "VERIFIED_FREE",
           contextWindow: 4096, maxOutputTokens: 1024,
         }),
       },
@@ -226,6 +228,11 @@ describe("gateway cost policy and model selection", () => {
       }, { tenantId: "tenant-a", projectId: "project-a" }))
         .rejects.toThrow("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
     }
+    await expect(service.execute({
+      providerKey: "freellmapi", modelKey: "self-hosted-upstream", operation: "CHAT",
+      messages: [{ role: "user", content: "hello" }], requestId: "virtual-self-hosted-upstream",
+    }, { tenantId: "tenant-a", projectId: "project-a" }))
+      .rejects.toThrow("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     expect(resolve).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
   });
