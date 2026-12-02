@@ -1,0 +1,37 @@
+[CmdletBinding()]
+param(
+    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\FreeAIPlatform"),
+    [string]$Ref = "main",
+    [switch]$NoStart
+)
+$ErrorActionPreference = "Stop"
+function Assert-Command([string]$Name, [string]$Hint) {
+    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) { throw "$Name is required. $Hint" }
+}
+Assert-Command "docker" "Install Docker Desktop, enable WSL 2 Linux containers, and start the engine."
+docker compose version | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Docker Compose v2 is required." }
+Assert-Command "git" "Install Git for Windows and reopen PowerShell 7."
+if (Test-Path -LiteralPath $InstallDir) { throw "Install directory already exists: $InstallDir. Use the installed free-ai command to update." }
+$parent = Split-Path -Parent $InstallDir
+New-Item -ItemType Directory -Path $parent -Force | Out-Null
+git clone --depth 1 --branch $Ref https://github.com/online-life/free-ai-platform.git $InstallDir
+if ($LASTEXITCODE -ne 0) { throw "Could not download Free AI Platform source." }
+$cli = Join-Path $InstallDir "scripts\free-ai.ps1"
+$bin = Join-Path $InstallDir "bin"
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+$shim = Join-Path $bin "free-ai.cmd"
+@"
+@echo off
+pwsh -NoProfile -ExecutionPolicy Bypass -File "$cli" %*
+"@ | Set-Content -LiteralPath $shim -Encoding ASCII
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (($userPath -split ";") -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable("Path", (($userPath.TrimEnd(";") + ";" + $bin).Trim(";")), "User")
+}
+$env:Path = "$bin;$env:Path"
+Write-Host ""
+Write-Host "FREE AI PLATFORM installed at $InstallDir"
+Write-Host "Open a new PowerShell 7 window to use 'free-ai' from any directory."
+if (-not $NoStart) { & $shim install }
+else { Write-Host "Start later with: free-ai install" }
