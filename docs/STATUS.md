@@ -51,7 +51,7 @@ Do not advertise this repository as production-ready or publish a stable release
 ### Desktop, CLI and distribution
 - Electron shell and build targets exist; clean-machine install/upgrade/uninstall, signed Windows builds, macOS signing/notarization, OS credential-store integration, auto-update and rollback are not verified.
 - Desktop bootstrap requires Node.js 22+ and npm to install the npm CLI; the desktop app does not bundle Docker, PostgreSQL or the execution Runtime.
-- The npm package has not been published. Package-name availability/ownership, first stable publication, Trusted Publisher configuration and clean-host installation are unverified.
+- The npm package has not been published. Package-name availability/ownership, first stable publication, Trusted Publisher configuration and clean-host installation are unverified. The chosen first-stable route requires a one-time owner-authenticated `0.1.0` publication before npm Trusted Publishing can be configured; that first version will not carry an OIDC provenance attestation. Subsequent versions can use OIDC provenance.
 - Release-archive upgrades are intentionally blocked until transactional migration, backup, rollback and recovery are implemented and accepted.
 - SHA-256 detects archive corruption; it is not a publisher signature. SBOM and signed source provenance are not yet included in the stable release process.
 
