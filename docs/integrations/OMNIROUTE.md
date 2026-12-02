@@ -2,6 +2,8 @@
 
 Status: **Local OpenAI-compatible preset exists; complete connector and quota integration are not implemented or certified.**
 
+Official references: [OmniRoute](https://www.omniroute.online/), [deployment guide](https://www.omniroute.online/deploy/), [API surface](https://www.omniroute.online/api/), and [provider catalog](https://www.omniroute.online/providers/).
+
 ## 1. Integration boundary
 
 OmniRoute is an optional user-operated multi-provider AI gateway. It is not a direct model vendor and it does not create free inference capacity. It may connect upstream providers through API keys, OAuth, free-tier accounts, local models, or other supported authentication modes. Every model route therefore needs its own upstream billing, quota, region, privacy and terms classification.
@@ -18,7 +20,7 @@ The provider preset `omniroute-local` exists:
 - Discovery: generic OpenAI-compatible model listing where supported
 - Inference: generic adapter operations only where the selected model and OmniRoute version support them
 
-This is a connection preset, not a complete native OmniRoute connector. The platform does not currently provide complete OmniRoute management API integration, provider/account synchronization, quota endpoint discovery, usage reconciliation, provider health synchronization, combo/fallback governance, or a certified end-to-end route attribution contract.
+This is a connection preset, not a complete native OmniRoute connector. OmniRoute documents an OpenAI-compatible local endpoint at `http://localhost:20128/v1`, a `/v1/models` catalog, and additional protocol surfaces including Anthropic Messages, OpenAI Responses and Gemini. Its client list includes OpenCode. Those capabilities belong to OmniRoute itself; they do not mean Free AI currently supports those protocols or clients. The platform does not currently provide complete OmniRoute management API integration, provider/account synchronization, quota endpoint discovery, usage reconciliation, provider health synchronization, combo/fallback governance, or a certified end-to-end route attribution contract.
 
 ## 3. User setup
 
@@ -34,7 +36,7 @@ For a Docker-hosted Free AI API connecting to an OmniRoute process on the same h
 
 ## 4. Billing and quota rules
 
-OmniRoute model catalogs may include direct API-key providers, no-auth services, OAuth providers, local models, trial/credit routes, paid providers, and upstream proxy routes. Do not infer free status from the gateway, provider name, model name, or a "free" label alone.
+OmniRoute's published provider catalog distinguishes API-key, no-auth, OAuth, web-cookie, local, search, audio, upstream-proxy and other provider classes. It advertises a large free-tier catalog, but these are upstream offers and may change. Do not infer free status from the gateway, provider name, model name, or a "free" label alone.
 
 Required model metadata:
 - Actual upstream provider and model identity, when authoritatively available.
