@@ -29,7 +29,7 @@ Do not publish a stable or internet-facing production release yet. A green build
 - Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fairness, dead-letter recovery, and mid-step checkpoints remain open.
 - Compose does not provision or start a Runtime worker. Runtime execution currently requires Linux, Bubblewrap, and prlimit; native Windows/macOS Runtime parity is not certified.
 - The freelance marketplace, human workforce contracts, payment-provider integration, disputes, escrow, and payouts are not implemented as a complete product domain.
-- The existing system installer is an application installer, not an npm package installation. The intended npm package name is reserved in project metadata only; publication, package contents, install lifecycle, upgrade, and rollback are not verified.
+- The existing system installer is a separate application installer. A dedicated npm CLI package now exists under `packages/cli`; it is not published. Package packing is included in CI, while registry publication, release archive execution, and upgrade/rollback acceptance remain pending.
 - Claude Code and Codex are not yet certified as end-to-end integrations. Any future integration must use supported authentication and documented extension/provider interfaces; it must not bypass subscriptions, paid access, or provider terms.
 
 ## Installation support
