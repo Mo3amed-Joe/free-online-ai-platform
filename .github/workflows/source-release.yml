@@ -30,12 +30,14 @@ jobs:
         shell: bash
         run: |
           VERSION="$(node -p "require('./package.json').version")"
+          DESKTOP_VERSION="$(node -p \"require('./desktop/package.json').version\")"
           CLI_VERSION="$(node -p "require('./packages/cli/package.json').version")"
           PACKAGE_NAME="$(node -p "require('./packages/cli/package.json').name")"
           test "$PACKAGE_NAME" = "free-online-ai-platform"
           TAG="${GITHUB_REF_NAME#v}"
           test "$VERSION" = "$TAG"
           test "$CLI_VERSION" = "$TAG"
+          test "$DESKTOP_VERSION" = "$TAG"
       - name: Build source archive and checksum
         run: |
           mkdir -p "$RUNNER_TEMP/free-ai-release"
