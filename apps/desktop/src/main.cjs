@@ -5,19 +5,25 @@ const { spawn } = require("node:child_process");
 const { promisify } = require("node:util");
 const { execFile } = require("node:child_process");
 const execFileAsync = promisify(execFile);
+const DESKTOP_VERSION = app.getVersion();
+const CLI_PACKAGE = "free-online-ai-platform";
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { access, mkdir } = require("node:fs/promises");
 
 let serviceOrigin = null;
 let mainWindow;
-let cliCommand = process.platform === "win32" ? "free-ai.cmd" : "free-ai";
+let cliCommand = process.platform === "win32" ? null : "free-ai";
 let operation = null;
 
 function runCli(args, timeout = 15 * 60 * 1000) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cliCommand, args, {
-      shell: process.platform === "win32",
+    const isJsEntry = typeof cliCommand === "string" && cliCommand.endsWith(".js");
+    const executable = isJsEntry ? process.env.FREE_AI_NODE_PATH || "node" : cliCommand;
+    const executableArgs = isJsEntry ? [cliCommand, ...args] : args;
+    if (!executable) return reject(new Error("The free-ai CLI entry point is unavailable. Reinstall the desktop-managed CLI."));
+    const child = spawn(executable, executableArgs, {
+      shell: false,
       windowsHide: true,
       env: { ...process.env, CI: "1" },
       stdio: ["ignore", "pipe", "pipe"]
@@ -36,12 +42,37 @@ function runCli(args, timeout = 15 * 60 * 1000) {
   });
 }
 
+async function resolveNodeExecutable() {
+  const candidates = process.platform === "win32"
+    ? [["where.exe", ["node.exe"]]]
+    : [["which", ["node"]]];
+  for (const [command, args] of candidates) {
+    try {
+      const result = await execFileAsync(command, args, { windowsHide: true });
+      const found = result.stdout.trim().split(/\r?\n/)[0];
+      if (found) return found;
+    } catch {}
+  }
+  return null;
+}
+
+async function resolveNpmCli(nodeExecutable) {
+  if (process.platform !== "win32") return null;
+  const nodeDirectory = path.dirname(nodeExecutable);
+  const candidate = path.join(nodeDirectory, "node_modules", "npm", "bin", "npm-cli.js");
+  try { await access(candidate); return candidate; } catch { return null; }
+}
+
 async function npmAvailable() {
   try {
-    const command = process.platform === "win32" ? "npm.cmd" : "npm";
+    const nodeExecutable = await resolveNodeExecutable();
+    if (!nodeExecutable) return false;
+    const npmCli = await resolveNpmCli(nodeExecutable);
+    if (process.platform === "win32" && !npmCli) return false;
+    const npmArgs = npmCli ? [npmCli, "--version"] : ["--version"];
     const [nodeVersion, npmVersion] = await Promise.all([
-      execFileAsync(process.platform === "win32" ? "node.exe" : "node", ["--version"], { windowsHide: true }),
-      execFileAsync(command, ["--version"], { windowsHide: true })
+      execFileAsync(nodeExecutable, ["--version"], { windowsHide: true }),
+      execFileAsync(npmCli ? nodeExecutable : "npm", npmArgs, { windowsHide: true })
     ]);
     const nodeMajor = Number(nodeVersion.stdout.trim().replace(/^v/, "").split(".")[0]);
     return nodeMajor >= 22 && /^[0-9]+[.]/.test(npmVersion.stdout.trim());
@@ -50,38 +81,48 @@ async function npmAvailable() {
 
 async function findCli() {
   const userPrefix = path.join(app.getPath("userData"), "npm-global");
-  const userCli = process.platform === "win32" ? path.join(userPrefix, "free-ai.cmd") : path.join(userPrefix, "bin", "free-ai");
-  try { await access(userCli); cliCommand = userCli; return userCli; } catch {}
+  const userCli = process.platform === "win32"
+    ? path.join(userPrefix, "node_modules", CLI_PACKAGE, "bin", "free-ai.js")
+    : path.join(userPrefix, "lib", "node_modules", CLI_PACKAGE, "bin", "free-ai.js");
+  try {
+    await access(userCli);
+    cliCommand = userCli;
+    return userCli;
+  } catch {}
+  if (process.platform === "win32") {
+    throw new Error("The desktop-managed free-ai CLI is not installed. Use the Install button to install the version matching this desktop release.");
+  }
   if (process.env.FREE_AI_CLI_PATH) {
     cliCommand = process.env.FREE_AI_CLI_PATH;
     return cliCommand;
   }
-  const candidates = process.platform === "win32"
-    ? [["where.exe", ["free-ai.cmd"]], ["where.exe", ["free-ai"]]]
-    : [["which", ["free-ai"]]];
-  for (const [command, args] of candidates) {
-    try {
-      const result = await execFileAsync(command, args, { windowsHide: true });
-      const found = result.stdout.trim().split(/\r?\n/)[0];
-      if (found) { cliCommand = found; return found; }
-    } catch { /* try next command name */ }
-  }
+  try {
+    const result = await execFileAsync("which", ["free-ai"], { windowsHide: true });
+    const found = result.stdout.trim().split(/\r?\n/)[0];
+    if (found) { cliCommand = found; return found; }
+  } catch {}
   throw new Error("The free-ai CLI is not installed.");
 }
 
 async function ensureCli() {
   try { await findCli(); return; } catch {}
-  if (!(await npmAvailable())) throw new Error("Install Node.js 22 or newer (npm is included), then reopen this desktop application.");
-  const command = process.platform === "win32" ? "npm.cmd" : "npm";
+  const nodeExecutable = await resolveNodeExecutable();
+  if (!(await npmAvailable()) || !nodeExecutable) {
+    throw new Error("Install Node.js 22 or newer with npm, then reopen this desktop application.");
+  }
+  const npmCli = await resolveNpmCli(nodeExecutable);
   const userPrefix = path.join(app.getPath("userData"), "npm-global");
-  const binaryDirectory = process.platform === "win32" ? userPrefix : path.join(userPrefix, "bin");
-  const installEnv = { ...process.env, npm_config_prefix: userPrefix, PATH: binaryDirectory + path.delimiter + process.env.PATH };
+  const installArgs = npmCli
+    ? [npmCli, "install", "--global", "--prefix", userPrefix, `${CLI_PACKAGE}@${DESKTOP_VERSION}`]
+    : ["install", "--global", "--prefix", userPrefix, `${CLI_PACKAGE}@${DESKTOP_VERSION}`];
+  const installExecutable = npmCli ? nodeExecutable : "npm";
   await new Promise((resolve, reject) => {
-    const child = spawn(command, ["install", "--global", "free-online-ai-platform"], {
-      shell: process.platform === "win32", windowsHide: true, stdio: "inherit", env: installEnv
+    const child = spawn(installExecutable, installArgs, {
+      shell: false, windowsHide: true, stdio: "inherit",
+      env: { ...process.env, npm_config_prefix: userPrefix }
     });
     child.once("error", reject);
-    child.once("close", code => code === 0 ? resolve() : reject(new Error("Could not install the free-ai command from npm. Check network access and npm registry permissions.")));
+    child.once("close", code => code === 0 ? resolve() : reject(new Error(`Could not install ${CLI_PACKAGE}@${DESKTOP_VERSION}. Check network access and npm registry permissions.`)));
   });
   await findCli();
 }
