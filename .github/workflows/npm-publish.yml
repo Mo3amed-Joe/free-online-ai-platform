@@ -27,6 +27,14 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: Verify package name is not already published
+        run: |
+          status="$(curl --silent --show-error --output /tmp/npm-package.json --write-out '%{http_code}' https://registry.npmjs.org/free-ai-mr-joe-platform)"
+          if [ "$status" != "404" ]; then
+            echo "Expected an unused npm package name (HTTP $status); stop before publish." >&2
+            cat /tmp/npm-package.json || true
+            exit 1
+          fi
       - name: Verify CLI version matches release tag
         shell: bash
         run: |
