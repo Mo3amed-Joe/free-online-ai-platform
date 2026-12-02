@@ -16,7 +16,7 @@ export const ecosystemCatalog = Object.freeze([
 
 export const ecosystemCatalogItems = Object.freeze(
   ecosystemCatalog.flatMap((group) => group.names.map((name) => Object.freeze({
-    id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    id: `${group.kind.toLowerCase()}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
     name,
     category: group.category,
     kind: group.kind,
