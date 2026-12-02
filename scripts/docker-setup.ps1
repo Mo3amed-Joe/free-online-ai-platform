@@ -87,6 +87,9 @@ $EnvValues = @{}
 foreach ($line in Get-Content -LiteralPath $EnvPath) {
     if ($line -match '^\s*([^#=\s]+)\s*=(.*)$') { $EnvValues[$Matches[1]] = $Matches[2].Trim() }
 }
+$projectName = $EnvValues["COMPOSE_PROJECT_NAME"]
+if ($projectName -notmatch '^[a-z0-9][a-z0-9_-]*$') { throw "COMPOSE_PROJECT_NAME in .env is invalid." }
+$env:COMPOSE_PROJECT_NAME = $projectName
 $ApiPort = 0
 $WebPort = 0
 if (-not [int]::TryParse($EnvValues["FREE_AI_API_PORT"], [ref]$ApiPort) -or $ApiPort -lt 1024 -or $ApiPort -gt 65535) { throw "FREE_AI_API_PORT in .env is invalid." }
