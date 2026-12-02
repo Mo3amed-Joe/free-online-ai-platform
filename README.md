@@ -108,8 +108,9 @@ projects/tasks/agents/workflows are foundations, not a complete marketplace.
 ## Installation
 
 Free AI Mr. Joe Platform is installed as a self-hosted application in a managed
-system directory. It is **not** installed inside another Node.js project and
-is not currently published as an npm package. The intended package name is `free-ai-mr-joe-platform`; publication and a verified install command are still pending. Docker Compose runs the API,
+system directory. The dedicated npm CLI package `free-ai-mr-joe-platform` has
+been added to the source tree but is **not published yet**. The npm bootstrap is
+release-gated and will not install a moving `main` branch. Docker Compose runs the API,
 web console, and PostgreSQL with ports bound to loopback for local evaluation.
 
 ### Linux and macOS
@@ -154,7 +155,9 @@ checks. Open http://127.0.0.1:4173, complete owner setup, save the generated
 credentials, sign in, and change the temporary password.
 
 Read the [system installation guide](docs/getting-started/system-installation.md)
-for first-run token handling and the full `free-ai` command reference.
+for first-run token handling and the full `free-ai` command reference. See the
+[npm CLI release guide](docs/NPM-CLI.md) for the package publication state and
+future npm installation commands.
 The separate restricted Runtime worker remains Linux-only and is not started
 by this Compose setup. This is a pre-release local-evaluation installation,
 not a certified internet-facing production deployment.
