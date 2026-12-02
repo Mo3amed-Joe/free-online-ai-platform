@@ -38,5 +38,6 @@
   ],
   "scripts": {
     "check": "node --check bin/free-ai.js"
-  }
+  },
+  "author": "Mr. Joe"
 }
