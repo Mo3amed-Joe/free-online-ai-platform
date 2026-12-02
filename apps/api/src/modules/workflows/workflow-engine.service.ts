@@ -67,8 +67,9 @@ export class WorkflowEngineService {
       if (!["PENDING", "RUNNING", "PAUSED", "WAITING_APPROVAL"].includes(existing.status)) throw new Error("WORKFLOW_RUN_NOT_RESUMABLE");
       const claim = await this.repository.claimRun({ tenantId: actor.tenantId, runId, projectId, workerId, leaseMs: 30_000 });
       if (!claim) throw new Error("WORKFLOW_RUN_ALREADY_CLAIMED");
-      fencingToken = claim.fencingToken;
-      const lease = { workerId, fencingToken };
+      const claimedFencingToken = claim.fencingToken;
+      fencingToken = claimedFencingToken;
+      const lease = { workerId, fencingToken: claimedFencingToken };
       const workflow = await this.repository.findWorkflow(actor.tenantId, claim.run.workflowId, projectId);
       if (!workflow) throw new Error("WORKFLOW_NOT_FOUND");
       const updateOwnedRun = (update: Parameters<WorkflowRepository["updateRun"]>[3]) =>
@@ -77,7 +78,7 @@ export class WorkflowEngineService {
       heartbeat = setInterval(() => {
         if (heartbeatInFlight || runController.signal.aborted) return;
         heartbeatInFlight = true;
-        void this.repository.renewRunLease({ tenantId: actor.tenantId, runId, projectId, workerId, fencingToken, leaseMs: 30_000 })
+        void this.repository.renewRunLease({ tenantId: actor.tenantId, runId, projectId, workerId, fencingToken: claimedFencingToken, leaseMs: 30_000 })
           .then((renewed) => { if (!renewed) runController.abort(); })
           .catch(() => runController.abort())
           .finally(() => { heartbeatInFlight = false; });
