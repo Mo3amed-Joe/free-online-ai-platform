@@ -371,11 +371,15 @@ export class ProviderManagementService {
     const input = ProviderModelDefinitionSchema.parse(raw);
     const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
       where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
-      select: { id: true, providerType: true },
+      select: { id: true, key: true, providerType: true },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
     if (input.ecosystem?.billingClass === "SELF_HOSTED" && !provider.providerType.startsWith("LOCAL_")) {
       throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
+    }
+    if (provider.key === "freellmapi" &&
+        (input.billingMode === "SELF_HOSTED" || input.ecosystem?.billingClass === "SELF_HOSTED")) {
+      throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
     const offerPolicy = input.ecosystem ? toLegacyOfferPolicy(input.ecosystem) : undefined;
     return withTenantTransaction(actor, async (tx) => {
@@ -586,7 +590,7 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const freeVerified = model.billingMode === "SELF_HOSTED" ||
+      const freeVerified = (model.billingMode === "SELF_HOSTED" && model.provider.key !== "freellmapi") ||
         (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
       if (model.billingMode === "FREE_LIMITED" || model.freeTierStatus === "VERIFIED_LIMITED") {
         throw new Error("MODEL_QUOTA_ENFORCEMENT_UNAVAILABLE");
