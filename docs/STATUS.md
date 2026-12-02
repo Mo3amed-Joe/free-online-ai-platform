@@ -24,7 +24,7 @@ Do not advertise this repository as production-ready or publish a stable release
 - Model registry/health/evaluation metadata and constrained model-selection scoring.
 - Agent registry/versioning/evaluation and model-only workflow execution with database-backed leases/fencing.
 - Linux paired Runtime foundations, workspace operations and explicitly approved Bubblewrap process execution.
-- Docker Compose local-evaluation stack and Linux/macOS Bash plus Windows PowerShell setup scripts.
+- Docker Compose local-evaluation stack and Linux/macOS Bash plus Windows PowerShell source-evaluation setup scripts. Legacy one-shot installers that cloned a moving `main` branch have been removed; the npm CLI is the intended stable end-user entry point after publication.
 - npm bootstrap/management CLI source under `packages/cli`; it downloads a versioned GitHub Release archive and checks SHA-256 and archive paths before installation.
 - Electron desktop shell and Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets. PR #45's three desktop package jobs passed; outputs are unsigned CI artifacts, not certified installers.
 
