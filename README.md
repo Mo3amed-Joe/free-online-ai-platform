@@ -93,7 +93,7 @@ Do not run these install commands until the package is visible in the public npm
 
 ## Desktop application
 
-An initial Electron desktop shell is available in source at `apps/desktop`, with a CI matrix for Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM packaging. The shell bootstraps the `free-ai` npm CLI (Node.js 22+ and npm required), then manages the local Docker Compose installation. CI artifacts are unsigned; secure OS credential storage, code signing/notarization, auto-update/rollback and clean-machine smoke checks remain release blockers. See the [desktop guide](apps/desktop/README.md).
+An initial Electron desktop shell is available in source at `apps/desktop`, with a CI matrix for Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM packaging. The shell bootstraps the `free-ai` npm CLI (Node.js 22+ and npm required), then manages the local Docker Compose installation. New local installs use a per-user Compose project, isolated PostgreSQL volume and dynamically allocated loopback ports; `free-ai url` and `free-ai api-url` report the assigned endpoints. CI artifacts are unsigned; secure OS credential storage, code signing/notarization, auto-update/rollback and clean-machine smoke checks remain release blockers. See the [desktop guide](apps/desktop/README.md).
 
 ## Security and data ownership
 
