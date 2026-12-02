@@ -337,14 +337,17 @@ function optionsSafeHeaders(headers: Record<string, string>): boolean {
 
 function normalizeRoutingMetadata(headers: Record<string, string>) {
   const routedVia = safeRoutingHeader(headers["x-routed-via"], 200);
-  const fallbackTrail = safeRoutingHeader(headers["x-fallback-trail"], 1000);
+  const fallbackTrail = safeFallbackTrail(headers["x-fallback-trail"], 1000);
   const rawAttempts = headers["x-fallback-attempts"];
-  const parsedAttempts = rawAttempts === undefined ? undefined : Number(rawAttempts);
-  const fallbackAttempts = parsedAttempts !== undefined && Number.isSafeInteger(parsedAttempts) &&
-    parsedAttempts >= 0 && parsedAttempts <= 20 ? parsedAttempts : undefined;
+  const fallbackAttempts = rawAttempts !== undefined && /^\\d{1,2}$/.test(rawAttempts)
+    ? Number(rawAttempts)
+    : undefined;
+  const boundedFallbackAttempts = fallbackAttempts !== undefined && fallbackAttempts <= 20
+    ? fallbackAttempts
+    : undefined;
   const result = {
     ...(routedVia ? { routedVia } : {}),
-    ...(fallbackAttempts !== undefined ? { fallbackAttempts } : {}),
+    ...(boundedFallbackAttempts !== undefined ? { fallbackAttempts: boundedFallbackAttempts } : {}),
     ...(fallbackTrail ? { fallbackTrail } : {}),
   };
   return Object.keys(result).length ? result : undefined;
