@@ -19,7 +19,8 @@ Do not advertise this repository as production-ready or publish a stable release
 - First-owner setup, server-managed sessions, tenant/project scope, roles/permissions and audit foundations.
 - Encrypted server-side provider credential storage.
 - Generic remote and local OpenAI-compatible provider adapter and central free-only gateway.
-- Curated presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, NVIDIA NIM, xAI/Grok, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, LiteLLM, Bifrost, OmniRoute, Ollama, LM Studio, vLLM and SGLang. Most cloud presets use the generic OpenAI-compatible adapter; a preset is not proof of a dedicated native connector, free quota, live compatibility or availability.
+- Curated executable endpoint presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, NVIDIA NIM, xAI/Grok, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, LiteLLM, Bifrost, OmniRoute, Ollama, LM Studio, vLLM and SGLang. Most cloud presets use the generic OpenAI-compatible adapter; a preset is not proof of a dedicated native connector, free quota, live compatibility or availability.
+- Searchable in-app and public-site inventory of the user's requested ecosystem across coding-agent clients, hosted aggregators, self-hosted gateways, direct/inference providers, cloud AI platforms, local model servers, multimodal services and API-management infrastructure. Catalog-only entries are explicitly unverified and are not presented as implemented connectors.
 - FreeLLMAPI ready-model discovery filtering, sanitized routing attribution and persisted provider-usage metadata.
 - Model registry/health/evaluation metadata and constrained model-selection scoring.
 - Agent registry/versioning/evaluation and model-only workflow execution with database-backed leases/fencing.
@@ -75,7 +76,7 @@ The native source-evaluation path prepares the workspace and starts per-user Nod
 
 ## Repository hygiene and validation policy
 
-The PR #45 merge baseline contained 300 tracked blobs and 81 Markdown files under `docs/`. The hardening branch now contains 284 tracked blobs and 69 Markdown files after reference-checked removal of 12 superseded documentation files, two obsolete internal report artifacts, two moving-branch installers and one hardcoded host preflight script. The current tree has no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for the current branch; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma and packaging checks, not regression or end-to-end test coverage.
+The PR #45 merge baseline contained 300 tracked blobs and 81 Markdown files under `docs/`. The hardening branch now contains 285 tracked blobs and 69 Markdown files after reference-checked removal of 12 superseded documentation files, two obsolete internal report artifacts, two moving-branch installers and one hardcoded host preflight script. The current tree has no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for the current branch; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma and packaging checks, not regression or end-to-end test coverage.
 
 ## npm first-stable-release policy
 
