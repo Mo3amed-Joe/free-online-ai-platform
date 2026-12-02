@@ -14,14 +14,27 @@ describe("OpenAI-compatible adapter", () => {
       id: "req-1",
       choices: [{ message: { content: "hello" }, finish_reason: "stop" }],
       usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
-    }), { status: 200 }));
+    }), { status: 200, headers: {
+      "x-routed-via": "google/gemini-flash",
+      "x-fallback-attempts": "2",
+      "x-fallback-trail": "groq/llama-3 -> google/gemini-flash",
+    } }));
     const adapter = new OpenAICompatibleAdapter("test-provider", "https://example.test/v1", fetcher, {}, publicDns);
     const result = await adapter.execute({
       model: "model-a", operation: "CHAT", messages: [{ role: "user", content: "hi" }],
       parameters: {}, requestId: "req-1",
     }, "secret-value");
 
-    expect(result).toMatchObject({ output: "hello", providerRequestId: "req-1", usage: { totalTokens: 5 } });
+    expect(result).toMatchObject({
+      output: "hello",
+      providerRequestId: "req-1",
+      usage: { totalTokens: 5 },
+      routing: {
+        routedVia: "google/gemini-flash",
+        fallbackAttempts: 2,
+        fallbackTrail: "groq/llama-3 -> google/gemini-flash",
+      },
+    });
     expect(fetcher.mock.calls[0]?.[0]?.toString()).toBe("https://example.test/v1/chat/completions");
     expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer secret-value");
   });
