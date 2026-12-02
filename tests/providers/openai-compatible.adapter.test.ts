@@ -179,14 +179,61 @@ describe("gateway cost policy and model selection", () => {
     authenticationType: "BEARER", customHeaders: {}, healthStatus: "AVAILABLE",
   });
 
-  it("blocks unknown and paid providers before credential access", async () => {
+  it("allows a mixed gateway only when the selected model is independently verified free", async () => {
+    const selectedProvider = provider({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" });
+    const resolve = vi.fn(async () => "secret");
+    const adapter = {
+      providerKey: selectedProvider.key,
+      supports: (operation: string) => operation === "CHAT",
+      execute: vi.fn(async () => ({ output: "verified free model" })),
+    };
+    const registry = new ProviderAdapterRegistry();
+    registry.register(adapter);
+    const service = new UnifiedGatewayService(
+      {
+        findByKey: async () => selectedProvider,
+        listActive: async () => [selectedProvider],
+        findModel: async () => ({
+          modelId: "verified-free-model", capabilities: ["TEXT_GENERATION"], enabled: true,
+          privacyApproved: true, billingMode: "FREE", freeTierStatus: "VERIFIED_FREE",
+          contextWindow: 4096, maxOutputTokens: 1024,
+        }),
+      },
+      registry,
+      { resolve },
+      { record: async () => undefined },
+      new FreeOnlyProviderPolicy(),
+    );
+    await expect(service.execute({
+      providerKey: selectedProvider.key, modelKey: "verified-free-model", operation: "CHAT",
+      messages: [{ role: "user", content: "x" }], requestId: "r5",
+    }, { tenantId: "t", projectId: "p" })).resolves.toMatchObject({ output: "verified free model" });
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(adapter.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks unknown model pricing on a mixed gateway before credential access", async () => {
+    const selectedProvider = provider({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" });
     const resolve = vi.fn(async () => "secret");
     const service = new UnifiedGatewayService(
-      { findByKey: async () => provider({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" }), listActive: async () => [] },
-      new ProviderAdapterRegistry(), { resolve }, { record: async () => undefined }, new FreeOnlyProviderPolicy(),
+      {
+        findByKey: async () => selectedProvider,
+        listActive: async () => [],
+        findModel: async () => ({
+          modelId: "unknown-model", capabilities: ["TEXT_GENERATION"], enabled: true,
+          privacyApproved: true, billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN",
+          contextWindow: 4096, maxOutputTokens: 1024,
+        }),
+      },
+      new ProviderAdapterRegistry(),
+      { resolve },
+      { record: async () => undefined },
+      new FreeOnlyProviderPolicy(),
     );
-    await expect(service.execute({ providerKey: "test-provider", modelKey: "alpha", operation: "CHAT", messages: [{ role: "user", content: "x" }], requestId: "r5" }, { tenantId: "t", projectId: "p" }))
-      .rejects.toThrow("PROVIDER_BLOCKED_BY_FREE_ONLY_POLICY");
+    await expect(service.execute({
+      providerKey: selectedProvider.key, modelKey: "unknown-model", operation: "CHAT",
+      messages: [{ role: "user", content: "x" }], requestId: "r6",
+    }, { tenantId: "t", projectId: "p" })).rejects.toThrow("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
     expect(resolve).not.toHaveBeenCalled();
   });
 
