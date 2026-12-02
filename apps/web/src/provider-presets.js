@@ -76,7 +76,7 @@ export const providerPresets = Object.freeze([
     key: "litellm-local",
     name: "LiteLLM (local gateway)",
     providerType: "LOCAL_OPENAI_COMPATIBLE",
-    baseUrl: "http://host.docker.internal:4000/v1",
+    baseUrl: "http://127.0.0.1:4000/v1",
     documentationUrl: "https://docs.litellm.ai/docs/simple_proxy",
     requiresApiKey: true,
     pricingMode: "UNKNOWN",
