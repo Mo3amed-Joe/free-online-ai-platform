@@ -27,6 +27,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: Install npm CLI with trusted-publishing support
+        run: npm install --global npm@latest
       - name: Verify CLI version matches release tag
         shell: bash
         run: |
