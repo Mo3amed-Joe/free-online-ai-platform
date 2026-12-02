@@ -157,6 +157,7 @@ export const UsageAttributionSchema = z.object({
   upstreamModelId: z.string().max(200).optional(),
   upstreamRequestId: z.string().max(200).optional(),
   aggregatorId: z.string().max(160).optional(),
+  upstreamAttribution: z.enum(["KNOWN", "UNAVAILABLE", "NOT_APPLICABLE"]).default("NOT_APPLICABLE"),
   observedAt: z.string().refine((value) => Number.isFinite(Date.parse(value)), "Invalid usage timestamp"),
 }).strict().superRefine((value, context) => {
   if (value.sourceKind === "LOCAL" && value.measurement === "PROVIDER_REPORTED") {
@@ -165,8 +166,22 @@ export const UsageAttributionSchema = z.object({
   if (value.sourceKind === "HOSTED_FREE" && value.measurement === "LOCAL_RUNTIME_REPORTED") {
     context.addIssue({ code: "custom", path: ["measurement"], message: "Hosted usage cannot use local-runtime measurement" });
   }
-  if (value.aggregatorId && !value.upstreamProviderId) {
-    context.addIssue({ code: "custom", path: ["upstreamProviderId"], message: "Aggregator usage requires upstream attribution when known" });
+  const hasTokenCount = value.inputTokens !== undefined || value.outputTokens !== undefined ||
+    value.reasoningTokens !== undefined || value.cachedInputTokens !== undefined;
+  if (value.measurement !== "UNAVAILABLE" && !hasTokenCount) {
+    context.addIssue({ code: "custom", path: ["measurement"], message: "Measured or estimated usage requires at least one token count" });
+  }
+  if (value.measurement === "UNAVAILABLE" && hasTokenCount) {
+    context.addIssue({ code: "custom", path: ["measurement"], message: "Unavailable usage cannot include token counts" });
+  }
+  if (value.aggregatorId && value.upstreamProviderId && value.upstreamAttribution !== "KNOWN") {
+    context.addIssue({ code: "custom", path: ["upstreamAttribution"], message: "Known aggregator upstreams must be marked KNOWN" });
+  }
+  if (value.aggregatorId && !value.upstreamProviderId && value.upstreamAttribution !== "UNAVAILABLE") {
+    context.addIssue({ code: "custom", path: ["upstreamAttribution"], message: "Unknown aggregator upstreams must be explicitly marked UNAVAILABLE" });
+  }
+  if (!value.aggregatorId && value.upstreamAttribution !== "NOT_APPLICABLE") {
+    context.addIssue({ code: "custom", path: ["upstreamAttribution"], message: "Upstream attribution status requires an aggregator" });
   }
 });
 
