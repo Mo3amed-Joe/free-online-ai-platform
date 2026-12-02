@@ -97,7 +97,7 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
           tenantId: input.tenantId,
           id: input.runId,
           projectId: input.projectId,
-          status: { in: ["PENDING", "RUNNING", "PAUSED"] },
+          status: { in: ["PENDING", "RUNNING", "PAUSED", "WAITING_APPROVAL"] },
           OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: now } }],
         },
         data: {
