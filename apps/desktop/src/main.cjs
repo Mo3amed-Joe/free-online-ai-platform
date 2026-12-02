@@ -6,6 +6,7 @@ const { promisify } = require("node:util");
 const { execFile } = require("node:child_process");
 const execFileAsync = promisify(execFile);
 const path = require("node:path");
+const { access, mkdir } = require("node:fs/promises");
 
 const PRODUCT_URL = "http://127.0.0.1:4173";
 const API_HEALTH_URL = "http://127.0.0.1:3000/api/v1/health";
@@ -40,11 +41,14 @@ async function npmAvailable() {
     const command = process.platform === "win32" ? "npm.cmd" : "npm";
     const result = await execFileAsync(command, ["--version"], { windowsHide: true });
     const nodeMajor = Number(process.versions.node.split(".")[0]);
-    return nodeMajor >= 22 && /^\\d+\\./.test(result.stdout.trim());
+    return nodeMajor >= 22 && /^\d+\./.test(result.stdout.trim());
   } catch { return false; }
 }
 
 async function findCli() {
+  const userPrefix = path.join(app.getPath("userData"), "npm-global");
+  const userCli = process.platform === "win32" ? path.join(userPrefix, "free-ai.cmd") : path.join(userPrefix, "bin", "free-ai");
+  try { await access(userCli); cliCommand = userCli; return userCli; } catch {}
   if (process.env.FREE_AI_CLI_PATH) {
     cliCommand = process.env.FREE_AI_CLI_PATH;
     return cliCommand;
