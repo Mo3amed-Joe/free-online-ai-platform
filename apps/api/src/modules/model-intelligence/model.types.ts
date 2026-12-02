@@ -20,6 +20,8 @@ export interface ModelRecord {
   outputPricePerMillion?: number | null;
   privacyApproved?: boolean;
   rateLimits?: Record<string, unknown>;
+  offerVerified?: boolean;
+  offerExpiresAt?: string | null;
 }
 
 export interface ModelRepository {
