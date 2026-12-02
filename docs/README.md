@@ -37,6 +37,7 @@ check [current status](STATUS.md) before relying on them.
 ## Integrations
 
 - [AI gateway and provider connector compatibility](integrations/AI-GATEWAY-COMPATIBILITY.md)
+- [LiteLLM local gateway integration](integrations/LITELLM.md)
 - [FreeLLMAPI local aggregator integration](integrations/FREELLMAPI.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
 - [Provider gateway specification](03-specifications/layer-05-provider-gateway/README.md)
