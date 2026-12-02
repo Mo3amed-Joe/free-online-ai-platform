@@ -9,8 +9,6 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { access, mkdir } = require("node:fs/promises");
 
-const DEFAULT_WEB_URL = "http://127.0.0.1:4173";
-const DEFAULT_API_URL = "http://127.0.0.1:3000";
 let serviceOrigin = null;
 let mainWindow;
 let cliCommand = process.platform === "win32" ? "free-ai.cmd" : "free-ai";
