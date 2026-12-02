@@ -169,9 +169,16 @@ export class PrismaWorkflowApprovalRepository implements ApprovalRepository {
 }
 
 export class PersistedWorkflowStepExecutor {
-  constructor(private readonly repository: PrismaWorkflowRepository) {}
+  constructor(
+    private readonly repository: PrismaWorkflowRepository,
+    private readonly agentExecutor?: { execute(input: { tenantId: string; runId: string; stepId: string; projectId: string; config: Record<string, unknown>; state: Record<string, unknown>; signal: AbortSignal }): Promise<{ output?: unknown }> },
+  ) {}
 
   async execute(input: { tenantId: string; runId: string; stepId: string; projectId: string; requestedById: string; type: string; config: Record<string, unknown>; state: Record<string, unknown>; timeoutMs: number; signal: AbortSignal }) {
+    if (input.type === "AGENT") {
+      if (!this.agentExecutor) throw new Error("WORKFLOW_STEP_NOT_CONNECTED");
+      return this.agentExecutor.execute(input);
+    }
     if (input.type === "APPROVAL") {
       const approval = await this.repository.findApprovalForStep(input.tenantId, input.projectId, input.runId, input.stepId);
       if (approval?.status === "APPROVED") return { output: { approved: true } };
