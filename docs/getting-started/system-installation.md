@@ -1,6 +1,6 @@
 # System installation and command-line operations
 
-Free AI Mr. Joe Platform is installed as a self-hosted system application, not as a dependency inside another Node.js project. The product display name is **Free AI Mr. Joe Platform**; the intended npm package name is **free-ai-mr-joe-platform** (not published). The installed management command remains **free-ai**. The installer places the application in a managed system directory and registers the command on PATH. **Do not run `npm install -g free-ai-mr-joe-platform` yet**: this repository is a private pnpm monorepo, not a published npm package.
+Free AI Mr. Joe Platform is installed as a self-hosted system application, not as a dependency inside another Node.js project. The product display name is **Free AI Mr. Joe Platform**; its dedicated npm CLI package is **free-ai-mr-joe-platform**, with the executable **free-ai**. The CLI package is included in this private pnpm monorepo but is not yet published. The root workspace remains private. **Do not run `npm install -g free-ai-mr-joe-platform` until the package is published and visible on npm.**
 
 The API, web console, and PostgreSQL run as containers. The current setup is a local-evaluation deployment bound to loopback, not an internet-facing production installation. The isolated Runtime worker remains Linux-only and is not installed by the Compose setup.
 
