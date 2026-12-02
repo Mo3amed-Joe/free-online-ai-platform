@@ -1,0 +1,114 @@
+{
+  "name": "free-online-ai-platform-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-platform desktop application for Free Online AI Platform",
+  "license": "Apache-2.0",
+  "author": "Mr. Joe",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:windows": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never"
+  },
+  "devDependencies": {
+    "electron": "39.2.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.freeonlineaiplatform.desktop",
+    "productName": "Free Online AI Platform",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "package.json",
+      "src/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "platform-source",
+        "filter": [
+          "**/*",
+          "!**/.git/**",
+          "!**/node_modules/**",
+          "!**/.env",
+          "!**/.env.*",
+          "!**/coverage/**",
+          "!**/dist/**",
+          "!**/build/**",
+          "!**/.turbo/**",
+          "!**/tests/**",
+          "!**/__tests__/**",
+          "!**/*.test.*",
+          "!**/*.spec.*",
+          "!docs/**",
+          "!desktop/dist/**",
+          "!release-artifacts/**",
+          "!**/*.log",
+          "!**/*.dump",
+          "!**/*.pem",
+          "!**/*.key",
+          "!**/*.p12",
+          "!**/*.pfx"
+        ]
+      }
+    ],
+    "npmRebuild": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "sign": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "Development",
+      "synopsis": "Local AI model, provider and agent workspace"
+    }
+  }
+}
