@@ -3,6 +3,8 @@ import { ProviderModelDefinitionSchema } from "../../apps/api/src/modules/provid
 import {
   ProviderOfferMetadataSchema,
   QuotaWindowSchema,
+  mergeProviderModelMetadata,
+  readProviderOfferMetadata,
   UsageAttributionSchema,
 } from "../../apps/api/src/modules/providers/provider-ecosystem.schemas";
 
@@ -34,6 +36,22 @@ const verifiedOffer = {
 };
 
 describe("provider ecosystem contracts", () => {
+
+  it("preserves validated ecosystem metadata when legacy model forms omit it", () => {
+    const existing = { ecosystem: verifiedOffer, legacyTag: "keep-me" };
+    const merged = mergeProviderModelMetadata(existing, { operatorNote: "updated" });
+    expect(merged).toMatchObject({
+      ecosystem: verifiedOffer,
+      legacyTag: "keep-me",
+      operatorNote: "updated",
+    });
+    expect(readProviderOfferMetadata(merged)).toMatchObject({ billingClass: "FREE_LIMITED" });
+  });
+
+  it("does not treat invalid legacy ecosystem metadata as verified", () => {
+    expect(readProviderOfferMetadata({ ecosystem: { billingClass: "FREE_PERMANENT" } })).toBeNull();
+  });
+
   it("accepts normalized ecosystem metadata in the existing model definition contract", () => {
     const result = ProviderModelDefinitionSchema.parse({
       modelId: "model-a",
