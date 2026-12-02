@@ -64,7 +64,7 @@ export class WorkflowEngineService {
     try {
       const existing = await this.repository.findRun(actor.tenantId, runId, projectId);
       if (!existing) throw new Error("WORKFLOW_RUN_NOT_FOUND");
-      if (!["PENDING", "RUNNING", "PAUSED"].includes(existing.status)) throw new Error("WORKFLOW_RUN_NOT_RESUMABLE");
+      if (!["PENDING", "RUNNING", "PAUSED", "WAITING_APPROVAL"].includes(existing.status)) throw new Error("WORKFLOW_RUN_NOT_RESUMABLE");
       const claim = await this.repository.claimRun({ tenantId: actor.tenantId, runId, projectId, workerId, leaseMs: 30_000 });
       if (!claim) throw new Error("WORKFLOW_RUN_ALREADY_CLAIMED");
       fencingToken = claim.fencingToken;
