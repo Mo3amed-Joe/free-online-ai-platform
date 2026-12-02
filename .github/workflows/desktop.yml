@@ -4,14 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches: ["desktop/cross-platform-app"]
+    tags: ["desktop-v*"]
   pull_request:
     paths:
       - "apps/desktop/**"
       - ".github/workflows/desktop.yml"
       - "pnpm-workspace.yaml"
-  push:
-    tags:
-      - "desktop-v*"
 
 permissions:
   contents: read
