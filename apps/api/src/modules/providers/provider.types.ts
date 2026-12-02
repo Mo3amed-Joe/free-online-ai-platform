@@ -20,6 +20,7 @@ export interface ProviderRecord {
 }
 
 export interface ProviderModelRecord {
+  id: string;
   modelId: string;
   capabilities: string[];
   enabled: boolean;
@@ -28,6 +29,7 @@ export interface ProviderModelRecord {
   freeTierStatus: ProviderRecord["freeTierStatus"];
   contextWindow: number | null;
   maxOutputTokens: number | null;
+  rateLimits: Record<string, unknown>;
 }
 
 export interface ProviderRequestScope {
