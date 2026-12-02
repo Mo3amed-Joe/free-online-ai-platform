@@ -120,7 +120,7 @@ These settings are repository/account administration and must be confirmed in Gi
 - npm package name availability and ownership are unverified.
 - npm Trusted Publisher configuration and first OIDC publish require owner action.
 - No stable release exists.
-- Desktop application is not implemented.
+- Initial Electron desktop shell and Windows/macOS/Linux packaging targets are implemented in the open desktop PR; unsigned artifacts, owner signing credentials, clean-machine validation, auto-update/rollback and native Runtime parity remain outstanding.
 - Native Windows/macOS Runtime support is not implemented.
 - Clean-host install, live provider inference, backup/restore, and production deployment acceptance remain unverified.
 - SBOM and signed source-artifact provenance are not yet part of the release assets.
