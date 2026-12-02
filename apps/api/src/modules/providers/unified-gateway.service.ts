@@ -7,6 +7,7 @@ import type {
   ProviderRequestScope,
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
+import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
 
 export interface GatewayUsageRecorder {
   record(input: {
@@ -69,7 +70,7 @@ export class UnifiedGatewayService {
     if (provider.key === "freellmapi" && /^(?:auto(?::|$)|fusion$)/i.test(input.modelKey)) {
       throw new Error("AGGREGATOR_VIRTUAL_ROUTE_REQUIRES_UPSTREAM_POLICY");
     }
-    if (provider.key === "freellmapi" && model.billingMode === "SELF_HOSTED") {
+    if (isLocalAggregatorProviderKey(provider.key) && model.billingMode === "SELF_HOSTED") {
       throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
     if (!isFreeModel(model)) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
