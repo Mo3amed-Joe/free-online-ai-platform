@@ -1,64 +1,121 @@
-# Production Closure Audit — 2026-12-02
+# Production Closure Audit — 2 December 2026
 
-Repository: `online-life/free-ai-platform`
-Reviewed branch: `main`
-Reviewed commit: `db13037862a4c531f8a755274d33accf76892c15`
-Review mode: remote source/configuration inspection through the connected GitHub repository.
-Execution limitation: this review did not execute the repository in a local runtime. Historical test results below are reported as historical evidence, not as fresh verification.
+Repository: `online-life/free-ai-platform`  
+Reviewed main commit: `36181c7226395d61111f68567aa9f09b0acac7df`  
+Review mode: remote source, repository-tree, workflow, package, and documentation inspection through the connected GitHub repository. The application was not executed in a local runtime during this review.
 
 ## Executive decision
 
-**NOT READY TO LABEL AS A STABLE OR PRODUCTION RELEASE.**
+**PRE-RELEASE — NOT CERTIFIED FOR STABLE OR INTERNET-FACING PRODUCTION.**
 
-The repository contains a substantial working codebase: Node.js/TypeScript API, browser UI, PostgreSQL/Prisma persistence, tenant/project scoping and RLS migrations, authentication/session handling, provider routing, and a separately bounded Runtime. The existing README correctly discloses that the project is not production-ready.
+The repository contains a real application foundation: Node.js/TypeScript API, web console, PostgreSQL/Prisma persistence, tenant/project scoping, authentication/session handling, provider routing, constrained agent/workflow execution, and a Linux-only paired Runtime. It is not yet the complete multi-provider, quota-governed agent workforce, native desktop, or universal cross-platform AI platform described in the product vision.
 
-No claim of "zero vulnerabilities" or "zero bugs" is supportable. The review found release-engineering, CI coverage, provenance, installation, and operational-hardening gaps that must be closed and then verified.
+No claim of zero vulnerabilities, bug-free behavior, complete provider compatibility, or 100-trillion monthly token capacity is supported by this review.
 
-## Confirmed findings
+## Repository and release baseline
 
-| ID | Severity | Finding | Evidence |
-|---|---|---|---|
-| PC-001 | Blocker | Source release archive omits the project's `LICENSE` and `NOTICE`. | `scripts/build-release-package.sh` archives selected roots but does not include either file. The release-package test does not assert that they exist in the archive. |
-| PC-002 | High | Source release archive includes all of `docs/`, including internal integration plans, historical audit reports, remediation plans, and internal notes. | Builder includes `docs` wholesale. |
-| PC-003 | High | Public repository contains five SVG brand assets whose provenance was explicitly recorded as unverified. | `docs/reports/FINAL-AUDIT-REPORT.md`; the five `apps/web/assets/free-ai-platform-*.svg` assets are named. |
-| PC-004 | High | Public repository contains a 79-entry skill catalog where every entry is marked `license_status: unverified` and `security_status: pending_review`; it also exposes local absolute source paths. | `skill-registry/catalog.json`; the audit report explicitly recommends excluding `skill-registry/` pending review. |
-| PC-005 | High | CI does not execute the complete Node test suite, PostgreSQL E2E tests, migrations against a least-privilege database role, or Runtime build/typecheck. | `.github/workflows/ci.yml` runs install, Prisma validate/generate, API build/typecheck, web typecheck/build, and Vitest only. |
-| PC-006 | High | The current main branch has no branch protection and the repository has no rulesets. | GitHub branch metadata reports `protected: false`; rulesets endpoint returns an empty list. |
-| PC-007 | High | Security automation is incomplete. The workflow contains no CodeQL, dependency review, secret scan, container scan, or SBOM generation. | Current `.github/workflows/` contains only `ci.yml`; recursive repository tree contains no Dependabot, CodeQL, Semgrep, Trivy, or SBOM workflow/config. |
-| PC-008 | High | Installation is a local-development procedure, not a complete reproducible deployment. | Installation docs explicitly say no Dockerfile/Compose support, no supported OS/PostgreSQL matrix, no production service lifecycle, no TLS provisioning, and no upgrade rollback. |
-| PC-009 | High | The release package is not a complete supported distribution. It requires Node/pnpm and registry access, does not install/manage services, and does not provide a production upgrade/rollback path. | `docs/13-operations/installation-backup-restore.md`. |
-| PC-010 | Medium | Two Node security tests can pass without testing the target code because import failures are converted into `assert.ok(true)`. | `tests/unit/layer-01/security.test.mjs` and `tests/security/layer-01/isolation.test.mjs`; GitHub code search also finds the same fallback in `scripts/build-layer-01.sh`. |
-| PC-011 | Medium | Existing CI actions are referenced by mutable major-version tags rather than immutable commit SHAs. | `.github/workflows/ci.yml` uses `actions/checkout@v4`, `pnpm/action-setup@v4`, and `actions/setup-node@v4`. |
-| PC-012 | Medium | Runtime sandbox E2E tests are conditional on root/Linux and may be skipped in ordinary non-root CI runners. | `tests/e2e/process-sandbox.test.mjs` and `tests/e2e/runtime-workspace-flow.test.cjs`. |
-| PC-013 | Medium | Existing evidence does not establish live external provider inference or production TLS/reverse-proxy operation. | `docs/STATUS.md` and the final audit/readiness reports explicitly mark these as unverified. |
-| PC-014 | Medium | Secret encryption records a key version but has no demonstrated key-ring/rotation migration path. Losing or replacing the master key can make existing provider credentials unreadable. | `apps/api/src/modules/secrets/encryption.ts`; installation docs warn that the master key must remain stable. |
-| PC-015 | Medium | The API's rate limiter is in-process memory state; it is not coordinated across replicas or restarts. | `apps/api/src/main.ts` uses a process-local `Map` for request counters. |
+- Default branch: `main`.
+- Latest main commit reviewed: `36181c7226395d61111f68567aa9f09b0acac7df`.
+- Public repository; no stable GitHub Release/tag was found.
+- Root workspace is private and named `free-ai-mr-joe-platform-workspace`.
+- Publishable CLI source package: `free-ai-mr-joe-platform`, version `0.1.0`, executable `free-ai`; not published to npm.
+- License: Apache-2.0. Copyright notice: `Copyright 2026 Mr. Joe`.
+- No native desktop application project or signed desktop packages are present.
+- Current installers provide application-container/local-evaluation paths; they do not establish native Runtime parity on Windows or macOS.
 
-## Positive controls observed
+## Confirmed implementation
 
-- Public self-registration is disabled.
-- Authentication uses persisted sessions, hashed opaque session tokens, HttpOnly cookies, CSRF token checks, Origin validation, password-change enforcement, lockout logic, and session revocation.
-- Password hashing uses Node scrypt with random salt and timing-safe comparison.
-- Tenant context is applied within Prisma transactions; documentation states tenant tables use FORCE ROW LEVEL SECURITY.
-- Historical verification records 13 migrations applied to disposable PostgreSQL databases, with application E2E run using a non-superuser/non-BYPASSRLS role.
-- Provider routing enforces a verified-free/self-hosted policy in the gateway; provider URLs are validated and the default HTTP(S) transport pins a resolved public destination and rejects redirects.
-- Runtime process execution uses argv-based spawning, Bubblewrap, resource limits, a networkless default tool profile, and refuses to run as root.
-- `.env` files and common secret/key artifacts are ignored by Git; `.env.example` contains placeholders.
-- The README prominently states that production readiness and live-provider inference are not verified.
+- First-owner bootstrap, server-managed browser sessions, tenant/project APIs, permission-checked project access, and audit services.
+- PostgreSQL persistence with Prisma and ordered migrations.
+- Server-side provider credential encryption using AES-256-GCM.
+- Generic remote/local OpenAI-compatible provider adapter and central provider gateway.
+- Provider presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama, and LM Studio.
+- FreeLLMAPI ready-model discovery filtering, route attribution, persisted usage metadata, and a protected read-only usage snapshot endpoint.
+- Model registry, evaluation metadata, health metadata, and model-selection scoring.
+- Agent registry/versioning/evaluation and a constrained model-only workflow step.
+- Database-backed workflow leases, expiry, heartbeat renewal, and fencing-token state writes.
+- Paired Runtime enrollment, heartbeat, workspace list/read/write/delete handlers, and explicitly approved Bubblewrap process execution on Linux.
+- Docker Compose local-evaluation stack and Bash/PowerShell installer scripts.
+- Dedicated npm bootstrap/management CLI source package with verified-release archive/checksum checks and safe refusal when no stable release exists.
+
+## High-priority functional gaps
+
+### Provider ecosystem and protocols
+
+- Most provider entries are presets for the generic OpenAI-compatible protocol, not native vendor-specific integrations.
+- The current adapter supports chat/structured completions, embeddings, and model discovery. Streaming and provider-specific dialects are not implemented; image/audio/video operations are not supported by the current adapter.
+- NVIDIA, Google AI Studio, Cloudflare Workers AI, OpenCode, and OmniRoute have no dedicated production connectors in the current implementation.
+- LiteLLM and Bifrost are currently generic OpenAI-compatible connections, not full management/usage integrations.
+- Claude Code and Codex are external coding clients. The repository contains a design guide only; complete Anthropic Messages and OpenAI Responses gateway endpoints are not implemented.
+- Provider health or model discovery does not prove that a live inference request succeeds.
+
+### Quota and token accounting
+
+- `ProviderQuotaService` defines a reservation/release interface, but no persistent quota repository is wired into the production provider runtime or unified gateway.
+- The gateway explicitly blocks `FREE_LIMITED` provider connections with `PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE`.
+- `ProviderUsage` stores tenant, project, provider, model, optional task, token counts, status, duration, and metadata. It does not attribute usage to a user or agent.
+- There is no atomic quota ledger or enforced independent budget for each provider key, model, user, agent, project, or tenant.
+- FreeLLMAPI usage snapshots are read-only and are not reconciled into local quotas or a complete dashboard.
+- Therefore, independent agent/key quotas and reliable exhaustion-aware scheduling are not implemented.
+
+### Agents and workforce
+
+- Agent selection uses active status, declared capability, and quality score.
+- Workflow AGENT execution requires an active evaluated agent and uses Free-Only/privacy-approved model routing.
+- Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge are implemented.
+- A complete multi-agent planner, durable worker/outbox service, fair scheduling, dead-letter recovery, mid-step checkpoints, and full project lifecycle orchestration are not complete.
+- The freelance/human workforce marketplace, contracts, milestones, timesheets, payments, escrow, and disputes are not implemented as a complete domain.
+
+### Runtime and desktop
+
+- Secure workspace file operations and Bubblewrap process execution are Linux-only.
+- Runtime refuses root execution and requires Linux facilities including Bubblewrap/prlimit and unprivileged user namespaces.
+- The current Compose stack does not provision or start a Runtime worker.
+- Windows/macOS application installation does not imply native Windows/macOS execution sandbox support.
+- No Tauri/Electron desktop shell, signed installer, notarization, updater, or cross-platform sidecar lifecycle is present.
+
+### Security and operations
+
+- The API's request-rate counter is process-local memory in `apps/api/src/main.ts`; it is not a distributed rate limiter across replicas or restarts.
+- Secret encryption stores a key version, but a key-ring rotation and ciphertext migration lifecycle has not been demonstrated. Loss of the master key can make existing credentials unreadable.
+- The source repository does not prove a complete public production deployment: TLS/reverse proxy, external secret manager, firewall/egress policy, monitoring, process supervision, HA, scheduled backups, restore drills, and disaster recovery require deployment-specific implementation and evidence.
+- No live provider inference or clean-host browser journey was demonstrated in this remote repository review.
+- No SBOM and signed release provenance are attached to a stable versioned release.
+- Branch protection/ruleset configuration and protected release permissions still require explicit repository administration.
+
+## Validation evidence
+
+The latest fully completed main-branch workflow evidence available during this review is for commit `ca0f3aa24c4b858cec669130d6a71328ad7370a3`:
+
+- CI: passed.
+- CodeQL: passed.
+- Dependency Audit: passed.
+
+Main subsequently advanced to `36181c7226395d61111f68567aa9f09b0acac7df` with a documentation-only change. The earlier results must not be represented as checks on the later commit.
+
+The current CI includes locked dependency installation, no-test-assets enforcement, documentation-link validation, Prisma validation/client generation, API/Runtime/Web builds, installer and CLI syntax validation, npm package dry-run, production dependency audit, Compose configuration validation, and Windows PowerShell syntax parsing. Gitleaks and CodeQL are separate workflows.
+
+The product owner explicitly requires no tracked automated test files, test fixtures, or test runners. This policy is reflected in the current CI. As a result, the repository has no automated regression, integration, browser, provider-inference, backup/restore, or sandbox acceptance coverage. Historical test results from older commits are not current-tree coverage.
+
+## Repository hygiene findings
+
+The main tree reviewed contains 422 tree entries and no test directories, fixtures, test/spec source files, or Vitest configuration. It does contain obsolete one-off layer/prelaunch generator scripts and internal historical planning artifacts that refer to removed test trees. PR #39 proposes removing 19 obsolete files and correcting stale Runtime/operations documentation; that cleanup is not part of `main` until the PR is merged.
 
 ## Required closure gates
 
-1. Make the source distribution legally and operationally complete: include LICENSE/NOTICE, publish only curated public documentation, exclude unresolved internal material, and test the archive manifest.
-2. Resolve or remove unverified public assets and the unverified skill catalog from the distributable/public surface until provenance and license review are complete.
-3. Replace false-positive security tests with tests that fail when their target module cannot be loaded.
-4. Extend CI to build/typecheck every package, run all applicable unit/contract/integration/E2E suites against disposable least-privilege PostgreSQL roles, and make required security checks visible.
-5. Add CodeQL, dependency review, secret scanning, dependency/license reporting, container scanning when images exist, and SBOM/provenance for releases.
-6. Configure GitHub branch protection/rulesets requiring review and successful checks. This requires repository settings access not exposed by the current connected GitHub tools.
-7. Deliver and test a supported installation/deployment path, health checks, backups/restores, upgrades, rollback, TLS/reverse-proxy guidance, and secret/key recovery.
-8. Define provider integration acceptance using a controlled test account/model and prove successful inference without violating the free-only policy.
-9. Test sandbox boundaries and Runtime lifecycle in the actual supported host/container environments; explicitly document the trust model for any network-enabled engine profile.
-10. Publish a versioned release only after all blockers are closed and CI/release evidence is attached.
+1. Implement a persistent, atomic quota ledger with independent budgets and reservations for provider credentials, provider/model, user, agent, project, and tenant; reconcile provider-reported quotas without treating missing data as unlimited.
+2. Integrate quota reservation and post-response usage settlement into every gateway request path; define idempotency, retry, cancellation, partial usage, and fallback semantics.
+3. Add dedicated provider/gateway connector contracts and explicit compatibility for the desired providers/platforms; verify terms, auth methods, regions, pricing, quotas, and upstream model identity.
+4. Complete protocol adapters for streaming, Anthropic Messages, OpenAI Responses, and any required image/audio/video interfaces before advertising client compatibility.
+5. Implement server-enforced scoped agent tools, isolated Runtime tool bridge, durable worker/outbox, fair scheduling, dead-letter recovery, and resumable checkpoints.
+6. Certify Linux Runtime lifecycle and define native Windows/macOS sandbox strategies before claiming all-OS execution.
+7. Build native desktop packages, signing/notarization, update/rollback lifecycle, and sidecar management.
+8. Demonstrate real authenticated provider inference and full browser setup/use on clean supported hosts.
+9. Complete production deployment controls, secret-key rotation/recovery, distributed rate limiting, monitoring, backup automation, restore drills, and rollback.
+10. Verify npm package-name availability/ownership, configure Trusted Publishing, produce SBOM and signed provenance, and perform clean-host install/upgrade/rollback before publishing.
+11. Configure branch protection, required reviews/checks, and release permissions.
+12. Reassess the no-automated-test-assets policy before stable release. Until it changes, use explicitly approved external/manual verification with auditable evidence; do not claim tests ran.
 
 ## Scope and confidence
 
-This was a repository/configuration review, not a penetration test, code execution session, legal opinion, or proof of absence of vulnerabilities. The findings above are tied to the exact commit reviewed. Historical reports are useful evidence but must be rerun against the current commit before a release is declared stable.
+This is a remote source/configuration review, not code execution, penetration testing, legal advice, or proof that vulnerabilities are absent. Findings are tied to the commit above. Re-run all relevant checks and operational acceptance against the exact release candidate before any stable-release decision.

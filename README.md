@@ -1,123 +1,68 @@
 <p align="center">
-  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Mr. Joe Platform brand banner" width="100%">
+  <img src="docs/assets/brand/repository-banner.png" alt="Free AI Mr. Joe Platform" width="100%">
 </p>
 
-<h1 align="center"><img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Mr. Joe Platform" width="520"></h1>
+<h1 align="center">
+  <img src="docs/assets/brand/free-ai-logo.svg" alt="Free AI Mr. Joe Platform" width="520">
+</h1>
 
 <p align="center">
-  An open-source, self-hosted control plane for AI projects, provider routing, and restricted task execution.
+  <strong>Your self-hosted AI workspace. Your providers. Your policies. Your control.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/online-life/free-ai-platform/actions/workflows/ci.yml">
-    <img src="https://github.com/online-life/free-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI workflow status">
-  </a>
-  <a href="https://github.com/online-life/free-ai-platform/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache License 2.0">
-  </a>
-  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22 or newer">
+  <a href="https://github.com/online-life/free-ai-platform/actions/workflows/ci.yml"><img src="https://github.com/online-life/free-ai-platform/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache-2.0"></a>
+  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22+">
+  <img src="https://img.shields.io/badge/Release-Pre--release-orange" alt="Pre-release">
 </p>
 
-> **Release status: PRE-RELEASE. No stable release is published.** The repository includes a Docker Compose local-evaluation stack and build, static validation, security scans, dependency audit, and container configuration checks. Live-provider inference, complete authenticated browser acceptance, cross-platform Runtime parity, and an internet-facing production deployment are not yet certified. See [current status](docs/STATUS.md).
+> **Pre-release software — not production-certified.** No stable release or npm package has been published. The current repository contains a web console, API, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, a Linux execution Runtime, system-installation scripts, and an unpublished npm CLI source package. Native desktop applications, complete multi-platform Runtime parity, and several advanced integrations remain under development. See [current status](docs/STATUS.md).
 
-**Explore:** [Capabilities](#capabilities) · [Architecture](#architecture) · [Providers](#providers-and-models) · [Installation](#installation) · [Documentation](docs/README.md)
+## What it is
 
-## Overview
+**Free AI Mr. Joe Platform** is a self-hosted control plane for AI projects and model providers. Connect eligible provider accounts and API keys, manage model eligibility, route requests through a central policy layer, organize project work, and dispatch explicitly approved execution jobs to a restricted Runtime.
 
-Free AI Mr. Joe Platform is a self-hostable application for managing AI projects,
-provider and model records, project-scoped requests, and controlled Runtime
-jobs through a central API. It combines a Node.js/TypeScript API, a web
-console, PostgreSQL persistence, and a separately bounded Runtime service.
+The platform is designed to support user-owned provider credentials and local inference. It does not create free provider quotas, bypass provider limits, or turn paid models into free models.
 
-## Capabilities
+## Platform foundations
 
-| Status | Capability |
+| Area | Current scope |
 | --- | --- |
-| Implemented | First-owner bootstrap, server-side browser sessions, tenant/project APIs, and permission-checked project access. |
-| Implemented | Provider/model administration, generic OpenAI-compatible routing, FreeLLMAPI ready-model discovery and upstream route attribution. |
-| Implemented | Paired Runtime management and dispatch of approved work into restricted Linux execution boundaries. |
-| Partially verified | Local gateway presets for FreeLLMAPI, LiteLLM and Bifrost; real external inference and the complete authenticated browser journey are not yet evidenced. |
-| Partially implemented | Model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved model routing; tool execution and durable worker orchestration remain incomplete. |
-| Incomplete | Freelance marketplace, human workforce contracts, payments, disputes and full production service lifecycle. |
+| Provider gateway | Generic OpenAI-compatible remote/local adapters and provider presets |
+| Model intelligence | Model registry, eligibility metadata, health and smart selection foundations |
+| Agents and workflows | Agent registry/evaluation and constrained model-only workflow steps |
+| Projects | Tenant/project foundations, project context and task management |
+| Execution | Paired Runtime and restricted Linux execution boundaries |
+| Security | Server-side provider secrets, sessions, permissions, audit and policy checks |
+| Operations | PostgreSQL, Docker Compose local-evaluation stack, backup/restore scripts |
+| CLI | `free-ai` management command; npm source package prepared but unpublished |
 
-These labels describe implementation state, not a production-readiness guarantee.
+See [architecture](docs/ARCHITECTURE.md), [provider ecosystem contracts](docs/PROVIDER-ECOSYSTEM-CONTRACTS.md), and the [product expansion specification](docs/PRODUCT-EXPANSION-SPEC.md) for implementation detail and planned work.
 
-## Architecture
+## Provider ecosystem
 
-The API is the control plane for identity, authorization, project policy,
-provider routing, and Runtime coordination. PostgreSQL stores application
-state. Paired Runtime services execute approved work within restricted
-boundaries.
+The repository currently includes presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama, and LM Studio. Most cloud presets use the generic OpenAI-compatible protocol; a preset is not proof of a complete native provider integration.
 
-<p align="center">
-  <img src="docs/assets/diagrams/system-overview.png" alt="System overview of the Free AI Mr. Joe Platform control plane, provider gateway, Runtime and PostgreSQL" width="100%">
-</p>
+The platform must classify each upstream model independently. Unknown pricing, paid routes, trial credits, and exhausted quotas must not be silently represented as free. Local gateways do not make their upstream models free. Provider usage, quota, terms, and model availability are controlled by their respective providers.
 
-## Providers and models
-
-The current adapter registry supports:
-- OPENAI_COMPATIBLE for remote HTTPS endpoints.
-- LOCAL_OPENAI_COMPATIBLE for loopback endpoints or the explicitly allowlisted Docker host gateway used by local model servers.
-
-These are protocol-compatible connectors, not dedicated integrations for
-every provider brand. The current presets include OpenRouter, Groq, DeepSeek,
-Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and
-LM Studio. FreeLLMAPI receives ready-model discovery filtering and sanitized
-upstream route attribution, and a protected read-only usage snapshot API
-(`/api/v1/providers/:providerId/usage`); LiteLLM and Bifrost currently use the
-generic OpenAI-compatible adapter. The adapter supports compatible chat
-completions, embeddings, and model discovery. Streaming, image/audio inference, and
-provider-specific API dialects are not supported by this adapter.
-
-The project request flow enforces enabled/available model state, privacy
-approval, and the free/self-hosted billing policy. Unknown pricing is not
-treated as free. Provider health or model discovery does not prove that
-inference works or that a model is free. See
-[provider setup and project requests](docs/13-operations/provider-setup-and-execution.md).
-
-The provider form includes cloud presets and local-host presets for FreeLLMAPI,
-LiteLLM, Bifrost, Ollama and LM Studio. The local presets use
-host.docker.internal to reach the host from Docker. A local gateway process
-being self-hosted does not make its upstream models free: model billing,
-privacy, quotas and commercial terms remain separate. FreeLLMAPI auto/fusion
-virtual routes are blocked by Free-Only policy until an upstream allowlist can
-be enforced before dispatch. Configure local gateways with only the upstream
-routes allowed by your project's policy, and never expose model/gateway ports
-to the public internet.
-
-## Agents and workflows
-
-The workflow engine now supports a constrained model-only AGENT step. It
-requires an active agent version with a passing evaluation and routes through
-the existing smart model router with Free-Only and privacy-approved policy.
-Agents that declare tools are rejected until server-enforced tool grants and
-the isolated Runtime tool bridge are connected. Workflow runs use
-PostgreSQL-backed leases, fencing tokens and heartbeat renewal; pause/cancel
-invalidates the lease and aborts the active provider request. Completed steps
-are checkpointed, but an interrupted active model step is rerun from its last
-completed boundary. A durable outbox/worker service, fair scheduling,
-mid-step checkpoints and tool execution remain incomplete.
-
-## Freelance workspace
-
-A full freelancer marketplace is not yet implemented. Profiles, service
-listings, proposals, contracts, milestone acceptance, timesheets, financial
-ledger, payouts, escrow and disputes remain planned domain work. The current
-projects/tasks/agents/workflows are foundations, not a complete marketplace.
+- [Provider setup and execution](docs/13-operations/provider-setup-and-execution.md)
+- [FreeLLMAPI integration](docs/integrations/FREELLMAPI.md)
+- [Gateway compatibility](docs/integrations/AI-GATEWAY-COMPATIBILITY.md)
 
 ## Installation
 
-Free AI Mr. Joe Platform is installed as a self-hosted application in a managed
-system directory. The dedicated npm CLI package `free-ai-mr-joe-platform` has
-been added to the source tree but is **not published yet**. The npm bootstrap is
-release-gated and will not install a moving `main` branch. Docker Compose runs the API,
-web console, and PostgreSQL with ports bound to loopback for local evaluation.
+The current installation paths are intended for local evaluation and require Docker Compose v2.
 
-### npm CLI (after publication)
+- **Linux:** Bash, Docker Engine, and Docker Compose v2.
+- **macOS:** Bash, Docker Desktop, and Docker Compose v2.
+- **Windows 10/11:** PowerShell 7, Docker Desktop, and WSL 2/Linux containers.
 
-The dedicated package name is `free-ai-mr-joe-platform` and the command is
-`free-ai`. The package is not published yet, so these are **future commands**
-and will work only after a stable GitHub Release and npm publication:
+Start with the [installation guide](docs/INSTALLATION.md) and the [system installation guide](docs/getting-started/system-installation.md). The current system installers are separate from the npm CLI package.
+
+### npm CLI (not yet published)
+
+The intended package is `free-ai-mr-joe-platform`, with the `free-ai` executable. These commands become available only after npm publication and a stable release:
 
 ```bash
 npm install --global free-ai-mr-joe-platform
@@ -125,140 +70,37 @@ free-ai doctor
 free-ai install
 ```
 
-For one-time help without a global installation:
+Do not run the npm install command until the package is visible in the public npm registry. See [npm CLI distribution](docs/NPM-CLI.md).
 
-```bash
-npx free-ai-mr-joe-platform --help
-```
+## Desktop availability
 
-Until publication, use the current platform installer below. Do not attempt to
-install the npm package before it appears in the public npm registry.
+Native Windows, macOS, and Linux desktop application packages are **not present in the current repository**. The web console can be used through the locally installed application stack; this is not the same as a signed native desktop application. Desktop packaging and its update/signing lifecycle remain release work.
 
-### Linux and macOS
+## Security and data ownership
 
-Requirements: Docker Engine/Desktop with Compose v2, Git, and OpenSSL.
+- Provider credentials are managed server-side and encrypted by the platform.
+- Provider calls must pass through model eligibility, privacy, and project policy checks.
+- Unknown model pricing is not treated as free.
+- Runtime operations must be explicitly authorized and restricted.
+- Installation and uninstall flows must preserve user data unless destructive removal is explicitly requested.
 
-User installation (no sudo):
+Read [security policy](SECURITY.md), [privacy](PRIVACY.md), and [threat model](docs/11-security/threat-model.md).
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.sh | bash
-```
+## License and ownership
 
-The app is placed in `~/.local/share/free-ai-platform` and the command in
-`~/.local/bin/free-ai`. If needed, add `export PATH="$HOME/.local/bin:$PATH"`
-to your shell profile.
-
-For a shared Linux installation under `/opt`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.sh | sudo bash -s -- --system
-```
-
-### Windows 10/11
-
-Requirements: Docker Desktop using WSL 2/Linux containers, Git for Windows,
-and PowerShell 7+.
-
-```powershell
-irm https://raw.githubusercontent.com/online-life/free-ai-platform/main/scripts/install.ps1 | iex
-```
-
-The application is placed under `%LOCALAPPDATA%\Programs\FreeAIPlatform`.
-The installer adds the `free-ai` command to the current user's PATH; open a
-new PowerShell window after installation.
-
-### First run and operations
-
-The installer generates a private `.env` containing random database
-credentials, a one-time owner bootstrap token, and a 32-byte provider-secret
-encryption key. It builds and starts the containers, then waits for health
-checks. Open http://127.0.0.1:4173, complete owner setup, save the generated
-credentials, sign in, and change the temporary password.
-
-Read the [system installation guide](docs/getting-started/system-installation.md)
-for first-run token handling and the full `free-ai` command reference. See the
-[npm CLI release guide](docs/NPM-CLI.md) for publication status and future npm
-installation commands. See the
-[npm CLI release guide](docs/NPM-CLI.md) for the package publication state and
-future npm installation commands.
-The separate restricted Runtime worker remains Linux-only and is not started
-by this Compose setup. This is a pre-release local-evaluation installation,
-not a certified internet-facing production deployment.
-
-## Platform command line
-
-After installation, use `free-ai help` to see the management commands. The product identity is **Free AI Mr. Joe Platform**; `free-ai` remains the installed system command for backward compatibility. This is a managed system installation, not an npm package. Run `free-ai doctor` to check host prerequisites and local service health.
-
-Common operations:
-
-```bash
-free-ai status
-free-ai doctor
-free-ai logs
-free-ai restart
-free-ai backup
-free-ai stop
-```
-
-The same command set is available in Windows PowerShell. `free-ai stop`
-preserves PostgreSQL data.
-
-## First use
-
-1. Complete the one-time owner bootstrap and change the temporary password.
-2. Open **Providers**, add a compatible HTTPS endpoint, and enter its API key
-   through the authenticated console.
-3. Test the connection and inspect model pricing, privacy terms, and supported
-   capabilities.
-4. Enable only models whose billing and privacy metadata are verified.
-5. Create a project and send a small, non-sensitive test request.
-
-A real external inference test has not yet been certified on a clean
-installation. Provider setup is not proof of successful inference.
-
-## Technology stack
-
-| Area | Technologies |
-| --- | --- |
-| API and Runtime | Node.js 22+, TypeScript |
-| Web | Static web client served by Node.js |
-| Persistence | PostgreSQL, Prisma |
-| Contracts | TypeScript, Zod |
-| Workspace | pnpm 9.12.0 |
-| Validation | TypeScript/JavaScript checks, application builds, security scans, dependency audit and Compose configuration validation. Automated test suites have been removed from the current source tree by product direction. |
-
-## Operations and security
-
-- Keep .env private and never commit it.
-- Back up PostgreSQL and the exact SECRETS_MASTER_KEY before upgrades.
-- Do not expose the loopback-only Compose ports directly to the internet.
-- Configure TLS, reverse proxy, firewall, external secret management,
-  monitoring, scheduled backups, and recovery before any public deployment.
-- Review [security guidance](docs/SECURITY.md) and [backup/restore](docs/13-operations/installation-backup-restore.md).
+Copyright 2026 Mr. Joe. Licensed under the [Apache License 2.0](LICENSE). The license permits use, modification, and redistribution subject to its terms, including preservation of required notices and attribution. It does not grant rights to the project's trademarks or imply endorsement. See [NOTICE](NOTICE).
 
 ## Documentation
 
-Start at the [documentation index](docs/README.md) for
-[Getting Started](docs/getting-started/installation.md),
-[User Guide](docs/user-guide/README.md),
-[Developer Guide](docs/developer-guide/README.md),
-[Architecture](docs/ARCHITECTURE.md),
-[Provider operations](docs/13-operations/provider-setup-and-execution.md),
-[Security](SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+- [Documentation index](docs/README.md)
+- [Current release status](docs/STATUS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Installation](docs/INSTALLATION.md)
+- [Security](docs/SECURITY.md)
+- [Provider contracts](docs/PROVIDER-ECOSYSTEM-CONTRACTS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Contributing](CONTRIBUTING.md)
 
-## Release criteria
+---
 
-A stable production release requires successful real-provider inference,
-authenticated browser acceptance, deployment-specific TLS/network/security
-configuration, tested backup/restore and upgrades, supported-OS certification,
-an SBOM, signed provenance, and a reviewed release record. Until then this
-repository is a pre-release project and its Compose setup is for local
-evaluation only.
-
-## Privacy
-
-See the [Privacy Policy](PRIVACY.md). Self-hosted operators control infrastructure, retention, backups, and third-party provider configuration.
-
-## License
-
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+<p align="center"><sub>Free AI Mr. Joe Platform · Built for controlled, self-hosted AI work.</sub></p>

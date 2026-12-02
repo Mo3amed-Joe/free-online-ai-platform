@@ -1,35 +1,61 @@
-# Free AI Platform Local Runtime
+# Free AI Mr. Joe Platform Runtime
 
-Node.js client for outbound device enrollment, heartbeat, job polling, cancellation observation, and health-check reporting. It refuses to start as root and requires HTTPS for non-loopback API endpoints. Pairing codes are one-use; device tokens are written with owner-only permissions on Linux.
+The Runtime is a separately installed, unprivileged Linux worker. It enrolls with the API, sends heartbeats, polls for authorized jobs, reports progress/results, observes cancellation, and executes only registered job handlers.
 
-Implemented handlers: `RUNTIME_HEALTH_CHECK`, workspace list/read/write/delete, and explicitly approved `SANDBOX_PROCESS`. Workspace paths and executable command allowlists are configured locally in a mode-0600 JSON file selected by `FREEAI_WORKSPACE_BINDINGS_FILE`; they are never sent to the API. The API dispatches the workspace alias, pairing key, permissions, and operation, and the runtime intersects server grants with local permissions and command allowlists. Delete and process execution require per-job approval. Process jobs run through the Linux Bubblewrap sandbox and fail closed when its prerequisites are absent. File access remains descriptor-anchored.
+## Implemented job handlers
+
+- `RUNTIME_HEALTH_CHECK`: returns basic local runtime health and host metadata.
+- `WORKSPACE_LIST`, `WORKSPACE_READ`, `WORKSPACE_WRITE`, and `WORKSPACE_DELETE`: available only when a local workspace-binding file is configured with `FREEAI_WORKSPACE_BINDINGS_FILE`.
+- `SANDBOX_PROCESS`: available only through a configured workspace binding, a locally allowlisted executable, effective server/local execute permission, explicit per-job approval, and the Linux Bubblewrap/prlimit sandbox.
+
+Workspace operations intersect server-granted permissions with local permissions. Local workspace paths, keys, permissions, and executable allowlists remain on the Runtime host; they are not uploaded to the API. Delete and process execution require explicit approval. File operations use Linux descriptor-anchored access to prevent path traversal and symlink escapes.
+
+## Platform constraints
+
+The current secure workspace implementation and process sandbox are Linux-only. The Runtime refuses to run as root. Process execution requires Bubblewrap, prlimit, unprivileged user namespaces, and a dedicated unprivileged OS account. A Windows or macOS system installer does not imply native Runtime support on those operating systems.
 
 ## Run
 
-Build with `pnpm --filter @free-ai/ai-runtime build`. Start as a dedicated unprivileged OS account with `FREEAI_API_URL` and a short-lived `FREEAI_PAIRING_CODE` for first enrollment. The identity file defaults to `$HOME/.config/free-ai/runtime-device.json`; set `FREEAI_RUNTIME_IDENTITY_FILE` to choose another path. The Runtime creates the parent directory and stores the identity with owner-only permissions. The pairing code is consumed once; subsequent starts load the local device identity. Never put tokens in command-line arguments or logs.
+Build with `pnpm --filter @free-ai/ai-runtime build`. Start as a dedicated unprivileged OS account with:
 
-## Security and ownership
+- `FREEAI_API_URL`: API base URL. HTTPS is required except for loopback development.
+- `FREEAI_PAIRING_CODE`: one-time pairing code for initial enrollment only.
+- `FREEAI_RUNTIME_IDENTITY_FILE`: optional identity-file path; defaults to `$HOME/.config/free-ai/runtime-device.json`.
+- `FREEAI_RUNTIME_HEARTBEAT_MS`: optional heartbeat interval from 1,000 to 60,000 ms; defaults to 5,000 ms.
+- `FREEAI_WORKSPACE_BINDINGS_FILE`: optional path to the local workspace-binding JSON file.
 
-- Owns the outbound runtime client and Linux descriptor-anchored workspace filesystem primitives.
-- Does not own authentication, project authorization, model/provider routing, or sandbox policy.
-- `workspace-access.ts` enforces root directory containment for individual Linux filesystem calls and requires explicit approval for delete operations. It is not process isolation.
-- `process-sandbox.ts` launches only allowlisted executable paths through a fail-closed Linux Bubblewrap sandbox with separate user, PID, network, IPC, and UTS namespaces, read-only system binaries, a writable workspace bind, and `prlimit` CPU, address-space, process, file-size, descriptor, wall-clock, and output bounds. It refuses root execution and honors Runtime cancellation.
+The Runtime stores its device identity in an owner-only file and rejects unsafe file ownership/permissions. Pairing codes are consumed once. Never place credentials in source control, command history, or logs.
 
-## Acceptance evidence
+## Local workspace binding
 
-`tests/runtime/runtime-client.test.ts` covers pairing/heartbeat/job handling/revocation behavior. Workspace access and handler tests exercise actual local file operations, symlink escapes, directory-swap races, local binding configuration, permission intersection, and delete approval. `tests/e2e/runtime-workspace-flow.test.cjs` pairs an unprivileged Runtime with the API, binds a workspace, dispatches approved file and sandbox process jobs, and verifies output, cancellation, and device revocation. `tests/e2e/process-sandbox.test.mjs` verifies filesystem/network isolation and resource termination.
-
-Example local binding file (protect it with mode `0600`, owned by the runtime user):
+Protect the JSON file with owner-only permissions and keep it outside project repositories. Example:
 
 ```json
 {
   "project-a": {
     "path": "/srv/free-ai/workspaces/project-a",
-    "workspaceKey": "copy-the-workspace-key-from-your-trusted-provisioning-flow",
-    "permissions": { "read": true, "write": true, "delete": false, "execute": false },
+    "workspaceKey": "provisioned-workspace-key",
+    "permissions": {
+      "read": true,
+      "write": true,
+      "delete": false,
+      "execute": false
+    },
     "commands": {}
   }
 }
 ```
 
-The local `workspaceKey` must match the key configured for the paired device in Free AI Platform. To enable process execution, set `execute` true only alongside read/write grants and configure a narrow command map, for example `"commands": { "node": "/usr/bin/node" }`. Only command keys in this local map can be requested. Do not place this file in a project repository or expose it through the API.
+The API-supplied workspace alias/key and permission envelope must match this local binding. Effective permissions are the intersection of server and local grants. To enable process execution, set `execute` to true and define a narrow command map, for example `"commands": { "node": "/usr/bin/node" }`. Only command keys in this local map can be requested. Process jobs still require per-job approval and are executed in the restricted sandbox.
+
+## Security boundary
+
+- The API remains authoritative for authentication, tenant/project authorization, and server-side job grants.
+- The Runtime does not own provider credentials or model routing.
+- Workspace file access is not process isolation; untrusted commands must use `SANDBOX_PROCESS`.
+- The default process profile has no network access. Any future network-enabled engine profile requires separate authorization and risk review.
+- Runtime revocation invalidates the device credential and requests cancellation of queued/running jobs.
+
+## Verification status
+
+The current repository policy excludes tracked automated test files and fixtures. This README therefore documents implemented source behavior, not automated test coverage. CI performs build/static/security/configuration validation but does not provide Runtime integration or sandbox acceptance coverage. See [current release status](../../docs/STATUS.md).
