@@ -1,6 +1,6 @@
 import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
-import { ecosystemCatalog, ecosystemCatalogItems } from "./provider-ecosystem-catalog.js";
+import { ecosystemCatalog, ecosystemCatalogItems, ecosystemCatalogUniqueCount } from "./provider-ecosystem-catalog.js";
 
 const pages = ["dashboard", "projects", "agents", "models", "providers", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
@@ -641,7 +641,7 @@ function renderEcosystemCatalog() {
     }).join("");
     return `<details class="ecosystem-catalog-group"><summary>${escapeHtml(group.category)} <span>${group.names.length}</span></summary><div class="ecosystem-catalog-grid">${items}</div></details>`;
   }).join("");
-  return `<section class="panel ecosystem-catalog-panel"><div class="panel-heading"><div><div class="eyebrow">ECOSYSTEM COVERAGE</div><h2>Provider and connector catalog</h2></div><span class="policy-tag">${ecosystemCatalogItems.length} entries</span></div><p class="panel-description">This is the requested ecosystem inventory, not a claim that every entry already has a working connector. A connector is enabled only after protocol, authentication, model discovery, pricing, terms, region, quota, privacy and security checks pass. Unknown offers stay outside free-only agent routing.</p><label class="ecosystem-catalog-search-label" for="ecosystem-catalog-search">Search providers, gateways and clients</label><input id="ecosystem-catalog-search" type="search" placeholder="Search the ecosystem catalog…" autocomplete="off"/><p class="ecosystem-catalog-empty hidden" id="ecosystem-catalog-empty">No catalog entries match this search.</p><div class="ecosystem-catalog-groups">${groups}</div></section>`;
+  return `<section class="panel ecosystem-catalog-panel"><div class="panel-heading"><div><div class="eyebrow">ECOSYSTEM COVERAGE</div><h2>Provider and connector catalog</h2></div><span class="policy-tag">${ecosystemCatalogUniqueCount} services · ${ecosystemCatalogItems.length} category mappings</span></div><p class="panel-description">This is the requested ecosystem inventory, not a claim that every entry already has a working connector. A connector is enabled only after protocol, authentication, model discovery, pricing, terms, region, quota, privacy and security checks pass. Unknown offers stay outside free-only agent routing.</p><label class="ecosystem-catalog-search-label" for="ecosystem-catalog-search">Search providers, gateways and clients</label><input id="ecosystem-catalog-search" type="search" placeholder="Search the ecosystem catalog…" autocomplete="off"/><p class="ecosystem-catalog-empty hidden" id="ecosystem-catalog-empty">No catalog entries match this search.</p><div class="ecosystem-catalog-groups">${groups}</div></section>`;
 }
 
 async function renderProviders() {
