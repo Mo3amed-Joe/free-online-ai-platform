@@ -1,65 +1,76 @@
-# Provider presets and gateway connectors
+# Provider presets and ecosystem connector coverage
 
-This guide describes the currently configured OpenAI-compatible presets. A preset supplies an endpoint and documentation link; it does not prove that a provider key is valid, a model is available, or inference is free.
+The application has two distinct layers:
 
-## Cloud providers
+1. **Ecosystem catalog** — the inventory in `apps/web/src/provider-ecosystem-catalog.js`. It includes coding clients, hosted gateways, self-hosted gateways, direct providers, inference services, cloud AI platforms, local model servers, multimodal APIs and API-management infrastructure.
+2. **Executable connectors** — provider adapters and presets that have actually been implemented and verified. A catalog entry is not automatically an executable connector.
 
-| Provider | Base URL | Protocol | Pricing classification |
-| --- | --- | --- | --- |
-| OpenRouter | `https://openrouter.ai/api/v1` | OpenAI-compatible | Unknown until verified |
-| Groq | `https://api.groq.com/openai/v1` | OpenAI-compatible | Unknown until verified |
-| DeepSeek | `https://api.deepseek.com` | OpenAI-compatible | Unknown until verified |
-| Cerebras | `https://api.cerebras.ai/v1` | OpenAI-compatible | Unknown until verified |
-| Mistral | `https://api.mistral.ai/openai/v1` | OpenAI-compatible | Unknown until verified |
-| Fireworks AI | `https://api.fireworks.ai/inference/v1` | OpenAI-compatible | Unknown until verified |
-| NVIDIA NIM | `https://integrate.api.nvidia.com/v1` | OpenAI-compatible | Unknown until verified |
-| xAI / Grok | `https://api.x.ai/v1` | OpenAI-compatible | Unknown until verified |
-| Google AI Studio | `https://generativelanguage.googleapis.com/v1beta/openai/` | Gemini OpenAI-compatibility layer | Unknown until verified |
-| Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1` | OpenAI-compatible | Unknown until verified |
+The workspace Providers page exposes the full searchable catalog. Entries marked `CATALOG_ONLY` are visible for coverage planning, but must not be described as connected, production-supported, free, or compatible until their integration gates pass.
 
-For Cloudflare, replace `ACCOUNT_ID` with the account identifier from the Cloudflare dashboard before saving the provider. Use a Cloudflare API token with only the permissions required for Workers AI. The OpenAI-compatible Workers AI API currently documents chat-completions and embeddings; other operations are not implied by this preset.
+## Integration classification
 
-Google's OpenAI-compatible endpoint is a compatibility layer, not full Gemini API parity. Provider-native tools, modalities, parameters and streaming behavior may differ. Use a dedicated native adapter before claiming full Gemini feature coverage.
-
-## Local and gateway connectors
-
-| Connector | Container-reachable base URL | Notes |
+| Kind | Examples | What the platform must implement |
 | --- | --- | --- |
-| FreeLLMAPI | `http://host.docker.internal:3001/v1` | Run FreeLLMAPI locally and use its unified key. It is a local gateway, not the hosted free quota of this platform. |
-| OmniRoute | `http://host.docker.internal:20128/v1` | Run OmniRoute locally, create a gateway key, and use a model ID returned by its `/v1/models` endpoint. |
-| LiteLLM | `http://host.docker.internal:4000/v1` | Local OpenAI-compatible gateway. |
-| Bifrost | `http://host.docker.internal:8080/v1` | Local OpenAI-compatible gateway. |
-| Ollama | `http://host.docker.internal:11434/v1` | Local inference; no cloud provider key required by default. |
-| LM Studio | `http://host.docker.internal:1234/v1` | Local inference; enable its local server first. |
-| vLLM | `http://host.docker.internal:8000/v1` | Local OpenAI-compatible server. |
-| SGLang | `http://host.docker.internal:30000/v1` | Local OpenAI-compatible server. |
+| Coding-agent client | Claude Code, Codex CLI, Cline, OpenCode, Roo Code, Goose, Cursor | Client protocol endpoint, authentication, project/session lifecycle, streaming, tool permissions and version acceptance |
+| Hosted gateway / aggregator | OpenRouter, Vercel AI Gateway, Eden AI, Requesty, Portkey, Unify, CometAPI | Provider auth, model discovery, upstream attribution, routing, usage, pricing and quota reconciliation |
+| Self-hosted gateway | OmniRoute, FreeLLMAPI, LiteLLM, Bifrost, New API, One API, CLIProxyAPI | Local/remote endpoint validation, gateway key vaulting, health, model discovery, per-upstream billing and usage attribution |
+| Direct model provider | OpenAI, Anthropic, Google AI, DeepSeek, Mistral, Cohere, xAI, Z.ai | Native auth and protocol adapter, model catalogue, official terms, price, limits, regions and usage |
+| Inference provider | Groq, Cerebras, SambaNova, Together AI, NVIDIA NIM, Cloudflare Workers AI | Inference protocol, key scopes, model/region availability, quota and usage |
+| Cloud AI platform | Bedrock, Azure AI Foundry, Vertex AI, watsonx, OCI Generative AI | Cloud IAM, account/project/region configuration, native request signing and billing attribution |
+| Local model server | Ollama, LM Studio, LocalAI, vLLM, llama.cpp, SGLang | Local endpoint discovery, process/health checks, model inventory, local resource metering and access controls |
+| Multimodal API | fal.ai, Replicate, Runway, Kling, Luma, Stability AI, ElevenLabs, Deepgram | Task-specific image/video/audio jobs, asynchronous status, asset handling, usage and content safety |
+| API management | Kong, APISIX, Tyk, Higress, Envoy, agentgateway | Gateway deployment/configuration and policy integration; these are not automatically model providers |
 
-These hostnames are intended for the platform API running inside Docker Desktop/Engine. If a gateway runs on another machine, use its reachable HTTPS URL and apply an explicit network policy. LiteLLM, Bifrost, FreeLLMAPI and OmniRoute are routing gateways, not proof of local model inference; their preset billing classification remains UNKNOWN because the upstream model may be paid. Only Ollama, LM Studio, vLLM and SGLang are marked SELF_HOSTED by these presets.
+Some products legitimately appear in more than one category. The catalog keeps category roles separate; duplicate names across roles do not imply duplicate model providers.
 
-## Custom gateway
+## Current executable presets
 
-For an endpoint not listed above, add a provider using the existing OpenAI-compatible or local OpenAI-compatible provider type. Supply its exact API root ending in `/v1`, authentication mode, API key, and a model identifier obtained from that gateway. Do not append `/chat/completions` to the base URL.
+The current preset file is `apps/web/src/provider-presets.js`. It contains endpoint presets for a subset of providers and local gateways, mostly using the generic OpenAI-compatible adapter. This does **not** establish native protocol parity or a dedicated integration for every listed company.
 
-`omniroute.online`, other hosted routers, and private gateway deployments must be configured using their actual API base URL and authentication instructions. Do not infer an endpoint from a brand name or domain alone.
+Every cloud preset starts with `pricingMode: UNKNOWN` and `freeTierStatus: UNKNOWN`. Local inference endpoints may be classified as `SELF_HOSTED`; a local gateway that proxies remote upstreams must retain each upstream model's own billing classification.
 
-## OpenCode and coding-agent clients
+## Free-only agent policy
 
-OpenCode is a coding-agent client, not itself an inference provider. It can be configured to call an OpenAI-compatible server such as a platform-connected local gateway. The platform's current provider preset is OmniRoute/FreeLLMAPI as an upstream gateway; native OpenCode project/session orchestration is a separate integration and is not claimed by these provider presets.
+The model offer—not the provider brand or gateway—is the unit of free/paid classification:
 
-## Free-only policy and quotas
+- `FREE_PERMANENT`: official pricing evidence confirms no charge for the exact model, region and account conditions.
+- `FREE_LIMITED`: official documentation confirms a free allowance with quotas or a reset window.
+- `TRIAL_CREDIT`: promotional or time-limited credits; never presented as permanent free.
+- `PAID`: paid usage or subscription requirement.
+- `SELF_HOSTED`: inference runs on the user's own local/hosted compute; compute and infrastructure costs remain the operator's responsibility.
+- `UNKNOWN`: insufficient, expired or conflicting evidence.
 
-- All presets default to `pricingMode: UNKNOWN` and `freeTierStatus: UNKNOWN`, except local gateways marked `SELF_HOSTED`.
-- Never change an offer to `FREE_PERMANENT` based only on a provider name, marketing page, community list, or model availability.
-- Record the exact model ID, region, account prerequisites, official pricing/limits evidence, verification timestamp and expiry before enabling free-only routing.
-- Provider quotas belong to the upstream account/key. The platform must not rotate accounts or credentials to bypass quotas or provider terms.
-- If the upstream does not return usage, mark usage unavailable or estimated; do not fabricate remaining quota.
+Only verified `FREE_PERMANENT`, verified `FREE_LIMITED` within an enforced remaining quota, and explicitly allowed `SELF_HOSTED` models may be routed to free-only agents. Trial and paid offers remain in the separate paid/experimental area unless the user explicitly authorizes them there. Unknown offers fail closed.
 
-## Official protocol references
+For each model offer, store the exact model ID, source provider, region, account prerequisites, protocol/capabilities, official pricing and terms URLs, RPM/TPM/RPD/TPD/concurrency limits, reset window/time zone, privacy and retention terms, observed usage, verification timestamp and expiry. Quota reservations must be attributed to tenant, user, agent, project, credential, provider and model. Never rotate keys or accounts to bypass provider limits.
 
-- [NVIDIA NIM API reference](https://docs.api.nvidia.com/nim/reference/llm-apis)
-- [xAI API reference](https://api.x.ai/docs/)
-- [Google Gemini OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)
-- [Cloudflare Workers AI OpenAI compatibility](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/)
-- [FreeLLMAPI API reference](https://github.com/emmgmm/FreeLLMAPI/blob/main/docs/en/api/01-rest-api.md)
-- [OmniRoute API reference](https://github.com/cheaper-inference/OmniRoute)
-- [OpenCode model/provider configuration](https://opencode.ai/docs/models)
+## FreeLLMAPI model discovery
+
+For a user-owned FreeLLMAPI instance exposing the endpoint shown in its configuration, the operator can inspect the model IDs with:
+
+```sh
+curl -fsS http://127.0.0.1:3001/v1/models \
+  -H "Authorization: Bearer $FREELLMAPI_API_KEY" \
+  | jq -r '.data[].id'
+```
+
+The endpoint and key are user-configured values; do not assume every installation uses port 3001 or the same authentication key. Model discovery returns IDs, not proof that those models are free or that quota is available. Preserve upstream model attribution and reconcile usage before enabling a model for agents.
+
+## Client integration boundaries
+
+Claude Code, Codex CLI, Cline, OpenCode, Qwen Code, Roo Code, Goose, Crush, Kilo, Cursor and the other coding clients are not upstream model providers. Supporting them requires compatible client-facing APIs and session/tool semantics. A provider's OpenAI-compatible endpoint alone does not prove that the platform can act as a compatible gateway for all clients. Never expose upstream provider keys to a coding client; issue scoped platform credentials and enforce project, model, free-only and tool policies at the gateway.
+
+## Required connector acceptance gates
+
+1. Official API and version identified; protocol and streaming behavior documented.
+2. Authentication, key scopes, rotation, secret storage and revocation verified.
+3. Model discovery and exact model-ID preservation verified.
+4. Pricing/free tier, terms, region, account requirements and limits captured from official sources.
+5. Quota reservation, settlement, reset and upstream attribution implemented.
+6. Privacy, retention, data residency and training policies recorded.
+7. SSRF protections, DNS/IP validation, TLS, redirect restrictions and egress policy applied to custom endpoints.
+8. Errors, retries, idempotency, rate limits and cancellation mapped safely.
+9. Usage reconciliation and audit attribution verified.
+10. Native desktop/runtime and API compatibility acceptance recorded before the entry is marked production-supported.
+
+A catalog entry remains `CATALOG_ONLY` until these gates have evidence. Do not claim that every listed service is already connected merely because it appears in the inventory.
