@@ -2,7 +2,7 @@
 
 Repository: `online-life/free-online-ai-platform`  
 Reviewed baseline: `366d7290a69511bf755fdd5193b39180b0281ed2`  
-Review method: remote GitHub tree, source, package, workflow, PR and documentation inspection. No local deployment, provider API call, penetration test, or clean-host install was performed.
+Review method: remote GitHub tree and reference inventory, plus targeted inspection of critical provider, quota, secret-vault, authentication, authorization, Runtime, CLI, desktop, migration, workflow and documentation paths. This is not yet a line-by-line manual review of every one of the 283 tracked files; a complete module-by-module file review remains open. No local deployment, live provider API call, penetration test, or clean-host install was performed.
 
 ## Executive decision
 
