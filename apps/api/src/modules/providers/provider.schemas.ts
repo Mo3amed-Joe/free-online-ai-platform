@@ -27,11 +27,11 @@ const ProviderDefinitionFieldsSchema = z.object({
       return;
     }
     const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-    const loopback = ["localhost", "127.0.0.1", "::1"].includes(hostname);
-    if (isIP(hostname) && !loopback) {
-      context.addIssue({ code: "custom", message: "Use a DNS provider hostname or explicit loopback endpoint" });
+    const localEndpoint = ["localhost", "127.0.0.1", "::1", "host.docker.internal"].includes(hostname);
+    if (isIP(hostname) && !localEndpoint) {
+      context.addIssue({ code: "custom", message: "Use a DNS provider hostname or explicit local endpoint" });
     }
-    if (url.username || url.password || url.hash || (url.protocol !== "https:" && !(loopback && url.protocol === "http:"))) {
+    if (url.username || url.password || url.hash || (url.protocol !== "https:" && !(localEndpoint && url.protocol === "http:"))) {
       context.addIssue({ code: "custom", message: "Provider URL must use HTTPS and contain no credentials" });
     }
   }),
@@ -64,7 +64,7 @@ export function isLocalProviderEndpoint(value: string): boolean {
   let url: URL;
   try { url = new URL(value); } catch { return false; }
   const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "::1") return true;
+  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "::1" || hostname === "host.docker.internal") return true;
   return isIP(hostname) === 4 && hostname.startsWith("127.");
 }
 
