@@ -15,6 +15,8 @@ export class PrismaProviderUsageRecorder implements GatewayUsageRecorder {
         providerId: input.providerId,
         ...(model ? { providerModelId: model.id } : {}),
         requestId: input.requestId,
+        ...(input.scope.userId ? { requestingUserId: input.scope.userId } : {}),
+        ...(input.scope.agentId ? { agentId: input.scope.agentId } : {}),
         ...(input.taskId ? { taskId: input.taskId } : {}),
         operation: input.operation,
         status: input.success ? "SUCCEEDED" : "FAILED",
