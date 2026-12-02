@@ -1,6 +1,6 @@
 # FreeLLMAPI Integration — Architecture and Acceptance Plan
 
-Status: **Target integration specified; adapter implementation and live smoke tests are not complete.**
+Status: **Initial connector behavior implemented in PR #16; authenticated usage synchronization and live smoke tests remain incomplete.**
 
 Reference implementation: [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi)  
 Catalog: [freellmapi.co/models](https://freellmapi.co/models)  
@@ -65,7 +65,7 @@ FreeLLMAPI documents these compatible surfaces:
 | Video generation | `POST /v1/videos/generations` | Later; asynchronous job lifecycle required |
 | MCP | `/mcp` | Separate agent/tool connector, not an inference-provider adapter |
 
-The existing Free AI OpenAI-compatible adapter currently supports chat/structured output, embeddings, and model discovery; it does not yet preserve response headers or implement streaming/media/Anthropic/Gemini/MCP. Do not advertise those surfaces as integrated until their adapters and end-to-end tests exist.
+The generic Free AI OpenAI-compatible adapter supports chat/structured output, embeddings and model discovery. PR #16 adds the FreeLLMAPI local preset, requests only ready models for the reserved provider key `freellmapi`, and preserves sanitized `X-Routed-Via`, fallback-attempt and fallback-trail response headers through the project AI execution response. It still does not implement authenticated usage synchronization, streaming, media, Anthropic, Gemini or MCP. Do not advertise those surfaces as integrated until their adapters and end-to-end tests exist.
 
 ## 4. Model discovery and routing modes
 
@@ -176,12 +176,12 @@ Free AI must support the free snapshot without a Premium key. If an operator cho
 ## 10. Implementation sequence
 
 1. Finish and pass the current provider ecosystem contract PR.
-2. Add a FreeLLMAPI setup preset using the existing local OpenAI-compatible connector; keep it disabled by default.
-3. Add model discovery filtering for `execution_status=ready` and virtual routing IDs.
-4. Extend the adapter to preserve selected response headers and route metadata.
+2. [Implemented in PR #16] Add a FreeLLMAPI setup preset using the existing local OpenAI-compatible connector; it remains disabled until the operator configures it.
+3. [Implemented in PR #16] Add model discovery filtering for `execution_status=ready` for the reserved provider key `freellmapi`, preserving virtual routing IDs returned by the gateway.
+4. [Implemented in PR #16] Preserve selected response headers and sanitized route metadata through the adapter and project AI execution API.
 5. Add a read-only, opt-in usage sync using `GET /v1/usage`.
-6. Add quota reservation/deduplication and route attribution tests.
-7. Add dedicated Responses, Anthropic, Gemini, and media adapters only after protocol-specific contracts exist.
+6. Add durable quota reservation/deduplication and route attribution reconciliation tests.
+7. Add dedicated Responses, Anthropic, Gemini, streaming and media adapters only after protocol-specific contracts exist.
 8. Run live smoke tests only against an operator-owned local instance and explicitly supplied keys.
 
 No live external calls, provider account creation, or installation on the user's machine are performed by this specification.
