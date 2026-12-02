@@ -78,7 +78,7 @@ export ANTHROPIC_AUTH_TOKEN="$FREE_AI_GATEWAY_TOKEN"
 claude
 ```
 
-The gateway must expose the Anthropic Messages API at the path Claude Code requests, preserve the required Anthropic headers and content blocks, and stream valid server-sent events. The token must be a scoped Free AI gateway credential, not a Claude.ai subscription session token.
+The gateway must expose the Anthropic Messages API at the path Claude Code requests, preserve the required Anthropic headers and content blocks, and stream valid server-sent events. The token must be a scoped Free AI gateway credential, not a Claude.ai subscription session token. Claude Code must remain the unmodified binary distributed by Anthropic; the platform may provide configuration guidance but must not modify the binary or disable its built-in authentication methods.
 
 ### Codex CLI (future)
 
@@ -102,14 +102,14 @@ export FREE_AI_GATEWAY_TOKEN="<scoped-token-issued-by-free-ai>"
 codex
 ```
 
-Codex appends the Responses endpoint to the configured base URL. The gateway must implement the Responses API contract and streaming lifecycle; a Chat Completions-only endpoint is insufficient.
+Codex appends the Responses endpoint to the configured base URL. The gateway must implement the Responses API contract and streaming lifecycle; a Chat Completions-only endpoint is insufficient. Put custom provider configuration in the user's `~/.codex/config.toml`: current Codex documentation says project-local `.codex/config.toml` cannot override `model_provider` or `model_providers`.
 
 ## 8. Authentication, billing, and execution boundaries
 
 - The platform's current API authenticates browser and API requests with user sessions. It does not yet issue dedicated, revocable, project-scoped gateway tokens for third-party coding clients.
 - No `/v1/messages` or `/v1/responses` endpoint is implemented in this repository today.
 - The current OpenAI-compatible adapter does not support streaming. This blocks a complete interactive coding-client integration.
-- Do not collect, proxy, store, or reuse Claude.ai subscription cookies, OAuth sessions, or plan credentials to obtain inference for other users. Anthropic's published terms distinguish user-owned API/provider credentials from intermediating Claude.ai login credentials or session tokens.
+- Do not collect, proxy, store, or reuse Claude.ai subscription cookies, OAuth sessions, or plan credentials to obtain inference for other users. Anthropic's published terms prohibit third-party developers from offering Claude.ai login in their own applications or routing Free/Pro/Max/Ultra subscription credentials on users' behalf. Claude Code must be installed and run unmodified, and each end user must authenticate with their own eligible API key, subscription plan, or third-party provider credential under their own agreement.
 - The intended free route uses the user's authorized API key for an upstream provider whose model is independently verified as free, or a local self-hosted model. The client gateway must display the actual upstream model and provider; it must not impersonate a Claude or OpenAI model.
 - Claude Code and Codex execute tools in the user's local environment according to their own permission/sandbox settings. That local tool execution is not automatically governed by the platform's isolated Runtime. A future bridge must be explicit, separately authorized, and fail closed.
 - No feature may bypass provider quotas, account eligibility, regional limits, subscription entitlements, or rate limiting.
