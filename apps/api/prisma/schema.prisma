@@ -996,6 +996,8 @@ model ProviderUsage {
   providerId String
   providerModelId String?
   requestId String
+  requestingUserId String? @db.Uuid
+  agentId String?
   taskId String?
   operation String
   status String
@@ -1011,6 +1013,8 @@ model ProviderUsage {
   provider ProviderConnection @relation(fields: [tenantId, providerId], references: [tenantId, id], onDelete: Restrict)
   model ProviderModel? @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Restrict)
   @@index([tenantId, requestId])
+  @@index([tenantId, requestingUserId, createdAt])
+  @@index([tenantId, agentId, createdAt])
   @@index([tenantId, projectId, createdAt])
   @@index([providerId, createdAt])
   @@map("provider_usage")
@@ -1193,6 +1197,8 @@ model ProviderQuotaReservation {
   providerModelId String
   credentialScopeHash String
   requestId String
+  requestingUserId String? @db.Uuid
+  agentId String?
   idempotencyKey String
   status String @default("RESERVED")
   reservedInputTokens Int @default(0)
@@ -1208,6 +1214,8 @@ model ProviderQuotaReservation {
   @@unique([tenantId, idempotencyKey])
   @@unique([tenantId, requestId])
   @@index([tenantId, projectId, status, expiresAt])
+  @@index([tenantId, requestingUserId, createdAt])
+  @@index([tenantId, agentId, createdAt])
   @@index([providerId, providerModelId, credentialScopeHash, createdAt])
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
