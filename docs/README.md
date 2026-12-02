@@ -46,7 +46,8 @@ check [current status](STATUS.md) before relying on them.
 
 ## Deployment and operations
 
-- [Docker Compose quick start](getting-started/docker-compose.md)
+The current deployment path uses native Node.js processes and a separately managed PostgreSQL service. Docker and container orchestration are not part of this project.
+
 - [Manual installation and first run](getting-started/installation.md)
 - [Local installation, backup, and restore](13-operations/installation-backup-restore.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
