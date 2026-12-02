@@ -62,6 +62,7 @@ jobs:
           if ($before -ne $after) { throw 'Installer overwrote an existing .env file.' }
           $acl = (icacls.exe $envFile) -join ' '
           if ($LASTEXITCODE -ne 0 -or $acl -match 'Everyone|BUILTIN\\Users') { throw 'Generated .env ACL is not sufficiently restricted.' }
+          Set-Location $env:GITHUB_WORKSPACE
           Remove-Item $temp -Recurse -Force
 
   validate:
