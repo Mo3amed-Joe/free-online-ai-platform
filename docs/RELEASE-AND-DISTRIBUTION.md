@@ -20,7 +20,7 @@ The PR source configuration is prepared for the target slug. Do not merge or rel
 
 ## 2. npm registry name and ownership
 
-A repository name does not reserve an npm package name. Before first publication:
+**Intended npm owner:** `mr_joe_online`. Confirm this locally with `npm whoami`; do not send credentials or tokens in chat. A repository name does not reserve an npm package name. Before first publication:
 
 1. Sign in to the intended npm owner account.
 2. Verify the exact unscoped name `free-online-ai-platform` in npm's registry/package settings.
