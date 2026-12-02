@@ -75,9 +75,7 @@ These source-evaluation paths create a local Docker Compose stack. The npm packa
 
 ## Repository hygiene and validation policy
 
-The Git tree at the PR #45 merge commit contains 300 tracked blobs and no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for that exact tree; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma/Compose and packaging checks, not regression or end-to-end test coverage.
-
-The documentation tree contains 75 Markdown files. It includes both older numbered architecture/security/ADR material and a newer architecture/contracts/security structure. No bulk deletion is safe until references from source, workflows, docs indexes, agent instructions and release packaging have been checked. Historical specifications must be labeled as such or consolidated rather than silently deleted.
+The PR #45 merge baseline contained 300 tracked blobs and 81 Markdown files under `docs/`. The hardening branch now contains 283 tracked blobs and 68 Markdown files after reference-checked removal of 12 superseded documentation files, two obsolete internal report artifacts, two moving-branch installers and one hardcoded host preflight script. The current tree has no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for the current branch; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma/Compose and packaging checks, not regression or end-to-end test coverage.
 
 ## npm first-stable-release policy
 
