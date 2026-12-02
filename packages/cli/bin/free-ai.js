@@ -5,6 +5,7 @@ import { createReadStream, createWriteStream, closeSync, openSync } from "node:f
 import { chmod, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { createServer } from "node:net";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 
@@ -100,13 +101,29 @@ async function loadConfig(root) {
   return { envPath, values };
 }
 
+async function allocateLoopbackPort() {
+  return await new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close(() => reject(new Error("Could not allocate a loopback service port.")));
+        return;
+      }
+      server.close(error => error ? reject(error) : resolve(address.port));
+    });
+  });
+}
+
 async function ensureConfig(root) {
   const { envPath, values } = await loadConfig(root);
   if (!values.BOOTSTRAP_TOKEN) values.BOOTSTRAP_TOKEN = randomBytes(32).toString("hex");
   if (!values.SECRETS_MASTER_KEY) values.SECRETS_MASTER_KEY = randomBytes(32).toString("base64");
   if (!values.SECRETS_KEY_VERSION) values.SECRETS_KEY_VERSION = "v1";
-  if (!values.API_PORT) values.API_PORT = "3000";
-  if (!values.WEB_PORT) values.WEB_PORT = "4173";
+  if (!values.API_PORT) values.API_PORT = String(await allocateLoopbackPort());
+  if (!values.WEB_PORT) values.WEB_PORT = String(await allocateLoopbackPort());
+  if (values.API_PORT === values.WEB_PORT) values.WEB_PORT = String(await allocateLoopbackPort());
   if (!values.API_HOST) values.API_HOST = "127.0.0.1";
   if (!values.WEB_HOST) values.WEB_HOST = "127.0.0.1";
   const body = [
@@ -413,6 +430,8 @@ async function backupDatabase(root, destination) {
   const args = ["--format=custom", "--no-owner", "--no-acl", "--file", temporary,
     "--host", url.hostname, "--port", url.port || "5432", "--username", decodeURIComponent(url.username),
     "--dbname", decodeURIComponent(url.pathname.slice(1))];
+  const sslmode = url.searchParams.get("sslmode");
+  if (sslmode && ["disable", "allow", "prefer", "require", "verify-ca", "verify-full"].includes(sslmode)) args.push(`--sslmode=${sslmode}`);
   const child = spawn("pg_dump", args, { env, windowsHide: true, stdio: "inherit" });
   const code = await new Promise((resolve, reject) => { child.once("error", reject); child.once("close", resolve); });
   if (code !== 0) { await rm(temporary, { force: true }); throw new Error("pg_dump failed; the incomplete backup was removed."); }
