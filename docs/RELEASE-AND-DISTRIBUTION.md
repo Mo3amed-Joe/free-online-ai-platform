@@ -20,7 +20,7 @@ The PR source configuration is prepared for the target slug. Do not merge or rel
 
 ## 2. npm registry name and ownership
 
-A repository name does not reserve an npm package name. Before first publication:
+**Intended npm owner:** `mr_joe_online`. Confirm this locally with `npm whoami`; do not send credentials or tokens in chat. A repository name does not reserve an npm package name. Before first publication:
 
 1. Sign in to the intended npm owner account.
 2. Verify the exact unscoped name `free-online-ai-platform` in npm's registry/package settings.
@@ -91,13 +91,13 @@ The current CLI intentionally blocks transactional archive upgrades until databa
 
 ## 6. Desktop release matrix
 
-**Desktop is not implemented in the current repository.** The product specification proposes Tauri 2, but no native desktop project or signed desktop artifacts exist yet.
+**A first Electron desktop shell now exists under `apps/desktop`.** It can bootstrap the npm CLI (Node.js 22+ and npm required), then delegates local service lifecycle to the CLI and Docker Compose. It does not bundle Docker, a database engine, or a cross-platform native Runtime. Matrix packaging is available through `.github/workflows/desktop.yml`; artifacts are unsigned CI outputs, not production-certified installers.
 
 | OS | Current status | Required before claiming support |
 | --- | --- | --- |
-| Windows 10/11 | Docker-based PowerShell installer only | Native app shell, signed MSI/EXE, secure credential storage, lifecycle supervision, upgrade/rollback and clean-machine validation |
-| macOS | Docker-based Bash installer only | Native app shell, signed/notarized DMG/APP, Keychain integration, lifecycle supervision and Intel/Apple Silicon validation |
-| Linux | Docker-based Bash installer only | Native app shell, AppImage/DEB/RPM, Secret Service integration, lifecycle supervision and clean distro validation |
+| Windows 10/11 | Electron NSIS installer build target; unsigned CI artifact only | Code signing, clean-machine smoke checks, secure credential storage, lifecycle supervision, upgrade/rollback |
+| macOS | Electron DMG/ZIP build target; unsigned CI artifact only | Developer ID signing/notarization, Keychain integration, clean-machine smoke checks, lifecycle supervision and Intel/Apple Silicon validation |
+| Linux | Electron AppImage/DEB/RPM build targets; unsigned CI artifacts only | Secret Service integration, package signing, clean distro smoke checks, lifecycle supervision and rollback |
 
 A web console opened in a browser or a Docker Compose stack is not a native desktop application. The current Runtime sandbox is Linux-only; desktop packaging on Windows/macOS does not make that Runtime native on those systems.
 
@@ -120,7 +120,7 @@ These settings are repository/account administration and must be confirmed in Gi
 - npm package name availability and ownership are unverified.
 - npm Trusted Publisher configuration and first OIDC publish require owner action.
 - No stable release exists.
-- Desktop application is not implemented.
+- Initial Electron desktop shell and Windows/macOS/Linux packaging targets are implemented in the open desktop PR; unsigned artifacts, owner signing credentials, clean-machine validation, auto-update/rollback and native Runtime parity remain outstanding.
 - Native Windows/macOS Runtime support is not implemented.
 - Clean-host install, live provider inference, backup/restore, and production deployment acceptance remain unverified.
 - SBOM and signed source-artifact provenance are not yet part of the release assets.

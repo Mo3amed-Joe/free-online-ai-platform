@@ -33,7 +33,7 @@ The CLI provides a verified-release bootstrap path and delegates lifecycle comma
 
 No stable release is currently published. Consequently, `free-ai install` fails safely until the release archive and checksum are available. Release-archive upgrades are deliberately disabled until a transactional migration/rollback flow is implemented and accepted.
 
-Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `version`, `update`, `uninstall`, `help`.
+Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `api-url`, `version`, `update`, `uninstall`, `help`.
 
 ## Security
 

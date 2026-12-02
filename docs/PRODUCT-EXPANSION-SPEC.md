@@ -45,7 +45,7 @@ The CLI downloads only a published stable GitHub release archive and checks its 
 
 ### 2.3 Desktop application (new)
 
-Use **Tauri 2** as the desktop shell, subject to a small technical spike validating the existing web console integration and sidecar lifecycle. Tauri is preferred for its native packaging and smaller footprint; its official build system supports platform-specific application bundles, and external binaries can be bundled as sidecars. See [Tauri distribution](https://v2.tauri.app/distribute/) and [Tauri sidecars](https://v2.tauri.app/develop/sidecar/).
+**Implementation decision: Electron.** The initial desktop shell is implemented with Electron and `electron-builder` under `apps/desktop`. This reuses the existing web console and TypeScript/Node lifecycle tooling without creating a second UI. Tauri 2 remains a possible later optimization if measured memory, package-size or native integration requirements justify a migration; it is not the current implementation.
 
 Target artifacts:
 - Windows: signed `.msi` and/or `.exe` installer, x64 and arm64 where dependencies permit.

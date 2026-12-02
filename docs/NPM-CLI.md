@@ -31,7 +31,7 @@ Do not publish an npm install command in marketing material until the package na
 ## Supported current CLI commands
 
 - `install [--no-start]`: install from the latest published stable GitHub release. Refuses to install if no stable release and checksum asset exist.
-- `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `version`, `uninstall`: delegate to the existing application CLI.
+- `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `api-url`, `version`, `uninstall`: delegate to the existing application CLI.
 - `update`: supports Git-based installations only. Release-archive upgrades are blocked until a transactional update, migration, backup, and rollback path is implemented.
 
 The CLI never replaces an existing installation. It does not create a provider account, generate a provider API key, or bypass a provider's authentication, subscription, quota, or usage limits.
@@ -47,9 +47,32 @@ The CLI never replaces an existing installation. It does not create a provider a
 
 The source archive checksum detects transfer corruption; it is not a publisher signature. npm Trusted Publishing provides npm provenance for the package publication, but the source archive still needs its own signed provenance and SBOM before a stable production release. A clean-host install and documented acceptance record are also required.
 
+## First package claim (owner action)
+
+After the repository rename and after the reviewed CLI source is merged, the package owner must create the npm package once. npm Trusted Publishing is configured on an existing package, so the first package version is a one-time manual bootstrap. Use a non-default dist-tag so users do not receive an unusable bootstrap CLI as `latest`.
+
+From a clean clone of the renamed repository:
+
+```bash
+npm install --global npm@latest
+npm login
+npm whoami
+cd packages/cli
+npm version 0.0.0-bootstrap --no-git-tag-version
+npm publish --access public --tag next
+npm version 0.1.0 --no-git-tag-version
+git checkout -- package.json
+```
+
+Proceed only if `npm whoami` prints `mr_joe_online`. The final `git checkout` restores the tracked CLI manifest; do not commit the temporary bootstrap version. The `next` dist-tag keeps the bootstrap version out of the default `latest` channel. If the exact package name is unavailable or npm reports an ownership/permission conflict, stop and ask the product owner to approve another name. Never use another owner's namespace.
+
+After this one-time package creation, configure Trusted Publishing below. The first OIDC publish must then happen within npm's two-day configuration window. The first stable source release will publish version `0.1.0` through the GitHub workflow.
+
 ## npm trusted publisher configuration
 
-Before the first publish, claim/create the package on npm under the intended owner account, enable account-level 2FA, then configure npm Trusted Publishing for:
+**Intended npm owner account:** `mr_joe_online`. Verify locally with `npm whoami`; it must print this exact username before any first publication. Account creation alone does not establish package ownership or configure GitHub OIDC.
+
+Before the first publish, claim/create the package on npm under `mr_joe_online`, enable account-level 2FA, then configure npm Trusted Publishing for:
 - npm package: `free-online-ai-platform`
 - GitHub owner/repository: `online-life/free-online-ai-platform`
 - Workflow filename: `npm-publish.yml` (enter the filename only, not the `.github/workflows/` path)

@@ -9,6 +9,23 @@ if ($Command -in @("-v","--version")) { $Command = "version" }
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
 
+$ApiPort = 3000
+$WebPort = 4173
+$EnvPath = Join-Path $Root ".env"
+if (Test-Path -LiteralPath $EnvPath) {
+    foreach ($line in Get-Content -LiteralPath $EnvPath) {
+        if ($line -match '^FREE_AI_API_PORT=(\d+)$') { $ApiPort = [int]$Matches[1] }
+        if ($line -match '^FREE_AI_WEB_PORT=(\d+)$') { $WebPort = [int]$Matches[1] }
+    }
+}
+
+if (Test-Path -LiteralPath $EnvPath) {
+    $projectLine = Get-Content -LiteralPath $EnvPath | Where-Object { $_ -match '^COMPOSE_PROJECT_NAME=(.+)$' } | Select-Object -Last 1
+    if ($projectLine -and $projectLine -match '^COMPOSE_PROJECT_NAME=([a-z0-9][a-z0-9_-]*)$') {
+        $env:COMPOSE_PROJECT_NAME = $Matches[1]
+    }
+}
+
 function Compose([string[]]$ComposeArgs) {
     docker compose --project-directory $Root -f (Join-Path $Root "compose.yaml") @ComposeArgs
     if ($LASTEXITCODE -ne 0) { throw "Docker Compose command failed." }
@@ -27,13 +44,15 @@ function Show-Help {
     Write-Host "  backup [file]  Create and verify PostgreSQL backup"
     Write-Host "  config         Validate Compose"
     Write-Host "  url            Print local console URL"
+    Write-Host "  api-url        Print local API base URL"
     Write-Host "  version        Print product version and Git revision"
     Write-Host "  uninstall      Remove app; preserve database volume"
     Write-Host "Options: --help, -h, --version, -v"
 }
 switch ($Command) {
     "help" { Show-Help }
-    "url" { Write-Output "http://127.0.0.1:4173" }
+    "url" { Write-Output "http://127.0.0.1:$WebPort" }
+    "api-url" { Write-Output "http://127.0.0.1:$ApiPort" }
     "version" {
         $manifest = Get-Content (Join-Path $Root "package.json") -Raw | ConvertFrom-Json
         $revision = git -C $Root rev-parse --short HEAD 2>$null
@@ -62,8 +81,8 @@ switch ($Command) {
         if (Test-Path (Join-Path $Root ".env")) { Write-Host "  [OK] Private environment file exists" }
         else { Write-Host "  [WARN] .env not created yet; run free-ai install" }
         foreach ($endpoint in @(
-            @{ Name = "API"; Url = "http://127.0.0.1:3000/api/v1/health" },
-            @{ Name = "Web"; Url = "http://127.0.0.1:4173/health" }
+            @{ Name = "API"; Url = "http://127.0.0.1:$ApiPort/api/v1/health" },
+            @{ Name = "Web"; Url = "http://127.0.0.1:$WebPort/health" }
         )) {
             try { Invoke-WebRequest $endpoint.Url -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "  [OK] $($endpoint.Name) health" }
             catch { Write-Host "  [INFO] $($endpoint.Name) is not healthy (services may be stopped)" }
@@ -76,8 +95,8 @@ switch ($Command) {
     "restart" { Compose @("restart","api","web") }
     "status" {
         Compose @("ps")
-        try { Invoke-WebRequest "http://127.0.0.1:3000/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
-        try { Invoke-WebRequest "http://127.0.0.1:4173/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$ApiPort/api/v1/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "API: healthy" } catch { Write-Host "API: unavailable" }
+        try { Invoke-WebRequest "http://127.0.0.1:$WebPort/health" -UseBasicParsing -TimeoutSec 5 | Out-Null; Write-Host "Web: healthy" } catch { Write-Host "Web: unavailable" }
     }
     "logs" { if ($Argument) { Compose @("logs","-f","--tail=200",$Argument) } else { Compose @("logs","-f","--tail=200","api","web") } }
     "update" {

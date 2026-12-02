@@ -1,7 +1,7 @@
 # Free Online AI Platform — Release Status
 
 Last reviewed: 2 December 2026  
-Source baseline: `main` at `3f30e2100b62a101b12d48b9e5248e24c6764948`.  
+Source baseline: `main` at `3f30e2100b62a101b12d48b9e5248e24c6764948`; desktop and per-user runtime work is tracked in PR #45.  
 Product name: **Free Online AI Platform**  
 Planned npm package: `free-online-ai-platform` — not published; registry ownership is unverified.  
 CLI executable: `free-ai`  
@@ -36,7 +36,7 @@ The npm package name is not reserved by the repository. The owner must verify an
 - Provider usage snapshots are not reconciled into a complete local quota ledger for each user, provider account, API key, model, and agent.
 - Tool-declaring agents are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery and mid-step checkpoints remain incomplete.
 - Compose does not provision or start a Runtime worker. The current workspace/process sandbox is Linux-only and requires Linux sandbox prerequisites. Native Windows/macOS Runtime parity is not implemented or certified.
-- There is no native desktop application project in the repository. No Windows MSI/EXE, macOS signed/notarized DMG/APP, or Linux AppImage/DEB/RPM is available.
+- A first Electron desktop shell exists under `apps/desktop`, with Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets plus a CI packaging matrix. These are unsigned build outputs, not verified release installers; clean-machine smoke checks, signing, notarization, auto-update and rollback remain incomplete.
 - The freelance marketplace, human workforce contracts, payments, disputes, escrow and payouts are not implemented as a complete product domain.
 - The npm package has not been published. npm name ownership, Trusted Publisher configuration, first OIDC publish, clean-host install, upgrade and rollback are unverified.
 - The source archive checksum detects corruption but is not a publisher signature. The release workflow emits a manifest and SHA-256 file; signed source provenance and an SBOM still need to be added and verified before a stable production release.
@@ -62,12 +62,12 @@ Historical test results from commits before removal are historical evidence only
 2. Verify that `free-online-ai-platform` is available and can be owned by the intended npm account; create/claim it and enable account-level 2FA.
 3. Configure npm Trusted Publishing for the exact repository, workflow filename `npm-publish.yml`, and GitHub environment `npm-publish`. Verify the first OIDC publish within npm's two-day trust-configuration window. Do not store a long-lived npm write token in GitHub.
 4. Configure main branch rules, protected release tags, and the `npm-publish` environment approval policy.
-5. Update root and CLI package versions together; build the release archive, checksum and manifest from the exact tagged commit.
+5. Update root, CLI and desktop package versions together; build the release archive, checksum and manifest from the exact tagged commit.
 6. Verify the source archive contains the expected product version, package identity, LICENSE, NOTICE and install scripts; verify checksum and manifest identity before publishing the GitHub Release.
 7. Complete clean-host install, owner bootstrap, provider-key configuration, one real authenticated provider inference, CLI lifecycle, and data-preserving backup/restore on disposable infrastructure.
 8. Complete production deployment controls: TLS/reverse proxy, firewall/egress policy, external secret management, monitoring, service supervision, scheduled backups, restore drills and recovery procedures.
 9. Implement the durable Runtime worker/outbox, scoped tool grants, isolated tool bridge, fair scheduling, cancellation/recovery semantics and non-Linux Runtime strategy.
-10. Build a real desktop app and validate signed artifacts, credential storage, updates and rollback on Windows, macOS and Linux. Do not advertise desktop support before the native smoke checks pass.
+10. Complete desktop smoke checks on Windows, macOS and Linux; add secure OS credential storage, code signing/notarization, update/rollback and native installer verification before stable desktop distribution.
 11. Produce an SBOM and signed provenance for the exact versioned source and release artifacts.
 12. Review residual risk, licensing/NOTICE, privacy disclosure and release notes before publishing the stable GitHub Release. Publishing that release triggers the npm OIDC workflow.
 

@@ -122,8 +122,8 @@ From the repository root, enter credentials interactively so the password is
 not placed in shell history:
 
 ```bash
-export API_BASE_URL=http://127.0.0.1:3000
-export WEB_ORIGIN=http://127.0.0.1:4173
+export API_BASE_URL="$(bash scripts/free-ai api-url)"
+export WEB_ORIGIN="$(bash scripts/free-ai url)"
 read -r -p "Tenant ID: " TENANT_ID; export TENANT_ID
 read -r -p "Username: " USERNAME; export USERNAME
 read -r -s -p "Password: " PASSWORD; echo; export PASSWORD

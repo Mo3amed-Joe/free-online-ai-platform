@@ -67,12 +67,12 @@ For reproducible production deployments, wait for a signed, versioned release an
 
 ## First run
 
-The installer generates independent random database credentials, a one-time owner bootstrap token, and a 32-byte provider-secret encryption key in a private `.env`. It then validates Compose, builds the images, starts PostgreSQL/API/web, and waits for health checks.
+The installer generates independent random database credentials, a one-time owner bootstrap token, and a 32-byte provider-secret encryption key in a private `.env`. It also assigns a unique Compose project name and loopback host ports for the current OS user, isolating that user's containers and database volume from other local accounts. It then validates Compose, builds the images, starts PostgreSQL/API/web, and waits for health checks.
 
 Open the local console:
 
-- Web: http://127.0.0.1:4173
-- API health: http://127.0.0.1:3000/api/v1/health
+- Web console: run `free-ai url` to print this user's assigned URL.
+- API health: run `free-ai api-url` and append `/api/v1/health`.
 
 Read the one-time bootstrap token from `.env` in the installation directory:
 
@@ -105,7 +105,8 @@ Complete owner setup, save the generated credentials, sign in, and change the te
 | `free-ai update` | Pull selected Git ref and rebuild |
 | `free-ai backup` | Create and verify a compressed PostgreSQL backup |
 | `free-ai config` | Validate Compose configuration |
-| `free-ai url` | Print local console URL |
+| `free-ai url` | Print this user's local console URL |
+| `free-ai api-url` | Print this user's local API base URL |
 | `free-ai version` | Print product version and Git revision |
 | `free-ai --help` | Show command reference |
 | `free-ai uninstall` | Stop services and remove application files; preserve database volume |

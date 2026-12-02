@@ -1,4 +1,4 @@
-name: free-ai-platform
+name: ${COMPOSE_PROJECT_NAME:-free-ai-platform}
 
 services:
   db:
@@ -32,13 +32,13 @@ services:
       NODE_ENV: production
       API_HOST: 0.0.0.0
       API_PORT: "3000"
-      WEB_ORIGIN: http://127.0.0.1:4173
+      WEB_ORIGIN: http://127.0.0.1:${FREE_AI_WEB_PORT:-4173}
       DATABASE_URL: postgresql://freeai_app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/free_ai_platform?schema=public
       BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:-}
       SECRETS_MASTER_KEY: ${SECRETS_MASTER_KEY:?Set SECRETS_MASTER_KEY in .env}
       SECRETS_KEY_VERSION: v1
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${FREE_AI_API_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -58,9 +58,9 @@ services:
       NODE_ENV: production
       WEB_HOST: 0.0.0.0
       WEB_PORT: "4173"
-      API_BASE_URL: http://127.0.0.1:3000
+      API_BASE_URL: http://127.0.0.1:${FREE_AI_API_PORT:-3000}
     ports:
-      - "127.0.0.1:4173:4173"
+      - "127.0.0.1:${FREE_AI_WEB_PORT:-4173}:4173"
     depends_on:
       api:
         condition: service_healthy

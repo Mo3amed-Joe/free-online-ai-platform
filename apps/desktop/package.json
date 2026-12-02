@@ -1,0 +1,64 @@
+{
+  "name": "free-online-ai-platform-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-platform desktop shell for Free Online AI Platform",
+  "license": "Apache-2.0",
+  "author": "Mr. Joe",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --universal --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb rpm --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.onlinelife.freeonlineaiplatform",
+    "productName": "Free Online AI Platform",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "artifactName": "Free-Online-AI-Platform-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Free-Online-AI-Platform-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "category": "Development",
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "artifactName": "Free-Online-AI-Platform-${version}-linux-${arch}.${ext}",
+      "maintainer": "Mr. Joe"
+    }
+  },
+  "homepage": "https://github.com/online-life/free-online-ai-platform"
+}
