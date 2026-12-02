@@ -1,12 +1,12 @@
 # Agent Workforce and Orchestration Architecture
 
-Status: **Architecture and gap assessment.** The repository already has an agent registry, immutable versions, evaluation records, project memory, workflow definitions/runs/approvals and Runtime jobs. The complete autonomous workforce lifecycle is not yet certified end to end.
+Status: **Model-only AGENT workflow step implemented; autonomous workforce is incomplete.** The repository has an agent registry, immutable versions, evaluation records, project memory, workflow definitions/runs/approvals and Runtime jobs. A workflow can now invoke an evaluated active agent through the existing smart model router, but it is not yet a durable worker pool or full tool-using team.
 
 ## 1. Existing foundations
 
-The current runtime is not yet a working autonomous agent workforce. The API can register/version/evaluate agents and select a matching candidate, but selection does not dispatch a durable worker. The current workflow schema explicitly rejects AGENT, MODEL, TOOL and EXECUTION step types, and the persisted executor only implements APPROVAL, CONDITION and WAIT. This is a hard implementation gap, not a documentation-only limitation.
+The current runtime is not yet a complete autonomous agent workforce. The API can register/version/evaluate agents, and the workflow engine now supports a constrained AGENT step that calls the active evaluated agent through SmartModelRouterService. This step requires Free-Only and privacy-approved model selection, and it rejects agents with declared tools because a server-enforced tool-grant/runtime bridge is not yet connected. MODEL, TOOL, EXECUTION and NOTIFICATION workflow steps remain unavailable.
 
-Current code includes tenant-scoped Agent and AgentVersion records; agent capabilities, allowed tools, schemas and configuration; version publication/activation; evaluation history; project-isolated memory; project tasks and dependencies; versioned workflows, persisted runs, approval checkpoints and traces; paired Runtime devices, project grants, isolated workspaces and runtime jobs; and a provider gateway with project scope, privacy approval and free-only policy.
+Current code includes tenant-scoped Agent and AgentVersion records; agent capabilities, allowed tools, schemas and configuration; version publication/activation; evaluation history; project-isolated memory; project tasks and dependencies; versioned workflows, persisted runs, approval checkpoints and traces; a model-only AGENT workflow executor; paired Runtime devices, project grants, isolated workspaces and runtime jobs; and a provider gateway with project scope, privacy approval and free-only policy.
 
 These remain the source of truth. Do not create a second agent registry, task table, provider gateway or permission system.
 
@@ -68,7 +68,7 @@ Runtime must enforce process/container isolation; CPU, memory, disk, process, wa
 
 Production orchestration requires durable queue/outbox dispatch; database-backed leases and fencing; worker heartbeats and dead-letter handling; bounded tenant/project/provider concurrency; priority/fairness scheduling; per-run and per-agent budgets; cancellation/pause/resume; retry classification and circuit breakers; distributed traces; graceful shutdown and deployment drain.
 
-The current WorkflowEngine in-process in-flight guard is not a distributed claim mechanism. Multi-replica execution requires durable claims and race-condition tests.
+The current WorkflowEngine in-process in-flight guard is not a distributed claim mechanism. Its cancel operation does not yet abort an active provider request, and pause does not checkpoint/stop a running agent call. Until durable claims, fencing, heartbeat renewal and cancellation propagation exist, autonomous workflow execution must run as a single API worker and must not be horizontally scaled.
 
 ## 7. Quality and evaluation
 
