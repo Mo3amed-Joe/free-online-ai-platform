@@ -122,6 +122,26 @@ export const providerPresets = Object.freeze([
     pricingMode: "SELF_HOSTED",
     freeTierStatus: "UNKNOWN",
   }),
+  Object.freeze({
+    key: "vllm-local",
+    name: "vLLM (local OpenAI-compatible server)",
+    providerType: "LOCAL_OPENAI_COMPATIBLE",
+    baseUrl: "http://host.docker.internal:8000/v1",
+    documentationUrl: "https://docs.vllm.ai/en/latest/serving/openai_compatible_server/",
+    requiresApiKey: false,
+    pricingMode: "SELF_HOSTED",
+    freeTierStatus: "UNKNOWN",
+  }),
+  Object.freeze({
+    key: "sglang-local",
+    name: "SGLang (local OpenAI-compatible server)",
+    providerType: "LOCAL_OPENAI_COMPATIBLE",
+    baseUrl: "http://host.docker.internal:30000/v1",
+    documentationUrl: "https://docs.sglang.ai/basic_usage/openai_api.html",
+    requiresApiKey: false,
+    pricingMode: "SELF_HOSTED",
+    freeTierStatus: "UNKNOWN",
+  }),
 ]);
 
 export function getProviderPreset(key) {
