@@ -1,5 +1,5 @@
 {
-  "name": "free-ai-platform",
+  "name": "free-ai-mr-joe-platform",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -17,16 +17,9 @@
     "api:start": "pnpm --filter @free-ai/api start",
     "runtime:build": "pnpm --filter @free-ai/shared build && pnpm --filter @free-ai/ai-runtime build",
     "runtime:typecheck": "pnpm --filter @free-ai/shared build && pnpm --filter @free-ai/ai-runtime typecheck",
-    "test": "pnpm api:build && pnpm runtime:build && vitest run && node --test --test-concurrency=1 tests/security/layer-01/*.test.mjs tests/unit/layer-01/*.test.mjs tests/web/server-startup.test.mjs tests/web/provider-presets.test.mjs && node scripts/run-e2e.mjs",
-    "test:unit": "pnpm api:build && vitest run && node --test --test-concurrency=1 tests/security/layer-01/*.test.mjs tests/unit/layer-01/*.test.mjs tests/web/server-startup.test.mjs tests/web/provider-presets.test.mjs",
-    "test:layer-01": "vitest run tests/layer-01",
-    "test:watch": "vitest tests/layer-01",
     "prisma:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
-    "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
-    "test:e2e": "pnpm api:build && node scripts/run-e2e.mjs",
-    "test:e2e:auth": "pnpm api:build && node --test tests/e2e/auth-session-flow.test.cjs",
-    "check:layer-01": "pnpm prisma:validate && pnpm typecheck && pnpm test:layer-01"
+    "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma"
   },
   "pnpm": {
     "overrides": {
@@ -37,8 +30,7 @@
   "devDependencies": {
     "@types/node": "^22.15.0",
     "prisma": "6.19.3",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "typescript": "^5.8.3"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

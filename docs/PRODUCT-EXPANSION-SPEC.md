@@ -7,13 +7,13 @@ This document extends the existing repository. It does not replace the current A
 
 ## 1. Product outcome
 
-Free AI Platform is a self-hosted, local-first AI workspace and provider control plane. It must remain useful with no paid subscription and no mandatory hosted account. Users may connect their own eligible free provider accounts, use local inference, or combine both. The software is open source; model inference, electricity, hardware, network, and third-party services are not guaranteed to be cost-free.
+Free AI Mr. Joe Platform is a self-hosted, local-first AI workspace and provider control plane. It must remain useful with no paid subscription and no mandatory hosted account. Users may connect their own eligible free provider accounts, use local inference, or combine both. The software is open source; model inference, electricity, hardware, network, and third-party services are not guaranteed to be cost-free.
 
 Product identity:
-- Display name: **Free AI Platform**
-- NPM distribution: **`@online-life/free-ai-platform`** (scope ownership and publication must be verified before release)
+- Display name: **Free AI Mr. Joe Platform**
+- Intended npm distribution: **`free-ai-mr-joe-platform`** (not yet published; package ownership and availability must be checked before release)
 - CLI executable: **`free-ai`**
-- Desktop application: **Free AI Platform**
+- Desktop application: **Free AI Mr. Joe Platform**
 - Existing repository and backend remain the source of truth.
 
 ## 2. Distribution targets
@@ -218,3 +218,8 @@ Core user flows:
 - No secrets in source code, browser storage, CLI history, logs, or crash dumps.
 - No claim that a generic OpenAI-compatible adapter is a native integration for every provider.
 - No production-ready badge until the release gates have evidence.
+
+
+## 10. Coding-agent client gateways
+
+Claude Code and Codex are external client applications, not model providers. Integrate them through separately implemented Anthropic Messages and OpenAI Responses compatibility endpoints. Do not treat the current OpenAI Chat Completions adapter as sufficient. See [Coding-agent client compatibility](integrations/CODING-AGENT-CLIENTS.md). This remains a design requirement until protocol-level implementation and client-version acceptance are complete.
