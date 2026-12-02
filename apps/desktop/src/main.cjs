@@ -49,7 +49,7 @@ async function resolveNodeExecutable() {
   for (const [command, args] of candidates) {
     try {
       const result = await execFileAsync(command, args, { windowsHide: true });
-      const found = result.stdout.trim().split(/\\r?\\n/)[0];
+      const found = result.stdout.trim().split(/\r?\n/)[0];
       if (found) return found;
     } catch {}
   }
@@ -98,7 +98,7 @@ async function findCli() {
   }
   try {
     const result = await execFileAsync("which", ["free-ai"], { windowsHide: true });
-    const found = result.stdout.trim().split(/\\r?\\n/)[0];
+    const found = result.stdout.trim().split(/\r?\n/)[0];
     if (found) { cliCommand = found; return found; }
   } catch {}
   throw new Error("The free-ai CLI is not installed.");
