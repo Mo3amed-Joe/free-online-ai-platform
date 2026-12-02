@@ -6,7 +6,8 @@ check [current status](STATUS.md) before relying on them.
 
 ## Getting started
 
-- [System installation and free-ai command](getting-started/system-installation.md)\n- [Installation and first run](getting-started/installation.md)
+- [System installation and free-ai command](getting-started/system-installation.md)
+- [Installation and first run](getting-started/installation.md)
 - [First-run owner setup](03-specifications/layer-01-platform-core/first-run-owner-setup.md)
 - [User Guide](user-guide/README.md)
 
