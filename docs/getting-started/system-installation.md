@@ -134,8 +134,7 @@ credentials unreadable.
 | `free-ai uninstall` | Stop services; keep database volume |
 
 The Windows command accepts the same commands from PowerShell or CMD.
-Uninstall intentionally preserves the database volume. Do not remove Docker
-volumes unless you intend to permanently erase all platform data.
+Uninstall stops the containers and removes the application files while preserving the PostgreSQL data volume. To erase all platform data, separately remove the Compose volume only after creating any required backup.
 
 ## Manual source development
 
