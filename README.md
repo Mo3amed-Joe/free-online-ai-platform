@@ -54,7 +54,7 @@ See [architecture](docs/ARCHITECTURE.md), [current status](docs/STATUS.md), and 
 
 ## Provider ecosystem
 
-Current presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and LM Studio. Most cloud providers currently use the generic OpenAI-compatible adapter; this is not a complete native integration for every provider.
+Current presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, NVIDIA NIM, xAI/Grok, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, OmniRoute, LiteLLM, Bifrost, Ollama, LM Studio, vLLM and SGLang. See [provider presets and gateway connectors](docs/integrations/PROVIDER-PRESETS.md). Most cloud providers currently use the generic OpenAI-compatible adapter; this is not a complete native integration for every provider.
 
 The platform must classify every model offer independently as permanent free, limited free, trial, paid, self-hosted or unknown. Unknown pricing is never treated as free. Quotas, rate limits, regional access, terms and model availability are controlled by upstream providers.
 
