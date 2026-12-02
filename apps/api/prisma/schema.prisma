@@ -63,6 +63,9 @@ model Tenant {
   providerConnections ProviderConnection[]
   providerCredentials ProviderCredential[]
   providerUsage ProviderUsage[]
+  providerQuotaWindows ProviderQuotaWindow[]
+  providerQuotaReservations ProviderQuotaReservation[]
+  providerQuotaSnapshots ProviderQuotaSnapshot[]
   agents Agent[]
   agentVersions AgentVersion[]
   agentEvaluations AgentEvaluation[]
@@ -484,6 +487,9 @@ model ProjectWorkspace {
   providerConnections ProviderConnection[]
   providerCredentials ProviderCredential[]
   providerUsage ProviderUsage[]
+  providerQuotaWindows ProviderQuotaWindow[]
+  providerQuotaReservations ProviderQuotaReservation[]
+  providerQuotaSnapshots ProviderQuotaSnapshot[]
   deviceProjectGrants DeviceProjectGrant[]
   localRuntimeWorkspaces LocalRuntimeWorkspace[]
   runtimeJobs RuntimeJob[]
@@ -949,6 +955,9 @@ model ProviderModel {
   updatedAt DateTime @updatedAt
   provider ProviderConnection @relation(fields: [providerId], references: [id], onDelete: Cascade)
   usage ProviderUsage[]
+  quotaWindows ProviderQuotaWindow[]
+  quotaReservations ProviderQuotaReservation[]
+  quotaSnapshots ProviderQuotaSnapshot[]
   evaluations ModelEvaluation[]
   @@unique([providerId, modelId])
   @@unique([providerId, id])
@@ -1169,6 +1178,10 @@ model ProviderQuotaWindow {
   @@unique([tenantId, projectId, providerModelId, credentialScopeHash, windowKind, windowStart])
   @@index([tenantId, projectId, providerModelId, windowEnd])
   @@index([providerId, providerModelId, credentialScopeHash])
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  model ProviderModel @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Cascade)
+
   @@map("provider_quota_windows")
 }
 
@@ -1196,6 +1209,10 @@ model ProviderQuotaReservation {
   @@unique([tenantId, requestId])
   @@index([tenantId, projectId, status, expiresAt])
   @@index([providerId, providerModelId, credentialScopeHash, createdAt])
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  model ProviderModel @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Cascade)
+
   @@map("provider_quota_reservations")
 }
 
@@ -1214,5 +1231,9 @@ model ProviderQuotaSnapshot {
 
   @@index([tenantId, projectId, providerModelId, observedAt])
   @@index([providerId, providerModelId, credentialScopeHash, observedAt])
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  model ProviderModel @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Cascade)
+
   @@map("provider_quota_snapshots")
 }
