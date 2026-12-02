@@ -43,7 +43,7 @@ export const WorkflowDefinitionSchema = z.object({
   const ids = new Set<string>();
 
   for (const step of workflow.steps) {
-    if (!["APPROVAL", "CONDITION", "WAIT"].includes(step.type)) {
+    if (!["AGENT", "APPROVAL", "CONDITION", "WAIT"].includes(step.type)) {
       context.addIssue({ code: "custom", path: ["steps"], message: `WORKFLOW_STEP_NOT_CONNECTED:${step.id}:${step.type}` });
     }
     if (ids.has(step.id)) {
