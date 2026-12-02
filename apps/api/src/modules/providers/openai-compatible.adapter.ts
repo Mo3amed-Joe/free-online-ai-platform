@@ -265,23 +265,6 @@ function isLoopbackHost(hostname: string): boolean {
   return isIP(host) === 4 && host.startsWith("127.");
 }
 
-function isDockerHostGateway(hostname: string): boolean {
-  return hostname.replace(/^\[|\]$/g, "").toLowerCase() === "host.docker.internal";
-}
-
-function isPrivateAddress(address: string): boolean {
-  const version = isIP(address);
-  if (version === 4) {
-    const [a = 0, b = 0] = address.split(".").map(Number);
-    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-  }
-  if (version === 6) {
-    const normalized = address.toLowerCase();
-    return normalized.startsWith("fc") || normalized.startsWith("fd");
-  }
-  return false;
-}
-
 function isPublicAddress(address: string): boolean {
   const version = isIP(address);
   if (version === 4) {
