@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Release-Pre--release-orange" alt="Pre-release">
 </p>
 
-> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, system installers and an unpublished npm CLI. An initial Electron desktop shell and cross-platform packaging workflow are now present; installers remain unsigned and are not yet production-certified. No stable release has been published. See [current release status](docs/STATUS.md).
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, Docker Compose source-evaluation setup scripts and an unpublished npm CLI. An initial Electron desktop shell and cross-platform packaging workflow are now present; installers remain unsigned and are not yet production-certified. No stable release has been published. See [current release status](docs/STATUS.md).
 
 ## Product identity
 
@@ -46,7 +46,7 @@ It is designed to connect provider APIs and compatible AI gateways through contr
 | Runtime | Paired worker foundations, Linux workspace operations and explicitly approved Bubblewrap process execution |
 | Persistence | PostgreSQL and Prisma migrations |
 | Web | Responsive web console and public site |
-| Installation | Linux/macOS Bash and Windows PowerShell installers for a Docker Compose local-evaluation stack |
+| Installation | Linux/macOS Bash and Windows PowerShell source-evaluation setup scripts for Docker Compose; stable npm installer is pending publication |
 | npm | Source CLI exists; npm publication and clean-host install verification are pending |
 | Desktop | Electron shell and Windows NSIS/macOS DMG+ZIP/Linux AppImage+DEB+RPM build targets; unsigned and awaiting clean-machine validation |
 

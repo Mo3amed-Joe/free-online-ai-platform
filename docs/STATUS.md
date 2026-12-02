@@ -1,74 +1,99 @@
 # Free Online AI Platform — Release Status
 
 Last reviewed: 2 December 2026  
-Source baseline: `main` at `3f30e2100b62a101b12d48b9e5248e24c6764948`; desktop and per-user runtime work is tracked in PR #45.  
-Product name: **Free Online AI Platform**  
-Planned npm package: `free-online-ai-platform` — not published; registry ownership is unverified.  
+Main baseline: `366d7290a69511bf755fdd5193b39180b0281ed2` (PR #45 squash merge)  
+Product: **Free Online AI Platform**  
+npm package: `free-online-ai-platform` (not published; registry ownership is not yet verified)  
 CLI executable: `free-ai`  
 Copyright: **Copyright 2026 Mr. Joe**  
 License: Apache-2.0  
-Release state: **PRE-RELEASE — NO STABLE TAG OR PUBLISHED PACKAGE**.
+Release state: **PRE-RELEASE — NO STABLE TAG, npm PACKAGE OR PRODUCTION CERTIFICATION**.
 
 ## Release decision
 
-Do not claim production readiness, publish a stable release, or advertise the npm installation command as available. The current source is a development/local-evaluation platform. A successful build is not proof of live inference, end-to-end agent operation, clean-host installation, backup recovery, native desktop behavior, or production security.
+Do not advertise this repository as production-ready or publish a stable release yet. PR #45 has been merged, and its PR-head CI, CodeQL, dependency audit, and Windows/macOS/Linux desktop packaging jobs passed. Those checks are build, configuration, syntax, static-analysis, dependency and packaging checks; they are not end-to-end acceptance evidence for a real installation, provider inference, quotas, agent execution, data recovery or signed installers.
 
-The GitHub repository rename from `online-life/free-ai-platform` to `online-life/free-online-ai-platform` is complete and the canonical repository URL is live. Verify external integrations, webhooks, clone remotes and any cached links against the new URL.
+## Current verified implementation
 
-The npm package name is not reserved by the repository. The owner must verify and claim it in the npm registry. A web search result or an npm 404 is not proof that the name is publishable or that the owner controls it.
+- Node.js/TypeScript API, browser console, PostgreSQL/Prisma persistence and ordered schema migrations.
+- First-owner setup, server-managed sessions, tenant/project scope, roles/permissions and audit foundations.
+- Encrypted server-side provider credential storage.
+- Generic remote and local OpenAI-compatible provider adapter and central free-only gateway.
+- Curated presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, NVIDIA NIM, xAI/Grok, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, LiteLLM, Bifrost, OmniRoute, Ollama, LM Studio, vLLM and SGLang. Most cloud presets use the generic OpenAI-compatible adapter; a preset is not proof of a dedicated native connector, free quota, live compatibility or availability.
+- FreeLLMAPI ready-model discovery filtering, sanitized routing attribution and persisted provider-usage metadata.
+- Model registry/health/evaluation metadata and constrained model-selection scoring.
+- Agent registry/versioning/evaluation and model-only workflow execution with database-backed leases/fencing.
+- Linux paired Runtime foundations, workspace operations and explicitly approved Bubblewrap process execution.
+- Docker Compose local-evaluation stack and Linux/macOS Bash plus Windows PowerShell source-evaluation setup scripts. Legacy one-shot installers that cloned a moving `main` branch have been removed; the npm CLI is the intended stable end-user entry point after publication.
+- npm bootstrap/management CLI source under `packages/cli`; it downloads a versioned GitHub Release archive and checks SHA-256 and archive paths before installation.
+- Electron desktop shell and Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets. PR #45's three desktop package jobs passed; outputs are unsigned CI artifacts, not certified installers.
 
-## Verified foundations
+## Confirmed limitations and release blockers
 
-- First-owner bootstrap, server-managed browser sessions, tenant/project APIs, and permission-checked project access.
-- Provider/model administration and generic OpenAI-compatible remote/local adapters.
-- Presets for OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama and LM Studio.
-- Model selection checks enabled/available state, privacy approval, and free/self-hosted billing policy metadata. Unknown pricing is not treated as free.
-- FreeLLMAPI ready-model discovery filtering, sanitized route attribution, persisted usage metadata, and a protected read-only usage snapshot endpoint.
-- Constrained model-only AGENT workflow steps using active evaluated agents and Free-Only/privacy-approved routing, with database-backed leases and fencing.
-- Linux Runtime foundations for pairing, heartbeat, workspace operations, and explicitly approved Bubblewrap process execution.
-- PostgreSQL/Prisma persistence, Docker Compose local-evaluation stack, Bash/PowerShell installation scripts.
-- npm bootstrap CLI source under `packages/cli`; the package is not published.
+### Provider ecosystem
+- Most provider presets are endpoint/configuration entries using the generic OpenAI-compatible adapter, not vendor-specific production integrations.
+- Streaming and provider-specific protocol dialects are incomplete. Anthropic Messages and OpenAI Responses compatibility for Claude Code/Codex clients is not complete. Image/audio/video provider operations are not established as production-ready.
+- OpenCode, OmniRoute and FreeLLMAPI are not interchangeable: the current source has an OmniRoute preset, FreeLLMAPI discovery handling and generic gateway configuration, not a complete managed integration for every connector's auth, discovery, usage, quota, health and failure semantics.
+- A successful model discovery or health check does not prove a real authenticated inference request.
 
-## Important limitations
+### Quotas, usage and the 100-trillion objective
+- `ProviderQuotaService` currently exposes a reservation/release interface; a persistent atomic quota ledger is not wired through the production unified gateway.
+- The gateway blocks provider-wide limited-free offers when quota enforcement is unavailable. There is no demonstrated per-user, per-provider-key, per-model, per-agent, per-project and per-tenant quota reservation/settlement lifecycle.
+- `ProviderUsage` currently records tenant/project/provider/model/request/task and usage metadata, but does not persist the credential ID, requesting user ID or agent ID, and the request ID is not a unique idempotency key. Provider usage metadata and FreeLLMAPI snapshots are not a fully reconciled accounting ledger.
+- No evidence supports a promise of 100 trillion free tokens per month. This is a capacity objective, not an available entitlement. Actual free capacity depends on provider-issued quotas, regions, terms, rate limits and availability; local inference must be measured separately.
 
-- Provider presets are mostly protocol-compatible configurations, not native integrations for every provider. Provider-specific dialects, streaming, and several modalities remain unsupported.
-- A configured provider or discovered model does not prove live inference, a free tier, or remaining quota.
-- Provider usage snapshots are not reconciled into a complete local quota ledger for each user, provider account, API key, model, and agent.
-- Tool-declaring agents are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery and mid-step checkpoints remain incomplete.
-- Compose does not provision or start a Runtime worker. The current workspace/process sandbox is Linux-only and requires Linux sandbox prerequisites. Native Windows/macOS Runtime parity is not implemented or certified.
-- A first Electron desktop shell exists under `apps/desktop`, with Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets plus a CI packaging matrix. These are unsigned build outputs, not verified release installers; clean-machine smoke checks, signing, notarization, auto-update and rollback remain incomplete.
-- The freelance marketplace, human workforce contracts, payments, disputes, escrow and payouts are not implemented as a complete product domain.
-- The npm package has not been published. npm name ownership, Trusted Publisher configuration, first OIDC publish, clean-host install, upgrade and rollback are unverified.
-- The source archive checksum detects corruption but is not a publisher signature. The release workflow emits a manifest and SHA-256 file; signed source provenance and an SBOM still need to be added and verified before a stable production release.
-- No evidence establishes 100 trillion monthly free tokens. Third-party providers control their free quotas, rates, eligibility and availability. Local inference must be accounted separately from provider-issued free usage.
+### Chat, conversations and project lifecycle
+- The web navigation has no Chat/Conversations workspace, and the Prisma schema has no persistent Conversation/Message/Turn model. Project detail currently exposes a one-shot AI request and displays its result; it does not provide durable multi-turn chat history, message revisions, conversation search/export, or conversation-level memory.
+- Project create/list/detail, tasks, context and requirements foundations exist. A complete project intake-to-build lifecycle, automatic language/framework detection, autonomous repository scaffolding, and governed close/archive/reopen lifecycle are not demonstrated end-to-end.
 
-## Supported local-evaluation installation paths
+### Agents and Runtime
+- Agent selection and model-only workflow steps exist, but a complete autonomous multi-agent workforce is not implemented.
+- Tool-declaring agents are rejected until scoped tool grants and an isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery, mid-step checkpoints and robust cancellation/retry semantics remain incomplete.
+- Compose does not provision a Runtime worker. The restricted process/workspace Runtime is Linux-only and requires Linux sandbox facilities. Desktop packaging on Windows/macOS does not provide native Windows/macOS Runtime parity.
+- The human freelance marketplace, contracts, milestones, timesheets, payments, escrow and disputes are not a complete implemented domain.
 
-- Linux: Bash, Docker Engine and Compose v2.
-- macOS: Bash, Docker Desktop and Compose v2.
-- Windows 10/11: PowerShell 7, Docker Desktop and WSL 2/Linux containers.
+### Desktop, CLI and distribution
+- Electron shell and build targets exist; clean-machine install/upgrade/uninstall, signed Windows builds, macOS signing/notarization, OS credential-store integration, auto-update and rollback are not verified.
+- Desktop bootstrap requires Node.js 22+ and npm to install the npm CLI; the desktop app does not bundle Docker, PostgreSQL or the execution Runtime.
+- The npm package has not been published. Package-name availability/ownership, first stable publication, Trusted Publisher configuration and clean-host installation are unverified. The chosen first-stable route requires a one-time owner-authenticated `0.1.0` publication before npm Trusted Publishing can be configured; that first version will not carry an OIDC provenance attestation. Subsequent versions can use OIDC provenance.
+- Release-archive upgrades are intentionally blocked until transactional migration, backup, rollback and recovery are implemented and accepted.
+- SHA-256 detects archive corruption; it is not a publisher signature. SBOM and signed source provenance are not yet included in the stable release process.
 
-These installers start a containerized local-evaluation stack. They do not certify a native desktop app or native Runtime on all operating systems.
+### Production operations and security
+- The repository is a local-evaluation/self-hosting foundation, not a certified public multi-tenant production deployment.
+- The encryption schema stores `keyVersion`, but decryption currently uses only the single `SECRETS_MASTER_KEY` environment value and does not select a versioned keyring. Master-key rotation/recovery is not implemented. Distributed rate limiting, external secret management, deployment TLS/reverse proxy, firewall/egress policy, monitoring, HA, scheduled backups, restore drills and disaster recovery require implementation and deployment-specific verification.
+- No live provider inference, clean-host browser journey, backup/restore drill or penetration test was performed as part of this remote GitHub review.
 
-## Validation policy
+## Installation scope currently supported by source
 
-At the product owner's explicit direction, tracked automated test files, fixtures, test runners and test-plan artifacts are excluded from the repository. CI performs builds, type/static/syntax checks, dependency audit, source-secret scanning, documentation-link checks, package dry-run, Prisma validation and Compose configuration checks. These are not automated regression, integration, browser, provider-inference, migration, backup/restore or sandbox acceptance tests.
+- Linux: Bash, Docker Engine, Docker Compose v2, Git and OpenSSL.
+- macOS: Bash, Docker Desktop, Docker Compose v2, Git and OpenSSL.
+- Windows 10/11: PowerShell 7, Docker Desktop, WSL 2/Linux containers and Git.
+- Desktop build targets: Windows x64 NSIS, macOS universal DMG/ZIP, Linux x64 AppImage/DEB/RPM; build success does not certify signed or clean-machine installation.
 
-Historical test results from commits before removal are historical evidence only. This release status must not imply that those tests exist or run in the current source.
+These source-evaluation paths create a local Docker Compose stack. The npm package is not published, and no stable end-user installer is available yet. They do not establish native execution Runtime support on every OS or public production hosting.
 
-## Required release gates
+## Repository hygiene and validation policy
 
-1. Verify the completed repository rename across external integrations, webhooks, clone remotes, badges, documentation links and workflow references.
-2. Verify that `free-online-ai-platform` is available and can be owned by the intended npm account; create/claim it and enable account-level 2FA.
-3. Configure npm Trusted Publishing for the exact repository, workflow filename `npm-publish.yml`, and GitHub environment `npm-publish`. Verify the first OIDC publish within npm's two-day trust-configuration window. Do not store a long-lived npm write token in GitHub.
-4. Configure main branch rules, protected release tags, and the `npm-publish` environment approval policy.
-5. Update root, CLI and desktop package versions together; build the release archive, checksum and manifest from the exact tagged commit.
-6. Verify the source archive contains the expected product version, package identity, LICENSE, NOTICE and install scripts; verify checksum and manifest identity before publishing the GitHub Release.
-7. Complete clean-host install, owner bootstrap, provider-key configuration, one real authenticated provider inference, CLI lifecycle, and data-preserving backup/restore on disposable infrastructure.
-8. Complete production deployment controls: TLS/reverse proxy, firewall/egress policy, external secret management, monitoring, service supervision, scheduled backups, restore drills and recovery procedures.
-9. Implement the durable Runtime worker/outbox, scoped tool grants, isolated tool bridge, fair scheduling, cancellation/recovery semantics and non-Linux Runtime strategy.
-10. Complete desktop smoke checks on Windows, macOS and Linux; add secure OS credential storage, code signing/notarization, update/rollback and native installer verification before stable desktop distribution.
-11. Produce an SBOM and signed provenance for the exact versioned source and release artifacts.
-12. Review residual risk, licensing/NOTICE, privacy disclosure and release notes before publishing the stable GitHub Release. Publishing that release triggers the npm OIDC workflow.
+The PR #45 merge baseline contained 300 tracked blobs and 81 Markdown files under `docs/`. The hardening branch now contains 284 tracked blobs and 69 Markdown files after reference-checked removal of 12 superseded documentation files, two obsolete internal report artifacts, two moving-branch installers and one hardcoded host preflight script. The current tree has no path matching test/tests, __tests__, fixture directories, *.test.*, *.spec.*, or Vitest/Jest configuration. This confirms the requested no-test-files policy for the current branch; it does not mean the product has been behaviorally verified. CI contains build, type/static/syntax, secret scan, dependency audit, Prisma/Compose and packaging checks, not regression or end-to-end test coverage.
 
-**Current release decision: PRE-RELEASE.** No stable release or production-ready claim is justified until the applicable gates have commit-specific evidence and an approved residual-risk review.
+## npm first-stable-release policy
+
+The selected path is **first stable release**, not a public bootstrap/prerelease package. Do not publish `0.0.0-bootstrap`, `next`, a placeholder or an unverified package. The intended first package version is `0.1.0`, owned by the approved npm account `mr_joe_online` after the owner verifies `npm whoami`, package-name availability and all release gates. See [npm CLI distribution](NPM-CLI.md) for the coordinated first-publish and OIDC sequence.
+
+## Required closure gates
+
+1. Finish the full source/reference audit and reconcile duplicate/obsolete documentation without deleting referenced specifications.
+2. Complete the persistent atomic quota ledger and integrate reservation, settlement, idempotency, cancellation and reconciliation into every provider request.
+3. Implement and verify dedicated connector adapters and truthful per-model free/trial/paid/unknown/self-hosted eligibility.
+4. Complete required streaming and coding-client protocol adapters.
+5. Complete durable agent orchestration, scoped tool grants and isolated Runtime tool bridge.
+6. Provision and supervise Runtime workers; define and validate non-Linux execution isolation.
+7. Complete desktop clean-host lifecycle, secure credential storage, signing/notarization, updates and rollback on each target OS.
+8. Complete clean-host CLI install, first-owner setup, authenticated provider inference and backup/restore on disposable hosts.
+9. Complete production operations/security controls, key rotation/recovery, distributed rate limiting, monitoring and recovery drills.
+10. Complete SBOM, signed source provenance, third-party notice review and npm first-stable publication/OIDC verification.
+11. Verify repository rulesets, protected tags, environment approvals and least-privilege workflow permissions.
+12. Reassess the no-test-files constraint before stable release. If it remains absolute, require an independently executed and auditable external/manual acceptance record; do not claim automated regression coverage.
+
+**Decision: PRE-RELEASE.** No stable release or production-ready claim is justified until the applicable gates have commit-specific evidence and owner approval.

@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         run: |
           if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 or newer is required.' }
-          foreach ($file in @('scripts/docker-setup.ps1','scripts/install.ps1','scripts/free-ai.ps1')) {
+          foreach ($file in @('scripts/docker-setup.ps1','scripts/free-ai.ps1')) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
@@ -84,7 +84,6 @@ jobs:
       - name: Validate installer and operational script syntax
         run: |
           bash -n scripts/docker-setup.sh
-          bash -n scripts/install.sh
           bash -n scripts/free-ai
           node --check packages/cli/bin/free-ai.js
           (cd packages/cli && npm pack --dry-run)

@@ -24,6 +24,6 @@ Report only commands actually executed. A successful build does not prove provid
 
 ## Documentation
 
-Start with the [developer guide](developer-guide/README.md), [architecture](ARCHITECTURE.md), [API contracts](09-api-contracts/api-contracts.md), and [current release status](STATUS.md). The running API publishes its current OpenAPI document at `/api/v1/openapi.json`.
+Start with the [developer guide](developer-guide/README.md), [architecture](ARCHITECTURE.md), [API guidelines](19-contracts/api-guidelines.md), and [current release status](STATUS.md). The running API publishes its current OpenAPI document at `/api/v1/openapi.json`.
 
 Keep provider credentials server-side, preserve tenant/project/session and workspace boundaries, validate remote provider URLs, and never represent unknown provider pricing as free.

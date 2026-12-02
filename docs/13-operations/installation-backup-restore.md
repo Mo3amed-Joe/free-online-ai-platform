@@ -6,7 +6,7 @@
 - A dedicated unprivileged account for the API and Runtime. The Runtime refuses to run as root.
 - A one-time owner bootstrap token with at least 32 characters and a 32-byte base64-encoded `SECRETS_MASTER_KEY`. Generate and store both through the deployment secret manager; do not commit them or put them in shell history.
 
-The Bash/PowerShell system installers and Docker Compose local-evaluation profile are separate installation paths. Windows/macOS application-container installation does not provide native Runtime sandbox support; see [current release status](../STATUS.md).
+The Docker Compose setup scripts provide a local-evaluation application stack. The npm CLI is the intended end-user installer after its first stable publication; the package is not published yet. Windows/macOS container installation does not provide native Runtime sandbox support; see [current release status](../STATUS.md).
 
 ## Database roles (required)
 

@@ -18,9 +18,9 @@ Product identity:
 
 ## 2. Distribution targets
 
-### 2.1 System installer (existing; hardening required)
+### 2.1 System installation (npm CLI is the intended entry point)
 
-Keep the current Bash and PowerShell installers. They install the managed application and register `free-ai` on PATH. Improve them to consume versioned, checksummed release artifacts rather than cloning a moving `main` branch. Preserve existing data on upgrades and uninstall unless the user explicitly requests destructive removal.
+The legacy Bash/PowerShell scripts that cloned a moving `main` branch have been removed because they did not provide a verified release installation path. The current `scripts/docker-setup.sh` and `scripts/docker-setup.ps1` remain source-evaluation tools for a repository checkout. After the first stable npm publication, `npm install --global free-online-ai-platform` followed by `free-ai install` is the supported user-facing installation path. The CLI must consume versioned release archives, verify checksum and manifest identity, and preserve existing data on upgrades/uninstall unless the user explicitly requests destructive removal.
 
 ### 2.2 NPM CLI package (initial source implementation added; publication pending)
 
@@ -168,6 +168,35 @@ Core user flows:
 6. Run chat, coding, embeddings, image/audio tasks only where the chosen adapter supports them.
 7. Inspect usage, quota, latency, errors, and routing explanations.
 8. Export/backup configuration without exposing secrets; restore with explicit key handling.
+
+### 6.1 Chat and conversation workspace (not implemented in current mainline)
+
+The platform requires a first-class Chat/Conversations workspace shared by web and desktop. The current project page only sends a one-shot project AI request; there is no durable multi-turn conversation model or Chat navigation route.
+
+Required domain behavior:
+- Conversation ownership and scope: tenant, user, optional project, optional workspace, and explicit participants.
+- Durable messages/turns with role, content blocks, model/provider/credential attribution, request ID, token usage, status, error, timestamps, and parent/branch relationships.
+- Streaming response persistence, interrupted-turn recovery, cancellation, retries, and idempotency.
+- Edit/resend with immutable revisions; branch/fork from a prior message without mutating the original history.
+- Attachments/artifacts with quarantine, type/size limits, checksum, and project permissions.
+- Conversation summaries and memory with explicit user controls, provenance, retention, deletion, and strict project/tenant isolation.
+- Search, pin/archive, export, delete, and restore; deletion must cascade or cryptographically erase derived indexes/memory according to the retention policy.
+- Model/agent selection, auto-routing, context-budget visibility, quota preflight, actual usage display, and provider attribution.
+- Tool/agent actions must be represented as governed workflow steps with explicit approval and audit evidence, not hidden inside assistant text.
+
+Required UI:
+- Chat history sidebar, project-scoped conversations, new chat, rename, archive, search, export, and delete.
+- Message composer with model/agent selector, attachments, streaming status, stop/regenerate/edit controls, and copy/export.
+- Clear routing explanation and per-turn token/quota/cost classification.
+- Web and Electron must use the same API contracts; renderer code never receives provider credentials.
+
+The first implementation must add schema, migrations, tenant/user/project authorization, API contracts, conversation services, UI routes, and durable usage attribution as one coherent vertical slice. Do not claim ChatGPT-style conversation parity until persistence, streaming, recovery, permissions, and clean-browser acceptance are demonstrated.
+
+### 6.2 Project lifecycle and general-purpose coding work
+
+A project must progress through explicit intake, requirement clarification, architecture selection, stack/language detection, plan, workspace creation, implementation, review, delivery, pause, archive, reopen, and deletion/retention states. The current repository has project/task/context foundations but does not yet prove this end-to-end lifecycle.
+
+The system must detect the repository's actual languages, frameworks, build tools, package managers, databases, deployment target, and test/validation commands from project evidence. It must not assume JavaScript or execute untrusted code on the host. Agent plans and execution must be bounded by project permissions, provider quota, runtime capability, resource budget, and user approval.
 
 ## 7. Security and production gates
 

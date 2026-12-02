@@ -16,14 +16,14 @@ async function main(): Promise<void> {
 
   if (process.env.FREEAI_PAIRING_CODE) {
     identity = await transport.pair(process.env.FREEAI_PAIRING_CODE, {
-      name: os.hostname().slice(0, 120) || "Free AI Platform Runtime",
+      name: os.hostname().slice(0, 120) || "Free Online AI Platform Runtime",
       operatingSystem: process.platform,
       architecture: process.arch,
       runtimeVersion,
     });
     await saveRuntimeIdentity(identityPath, identity);
     delete process.env.FREEAI_PAIRING_CODE;
-    console.log(`Free AI Platform Runtime paired as ${identity.deviceId}.`);
+    console.log(`Free Online AI Platform Runtime paired as ${identity.deviceId}.`);
   } else {
     identity = await loadIdentity(identityPath);
   }

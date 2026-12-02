@@ -1,121 +1,123 @@
 # Production Closure Audit — 2 December 2026
 
-Repository: `online-life/free-ai-platform`  
-Reviewed main commit: `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`  
-Review mode: remote source, repository-tree, workflow, package, and documentation inspection through the connected GitHub repository. The application was not executed in a local runtime during this review.
+Repository: `online-life/free-online-ai-platform`  
+Reviewed baseline: `366d7290a69511bf755fdd5193b39180b0281ed2`  
+Review method: remote GitHub tree and reference inventory, plus targeted inspection of critical provider, quota, secret-vault, authentication, authorization, Runtime, CLI, desktop, migration, workflow and documentation paths. This is not yet a line-by-line manual review of every one of the 284 tracked files; a complete module-by-module file review remains open. No local deployment, live provider API call, penetration test, or clean-host install was performed.
 
 ## Executive decision
 
-**PRE-RELEASE — NOT CERTIFIED FOR STABLE OR INTERNET-FACING PRODUCTION.**
+**PRE-RELEASE — NOT CERTIFIED FOR INTERNET-FACING PRODUCTION.**
 
-The repository contains a real application foundation: Node.js/TypeScript API, web console, PostgreSQL/Prisma persistence, tenant/project scoping, authentication/session handling, provider routing, constrained agent/workflow execution, and a Linux-only paired Runtime. It is not yet the complete multi-provider, quota-governed agent workforce, native desktop, or universal cross-platform AI platform described in the product vision.
+The repository contains a substantive self-hosted AI platform foundation. It is not yet the full free-model marketplace, independently quota-governed agent workforce, provider connector ecosystem, cross-platform execution runtime, or production distribution system described in the product vision.
 
-No claim of zero vulnerabilities, bug-free behavior, complete provider compatibility, or 100-trillion monthly token capacity is supported by this review.
+No evidence supports a promise of 100 trillion free tokens per month. Treat that as a future capacity objective. Provider free tiers and quotas are controlled by each upstream provider and can change, expire, vary by region, or be withdrawn.
 
-## Repository and release baseline
+## Repository and PR state
 
 - Default branch: `main`.
-- Latest main commit reviewed: `36181c7226395d61111f68567aa9f09b0acac7df`.
-- Public repository; no stable GitHub Release/tag was found.
-- Root workspace is private and named `free-online-ai-platform-workspace`.
-- Publishable CLI source package: `free-online-ai-platform`, version `0.1.0`, executable `free-ai`; not published to npm.
-- License: Apache-2.0. Copyright notice: `Copyright 2026 Mr. Joe`.
-- No native desktop application project or signed desktop packages are present.
-- Current installers provide application-container/local-evaluation paths; they do not establish native Runtime parity on Windows or macOS.
+- PR #45 was squash-merged at `366d7290a69511bf755fdd5193b39180b0281ed2`.
+- PR #45 added the Electron desktop shell, Windows/macOS/Linux packaging targets, per-user Compose project and PostgreSQL volume isolation, dynamic loopback ports, CLI `api-url`, and associated installation documentation.
+- PR-head CI, CodeQL, dependency audit and all three desktop packaging jobs passed. These checks do not prove end-to-end installation or application acceptance.
+- Repository is public. No stable release or npm package is published.
+- Root workspace is private; publishable CLI package is `free-online-ai-platform`, version `0.1.0`, executable `free-ai`.
+- License: Apache-2.0. Copyright: `Copyright 2026 Mr. Joe`.
 
-## Confirmed implementation
+## Repository hygiene
 
-- First-owner bootstrap, server-managed browser sessions, tenant/project APIs, permission-checked project access, and audit services.
-- PostgreSQL persistence with Prisma and ordered migrations.
-- Server-side provider credential encryption using AES-256-GCM.
-- Generic remote/local OpenAI-compatible provider adapter and central provider gateway.
-- Provider presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, FreeLLMAPI, LiteLLM, Bifrost, Ollama, and LM Studio.
-- FreeLLMAPI ready-model discovery filtering, route attribution, persisted usage metadata, and a protected read-only usage snapshot endpoint.
-- Model registry, evaluation metadata, health metadata, and model-selection scoring.
-- Agent registry/versioning/evaluation and a constrained model-only workflow step.
-- Database-backed workflow leases, expiry, heartbeat renewal, and fencing-token state writes.
-- Paired Runtime enrollment, heartbeat, workspace list/read/write/delete handlers, and explicitly approved Bubblewrap process execution on Linux.
-- Docker Compose local-evaluation stack and Bash/PowerShell installer scripts.
-- Dedicated npm bootstrap/management CLI source package with verified-release archive/checksum checks and safe refusal when no stable release exists.
+At the PR #45 merge baseline, the Git tree contained 300 tracked blobs and 81 Markdown files under `docs/`. A reference scan then found 12 superseded legacy documentation files with no inbound references outside the obsolete inventory: one old governance document, old architecture/security/data/API/event documents, and five superseded ADRs. Those 12 files were removed on the hardening branch. Two obsolete internal report artifacts (the stale publication inventory and an unsubmitted Claude application brief) were also removed. The resulting hardening-branch tree contains **284 tracked blobs** and **69 Markdown files under docs/**. Two legacy one-shot installers that cloned a moving `main` branch and one hardcoded `/opt/free-ai` preflight script were also removed. The source-release builder now requires the Compose setup scripts and the actual `free-ai` lifecycle scripts instead of the deleted installers.
 
-## High-priority functional gaps
+No path in the resulting tree matches a test/tests directory, __tests__, fixture directory, *.test.*, *.spec.*, Vitest configuration or Jest configuration. This confirms the requested no-test-file policy in the reviewed tree; it does not establish behavioral correctness. The canonical architecture, data, contract, security and ADR documents remain under docs/17 through docs/21, and the documentation index/developer guide were updated to point to the current contracts. A dedicated OmniRoute connector guide was added; OpenCode is documented as a coding-agent client rather than an inference provider.
 
-### Provider ecosystem and protocols
+## Architecture and data
 
-- Most provider entries are presets for the generic OpenAI-compatible protocol, not native vendor-specific integrations.
-- The current adapter supports chat/structured completions, embeddings, and model discovery. Streaming and provider-specific dialects are not implemented; image/audio/video operations are not supported by the current adapter.
-- NVIDIA, Google AI Studio, Cloudflare Workers AI, OpenCode, and OmniRoute have no dedicated production connectors in the current implementation.
-- LiteLLM and Bifrost are currently generic OpenAI-compatible connections, not full management/usage integrations.
-- Claude Code and Codex are external coding clients. The repository contains a design guide only; complete Anthropic Messages and OpenAI Responses gateway endpoints are not implemented.
-- Provider health or model discovery does not prove that a live inference request succeeds.
+Confirmed foundations:
+- Node.js/TypeScript API and browser application.
+- PostgreSQL persistence through Prisma, with ordered migrations.
+- Tenant/project scoped entities, sessions, roles, permissions and audit foundations.
+- Server-side encrypted provider credentials.
+- Provider/model registry, health and evaluation metadata.
+- Agent registry/versioning/evaluation and constrained workflow execution.
+- Paired Linux Runtime foundations with workspace operations and explicitly approved Bubblewrap process execution.
+- Docker Compose local-evaluation installation and Bash/PowerShell installers.
+- Dedicated npm CLI source and Electron desktop shell.
 
-### Quota and token accounting
+Critical gaps:
+- Compose does not provision a durable Runtime worker.
+- Runtime process isolation is Linux-only; native Windows/macOS Runtime parity is absent.
+- The secret schema records a `keyVersion`, but decryption currently uses only one `SECRETS_MASTER_KEY` and does not resolve historical key versions. No full key rotation/recovery lifecycle is implemented.
+- Public production deployment controls (TLS/reverse proxy, distributed rate limiting, external secrets, firewall/egress, monitoring, HA, scheduled backups, restore drills and disaster recovery) are not certified.
 
-- `ProviderQuotaService` defines a reservation/release interface, but no persistent quota repository is wired into the production provider runtime or unified gateway.
-- The gateway explicitly blocks `FREE_LIMITED` provider connections with `PROVIDER_QUOTA_ENFORCEMENT_UNAVAILABLE`.
-- `ProviderUsage` stores tenant, project, provider, model, optional task, token counts, status, duration, and metadata. It does not attribute usage to a user or agent.
-- There is no atomic quota ledger or enforced independent budget for each provider key, model, user, agent, project, or tenant.
-- FreeLLMAPI usage snapshots are read-only and are not reconciled into local quotas or a complete dashboard.
-- Therefore, independent agent/key quotas and reliable exhaustion-aware scheduling are not implemented.
+## Provider ecosystem and connectors
 
-### Agents and workforce
+Current provider presets include OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, NVIDIA NIM, xAI/Grok, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, LiteLLM, Bifrost, OmniRoute, Ollama, LM Studio, vLLM and SGLang.
 
-- Agent selection uses active status, declared capability, and quality score.
-- Workflow AGENT execution requires an active evaluated agent and uses Free-Only/privacy-approved model routing.
-- Agents that declare tools are rejected until scoped tool grants and the isolated Runtime tool bridge are implemented.
-- A complete multi-agent planner, durable worker/outbox service, fair scheduling, dead-letter recovery, mid-step checkpoints, and full project lifecycle orchestration are not complete.
-- The freelance/human workforce marketplace, contracts, milestones, timesheets, payments, escrow, and disputes are not implemented as a complete domain.
+Most cloud providers use the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a native provider connector. It does not prove auth compatibility, streaming, model discovery, usage/quota reporting, modality support, live inference or a free entitlement.
 
-### Runtime and desktop
+Provider work still required:
+- Dedicated provider-specific auth/protocol adapters where OpenAI compatibility is insufficient.
+- Explicit model catalog and billing classification: verified permanent free, verified limited free, promotional/trial, paid, self-hosted, unknown.
+- Evidence timestamps, region and eligibility metadata; unknown or expired offers must fail closed.
+- Streaming and provider-specific dialects.
+- Anthropic Messages and OpenAI Responses compatibility before claiming Claude Code/Codex gateway support.
+- Explicit connector adapters for OpenCode/OmniRoute/FreeLLMAPI with upstream model identity, attribution, quota, health and error propagation.
 
-- Secure workspace file operations and Bubblewrap process execution are Linux-only.
-- Runtime refuses root execution and requires Linux facilities including Bubblewrap/prlimit and unprivileged user namespaces.
-- The current Compose stack does not provision or start a Runtime worker.
-- Windows/macOS application installation does not imply native Windows/macOS execution sandbox support.
-- No Tauri/Electron desktop shell, signed installer, notarization, updater, or cross-platform sidecar lifecycle is present.
+## Quota and usage accounting
 
-### Security and operations
+- `ProviderQuotaService` defines a reservation/release interface, but no persistent atomic quota repository is wired into the production gateway.
+- The gateway blocks provider-wide limited-free offers when enforcement is unavailable.
+- `ProviderUsage` stores tenant/project/provider/model/request/task and usage metadata, but does not store the credential ID, requesting user ID or agent ID, and its request ID is not unique/idempotent. Usage records are therefore not a complete per-user, per-key, per-model, per-agent, per-project and per-tenant quota ledger.
+- Aggregator snapshots are not reconciled into a single idempotent accounting ledger.
+- There is no verified exhaustion-aware routing with independent reservations and settlement.
 
-- The API's request-rate counter is process-local memory in `apps/api/src/main.ts`; it is not a distributed rate limiter across replicas or restarts.
-- Secret encryption stores a key version, but a key-ring rotation and ciphertext migration lifecycle has not been demonstrated. Loss of the master key can make existing credentials unreadable.
-- The source repository does not prove a complete public production deployment: TLS/reverse proxy, external secret manager, firewall/egress policy, monitoring, process supervision, HA, scheduled backups, restore drills, and disaster recovery require deployment-specific implementation and evidence.
-- No live provider inference or clean-host browser journey was demonstrated in this remote repository review.
-- No SBOM and signed release provenance are attached to a stable versioned release.
-- Branch protection/ruleset configuration and protected release permissions still require explicit repository administration.
+Required: atomic reservations, concurrency safety, idempotency, preflight balance checks, post-response settlement, refunds/releases on failure, partial usage, retries, cancellations, resets and provider reconciliation.
 
-## Validation evidence
+## Chat, conversations and project lifecycle
 
-The latest fully completed main-branch workflow evidence available during this review is for commit `ca0f3aa24c4b858cec669130d6a71328ad7370a3`:
+- The browser navigation contains no Chat/Conversations page.
+- The Prisma schema contains project context/comments but no durable Conversation, Message, Turn, Attachment or MessageRevision entities.
+- Project detail offers a single project-scoped AI request; the current UI displays the result and usage but does not save multi-turn chat history, message edits, conversation summaries, export/search, or conversation-scoped memory.
+- Project create/list/detail, task, requirements and context foundations exist. A full intake-to-plan-to-code-to-review-to-delivery lifecycle, automatic stack/language detection, autonomous scaffolding, and governed close/archive/reopen transitions are not implemented as a complete user journey.
 
-- CI: passed.
-- CodeQL: passed.
-- Dependency Audit: passed.
+## Agent workforce and project lifecycle
 
-Main subsequently advanced through documentation-only changes to `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`. No workflow run is associated with this final documentation commit in the available run evidence. The earlier results must not be represented as checks on the later commit.
+- Agent registry and evaluation metadata exist.
+- Workflow agent steps are constrained to evaluated active agents and approved model routes.
+- Tool-declaring agents are rejected until scoped tool grants and an isolated Runtime tool bridge exist.
+- Durable outbox/worker scheduling, fair scheduling, dead-letter recovery, checkpoints, robust cancellation/retry and multi-agent delegation are incomplete.
+- Project understanding, language/framework detection and autonomous create/build/repair/close workflows are not demonstrated end-to-end.
+- Human freelance contracts, worker onboarding, milestones, timesheets, payments, escrow, disputes and payouts are not a complete implemented domain.
 
-The current CI includes locked dependency installation, no-test-assets enforcement, documentation-link validation, Prisma validation/client generation, API/Runtime/Web builds, installer and CLI syntax validation, npm package dry-run, production dependency audit, Compose configuration validation, and Windows PowerShell syntax parsing. Gitleaks and CodeQL are separate workflows.
+## Desktop, CLI and distribution
 
-The product owner explicitly requires no tracked automated test files, test fixtures, or test runners. This policy is reflected in the current CI. As a result, the repository has no automated regression, integration, browser, provider-inference, backup/restore, or sandbox acceptance coverage. Historical test results from older commits are not current-tree coverage.
+- Electron desktop shell exists. PR #45's Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM packaging jobs passed.
+- Artifacts are unsigned. Clean-machine install/upgrade/uninstall, code signing, macOS notarization, OS credential storage, auto-update and rollback remain incomplete.
+- Desktop bootstrap requires Node.js 22+ and npm; it installs the CLI from npm. It does not bundle Docker, PostgreSQL or the execution Runtime.
+- npm package source exists but the package is not published. The intended owner is `mr_joe_online`; registry ownership must be verified by the owner.
+- User-selected release policy is first stable version `0.1.0`, not a placeholder or prerelease. First npm publication and Trusted Publisher configuration require coordinated owner action. npm requires the package to exist before Trusted Publishing can be configured; therefore the first stable version is owner-authenticated and does not receive OIDC provenance. Subsequent versions can use OIDC provenance.
+- Release-archive upgrades are blocked until transactional migrations, backup and rollback are implemented.
+- Source SHA-256 is not a publisher signature; SBOM and signed source provenance are outstanding.
 
-## Repository hygiene findings
+## Security and legal
 
-The main tree reviewed contains 399 tree entries and no test directories, fixtures, test/spec source files, or Vitest configuration. PR #39 was merged at `c536f0c5dcfd0162d32a79bbf9e520c0b5ff7e47`; it removed 19 obsolete generator/validator scripts and superseded internal prelaunch artifacts, corrected stale Runtime/operations documentation, and reconciled the public README and release status.
+- Apache-2.0 license and NOTICE exist, with Copyright 2026 Mr. Joe.
+- Provider secrets are intended to remain server-side and encrypted.
+- Do not use account creation, credential rotation, key pooling or connector chaining to evade provider quotas, rate limits, regional restrictions, identity checks or terms.
+- The project must distinguish its software license from third-party provider terms, third-party package licenses and trademark rights.
+- No claim of zero vulnerabilities or completed penetration testing is made.
 
-## Required closure gates
+## Required next phases
 
-1. Implement a persistent, atomic quota ledger with independent budgets and reservations for provider credentials, provider/model, user, agent, project, and tenant; reconcile provider-reported quotas without treating missing data as unlimited.
-2. Integrate quota reservation and post-response usage settlement into every gateway request path; define idempotency, retry, cancellation, partial usage, and fallback semantics.
-3. Add dedicated provider/gateway connector contracts and explicit compatibility for the desired providers/platforms; verify terms, auth methods, regions, pricing, quotas, and upstream model identity.
-4. Complete protocol adapters for streaming, Anthropic Messages, OpenAI Responses, and any required image/audio/video interfaces before advertising client compatibility.
-5. Implement server-enforced scoped agent tools, isolated Runtime tool bridge, durable worker/outbox, fair scheduling, dead-letter recovery, and resumable checkpoints.
-6. Certify Linux Runtime lifecycle and define native Windows/macOS sandbox strategies before claiming all-OS execution.
-7. Build native desktop packages, signing/notarization, update/rollback lifecycle, and sidecar management.
-8. Demonstrate real authenticated provider inference and full browser setup/use on clean supported hosts.
-9. Complete production deployment controls, secret-key rotation/recovery, distributed rate limiting, monitoring, backup automation, restore drills, and rollback.
-10. Verify npm package-name availability/ownership, configure Trusted Publishing, produce SBOM and signed provenance, and perform clean-host install/upgrade/rollback before publishing.
-11. Configure branch protection, required reviews/checks, and release permissions.
-12. Reassess the no-automated-test-assets policy before stable release. Until it changes, use explicitly approved external/manual verification with auditable evidence; do not claim tests ran.
+1. Complete the file/reference inventory and remove only files proven unused or superseded; consolidate duplicate documentation and correct all links.
+2. Complete provider-specific connectors and capability/protocol support.
+3. Implement and integrate the persistent quota ledger and truthful model eligibility lifecycle.
+4. Implement durable multi-agent orchestration, scoped tool grants and isolated execution.
+5. Provision Runtime worker services and define non-Linux execution isolation.
+6. Harden secrets, key rotation/recovery, distributed rate limits and production deployment controls.
+7. Complete desktop clean-host lifecycle, signing/notarization, credential storage and updater/rollback.
+8. Complete npm first stable publication and OIDC release workflow verification.
+9. Execute clean-host install, provider inference, backup/restore and manual acceptance on Linux, Windows and macOS. Because automated test files are explicitly prohibited, retain external/manual evidence and do not claim automated regression coverage.
+10. Produce SBOM, signed provenance, final license/NOTICE review and release approval.
 
-## Scope and confidence
+## Confidence and limits
 
-This is a remote source/configuration review, not code execution, penetration testing, legal advice, or proof that vulnerabilities are absent. Findings are tied to the commit above. Re-run all relevant checks and operational acceptance against the exact release candidate before any stable-release decision.
+This audit is a remote source/configuration review tied to the exact commit above. It is not code execution, live service verification, penetration testing, legal advice, or proof that the application is free of vulnerabilities. Re-run applicable checks and operational acceptance against the exact stable release candidate.

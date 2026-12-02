@@ -30,9 +30,7 @@ check [current status](STATUS.md) before relying on them.
 - The running API serves its OpenAPI document at `/api/v1/openapi.json`.
 - Use the [developer guide](developer-guide/README.md#api-and-database) for
   API, database, and implementation pointers.
-- [API contract proposal](09-api-contracts/api-contracts.md) and
-  [contract guidelines](19-contracts/api-guidelines.md) are design references,
-  not substitutes for the current runtime OpenAPI schema.
+- [API guidelines](19-contracts/api-guidelines.md), [error catalog](19-contracts/error-catalog.md), and [event guidelines](19-contracts/event-guidelines.md) describe the current contract conventions; the runtime OpenAPI schema remains authoritative for implemented HTTP routes.
 
 ## Integrations
 
@@ -40,7 +38,8 @@ check [current status](STATUS.md) before relying on them.
 - [LiteLLM gateway integration](integrations/LITELLM.md)
 - [Bifrost gateway integration](integrations/BIFROST.md)
 - [FreeLLMAPI local aggregator integration](integrations/FREELLMAPI.md)
-- [Claude Code and Codex client compatibility](integrations/CODING-AGENT-CLIENTS.md)
+- [OmniRoute local gateway integration](integrations/OMNIROUTE.md)
+- [Claude Code, Codex and OpenCode client compatibility](integrations/CODING-AGENT-CLIENTS.md)
 - [Provider setup and project execution](13-operations/provider-setup-and-execution.md)
 - [Provider gateway specification](03-specifications/layer-05-provider-gateway/README.md)
 - [Provider policy decision](21-technology-decisions/ADR-0008-free-provider-policy.md)
@@ -83,4 +82,3 @@ check [current status](STATUS.md) before relying on them.
 
 - [Roadmap](ROADMAP.md)
 - [Production-closure audit](reports/PRODUCTION-CLOSURE-AUDIT-2026-12-02.md)
-- [Publication inventory](reports/FINAL-PUBLICATION-INVENTORY.csv)
