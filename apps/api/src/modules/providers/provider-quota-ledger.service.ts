@@ -77,7 +77,7 @@ export class PrismaProviderQuotaLedger {
         select: { id: true, status: true },
       });
       if (existing) {
-        if (existing.status === "RESERVED") return { reservationId: existing.id };
+        if (existing.status === "RESERVED") throw new Error("QUOTA_REQUEST_ALREADY_IN_PROGRESS");
         throw new Error("QUOTA_REQUEST_ALREADY_PROCESSED");
       }
 
@@ -94,7 +94,7 @@ export class PrismaProviderQuotaLedger {
           idempotencyKey,
           reservedInputTokens: 0,
           reservedOutputTokens: input.estimatedTokens,
-          expiresAt: new Date(Date.now() + 5 * 60_000),
+          expiresAt: new Date(Date.now() + 10 * 60_000),
         },
         select: { id: true },
       });
