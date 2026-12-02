@@ -40,9 +40,9 @@ Marketing model counts and monthly token estimates are not user entitlements or 
 - Keep the Secret Vault as the only credential store.
 
 ### Tier 1 — user-owned local gateways
-1. FreeLLMAPI.
-2. LiteLLM.
-3. Bifrost.
+1. FreeLLMAPI (ready-model discovery and route attribution implemented; usage sync pending).
+2. LiteLLM (generic OpenAI-compatible connector preset; no native management/usage sync).
+3. Bifrost (generic OpenAI-compatible connector preset; no native management/usage sync).
 4. Ollama, LM Studio, vLLM, SGLang and llama.cpp compatible endpoints.
 
 Local endpoints require explicit connector type, SSRF-safe DNS pinning, strict destination allowlists, tenant ownership and no browser-side secrets.
