@@ -823,6 +823,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       modelKey: result.modelKey,
       output: result.result.output,
       ...(result.result.usage ? { usage: result.result.usage } : {}),
+      ...(result.result.routing ? { routing: result.result.routing } : {}),
       fallbackCount: result.fallbackCount,
       selectionReasons: result.selectionReasons,
     }, requestId);
