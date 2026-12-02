@@ -1,6 +1,6 @@
 # Developer guide
 
-Free AI Mr. Joe Platform is a Node.js/TypeScript modular monolith with a separate
+Free Online AI Platform is a Node.js/TypeScript modular monolith with a separate
 Runtime service. This guide points to the implementation and commands that
 exist in the repository. The project is **not production-ready**; see
 [current status](../STATUS.md) before treating a feature or deployment path as

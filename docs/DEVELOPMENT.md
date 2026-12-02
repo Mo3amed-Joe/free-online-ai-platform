@@ -1,6 +1,6 @@
 # Development
 
-Free AI Mr. Joe Platform is a Node.js/TypeScript workspace with a web client, API, shared packages, and a separate Linux Runtime service. The project is PRE-RELEASE; consult [current status](STATUS.md) before treating any feature or deployment path as complete.
+Free Online AI Platform is a Node.js/TypeScript workspace with a web client, API, shared packages, and a separate Linux Runtime service. The project is PRE-RELEASE; consult [current status](STATUS.md) before treating any feature or deployment path as complete.
 
 ## Development setup
 

@@ -1,6 +1,6 @@
 # User guide
 
-Free AI Mr. Joe Platform is under active development and is **not production-ready**.
+Free Online AI Platform is under active development and is **not production-ready**.
 This guide covers verified user flows and calls out partial capabilities.
 Start with [installation](../getting-started/installation.md), then return
 here after the API and web client are running.

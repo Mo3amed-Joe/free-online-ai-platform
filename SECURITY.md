@@ -2,7 +2,7 @@
 
 ## Supported status
 
-Free AI Mr. Joe Platform is a development project and is not production-ready. Security fixes are handled on a best-effort basis until a supported release is declared.
+Free Online AI Platform is a development project and is not production-ready. Security fixes are handled on a best-effort basis until a supported release is declared.
 
 ## Reporting a vulnerability
 
