@@ -12,7 +12,7 @@ test("provider presets use unique keys and explicit compatible endpoints", () =>
     if (preset.providerType === "LOCAL_OPENAI_COMPATIBLE") {
       assert.equal(base.protocol, "http:");
       assert.equal(base.hostname, "host.docker.internal");
-      if (["freellmapi", "litellm-local"].includes(preset.key)) {
+      if (["freellmapi", "litellm-local", "bifrost-local"].includes(preset.key)) {
         assert.equal(preset.requiresApiKey, true);
         assert.equal(preset.pricingMode, "SELF_HOSTED");
         assert.equal(preset.freeTierStatus, "UNKNOWN");
@@ -67,6 +67,16 @@ test("FreeLLMAPI preset requires its unified key and keeps upstream model billin
   assert.ok(preset);
   assert.equal(preset.providerType, "LOCAL_OPENAI_COMPATIBLE");
   assert.equal(preset.baseUrl, "http://host.docker.internal:3001/v1");
+  assert.equal(preset.requiresApiKey, true);
+  assert.equal(preset.pricingMode, "SELF_HOSTED");
+  assert.equal(preset.freeTierStatus, "UNKNOWN");
+});
+
+test("Bifrost local gateway preset uses the documented OpenAI-compatible endpoint and requires a virtual key", () => {
+  const preset = getProviderPreset("bifrost-local");
+  assert.ok(preset);
+  assert.equal(preset.providerType, "LOCAL_OPENAI_COMPATIBLE");
+  assert.equal(preset.baseUrl, "http://host.docker.internal:8080/v1");
   assert.equal(preset.requiresApiKey, true);
   assert.equal(preset.pricingMode, "SELF_HOSTED");
   assert.equal(preset.freeTierStatus, "UNKNOWN");
