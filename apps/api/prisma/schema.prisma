@@ -991,6 +991,7 @@ model ProviderUsage {
   cost Decimal? @db.Decimal(14, 8)
   durationMs Int
   errorCode String?
+  metadata Json @default("{}")
   createdAt DateTime @default(now())
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
