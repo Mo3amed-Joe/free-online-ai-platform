@@ -1,6 +1,6 @@
 # Product Expansion Specification — npm, Desktop, and Free Provider Ecosystem
 
-Status: **APPROVED PRODUCT DIRECTION / IMPLEMENTATION NOT YET COMPLETE**  
+Status: **APPROVED PRODUCT DIRECTION / PARTIAL IMPLEMENTATION**  
 Baseline: current `main` pre-release architecture, 2026-12-02.
 
 This document extends the existing repository. It does not replace the current API, web application, PostgreSQL data model, provider gateway, Runtime, or system installer.
@@ -73,7 +73,7 @@ The first desktop release may use the existing Docker Compose runtime if Docker 
 Keep the existing `ProviderAdapterRegistry` and `UnifiedGatewayService` as the single provider execution path. Add provider-specific adapters only when protocol, authentication, request shape, streaming, usage, and error semantics require them. Do not create a second router inside the desktop or npm CLI.
 
 Initial adapter families:
-1. OpenAI-compatible HTTPS gateways (existing adapter; compatibility must be tested per vendor).
+1. OpenAI-compatible HTTPS gateways (existing adapter; compatibility must be tested per vendor). NVIDIA NIM, xAI/Grok, Google AI Studio's compatibility layer and Cloudflare Workers AI now have connection presets; this is not full native protocol parity.
 2. Google Gemini native API.
 3. Anthropic-compatible API only when a user-supplied credential and billing policy allow it; do not classify it as free by default.
 4. Cohere native API for supported chat/embed/rerank operations.
