@@ -35,6 +35,14 @@ The post-merge main validation run against
 CI run 46900734979, CodeQL run 46900735142, and Dependency Audit run
 46900735546 all passed.
 
+## Product expansion direction (2026-12-02)
+
+The approved product direction now includes a publishable npm CLI/SDK, Tauri-based desktop apps for Windows/macOS/Linux, expanded native provider adapters, quota-aware free routing, local inference integrations, and transparent usage accounting. The detailed scope and acceptance criteria are in [Product Expansion Specification](PRODUCT-EXPANSION-SPEC.md) and [Roadmap](ROADMAP.md).
+
+These are planned deliverables, not implemented capabilities. The repository root remains a private pnpm workspace; no npm package has been published, and no native desktop app currently exists. Do not advertise npm installation or desktop downloads until versioned artifacts are built, tested, signed, and published.
+
+The 100-trillion-token figure is an aggregate ambition only. Hosted provider quotas are controlled by third parties and can change; local inference is limited by user hardware. The platform must report hosted-free, local, and trial/paid usage separately and must not claim guaranteed or unlimited free tokens.
+
 ## Release decision
 
 **Do not publish a stable or internet-facing production release yet.**
