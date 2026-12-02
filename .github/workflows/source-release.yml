@@ -30,8 +30,10 @@ jobs:
         shell: bash
         run: |
           VERSION="$(node -p "require('./package.json').version")"
+          CLI_VERSION="$(node -p "require('./packages/cli/package.json').version")"
           TAG="${GITHUB_REF_NAME#v}"
           test "$VERSION" = "$TAG"
+          test "$CLI_VERSION" = "$TAG"
       - name: Build source archive and checksum
         run: |
           mkdir -p "$RUNNER_TEMP/free-ai-release"
