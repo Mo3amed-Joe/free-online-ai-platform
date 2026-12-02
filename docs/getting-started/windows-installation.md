@@ -31,9 +31,7 @@ token, and a 32-byte secret-encryption key. It attempts to restrict .env to
 the current Windows account using an explicit NTFS ACL. If ACL restriction
 fails, setup stops rather than continuing with an exposed secrets file.
 
-The script validates Compose configuration, builds and starts the containers,
-and waits for API and web health checks. It does not overwrite an existing
-.env.
+The script assigns a per-user Compose project name and available loopback ports for new installations, preserving the original project and ports for existing installations. It validates Compose configuration, builds and starts the containers, and waits for API and web health checks. It does not overwrite an existing .env.
 
 ## Create the owner account
 
@@ -45,7 +43,7 @@ Select-String '^BOOTSTRAP_TOKEN=' .env
 
 Keep the token private. Open the web console at:
 
-http://127.0.0.1:4173
+Run `.\scripts\free-ai.ps1 url` to print the local web-console URL.
 
 Complete the one-time owner setup. Save the generated username and temporary
 password in a password manager, sign in, and immediately change the password.
