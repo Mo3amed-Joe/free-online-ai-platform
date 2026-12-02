@@ -13,7 +13,7 @@ Release state: **PRE-RELEASE — NO STABLE TAG OR PUBLISHED PACKAGE**.
 
 Do not claim production readiness, publish a stable release, or advertise the npm installation command as available. The current source is a development/local-evaluation platform. A successful build is not proof of live inference, end-to-end agent operation, clean-host installation, backup recovery, native desktop behavior, or production security.
 
-The repository rename from `online-life/free-ai-platform` to `online-life/free-online-ai-platform` is an owner-level GitHub repository setting change. Source URLs and release configuration are prepared for the target identity, but the GitHub repository itself has not been renamed by this code change.
+The GitHub repository rename from `online-life/free-ai-platform` to `online-life/free-online-ai-platform` is complete and the canonical repository URL is live. Verify external integrations, webhooks, clone remotes and any cached links against the new URL.
 
 The npm package name is not reserved by the repository. The owner must verify and claim it in the npm registry. A web search result or an npm 404 is not proof that the name is publishable or that the owner controls it.
 
@@ -58,7 +58,7 @@ Historical test results from commits before removal are historical evidence only
 
 ## Required release gates
 
-1. Complete the GitHub repository rename to `online-life/free-online-ai-platform`, then verify the canonical URL, default branch, clone URL, webhooks and workflow links.
+1. Verify the completed repository rename across external integrations, webhooks, clone remotes, badges, documentation links and workflow references.
 2. Verify that `free-online-ai-platform` is available and can be owned by the intended npm account; create/claim it and enable account-level 2FA.
 3. Configure npm Trusted Publishing for the exact repository, workflow filename `npm-publish.yml`, and GitHub environment `npm-publish`. Verify the first OIDC publish within npm's two-day trust-configuration window. Do not store a long-lived npm write token in GitHub.
 4. Configure main branch rules, protected release tags, and the `npm-publish` environment approval policy.
