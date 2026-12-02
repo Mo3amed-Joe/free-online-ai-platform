@@ -10,6 +10,18 @@ Release status: **PRE-RELEASE — NO STABLE RELEASE TAG**.
 
 Do not publish a stable or internet-facing production release yet. A green build is not evidence of complete product acceptance, live provider connectivity, security correctness, or supported-OS parity.
 
+## Latest repository validation evidence
+
+On main commit `c365643c139a1d16b77a2f4482a10c519b9e4975`:
+
+- **CI passed**: frozen pnpm installation, no-test-assets guard, local documentation links, Prisma validation/client generation, API/Runtime/Web builds, installer syntax, npm CLI syntax and `npm pack --dry-run`, production dependency audit, and Docker Compose configuration.
+- **Windows installer syntax passed** on the same commit.
+- **Gitleaks source/secret scan passed** on the same commit.
+- **Dependency Audit passed** on the same commit.
+- CodeQL was still running at the time this status was prepared; do not infer a CodeQL result from the other checks.
+
+These are build/static/security/configuration checks, not automated regression or end-to-end tests. The project has no tracked test suite by explicit product decision.
+
 ## Implemented foundations
 
 - Owner bootstrap, server-managed browser sessions, tenant/project APIs, and permission-checked project access.
