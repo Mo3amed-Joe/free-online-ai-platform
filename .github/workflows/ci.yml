@@ -75,6 +75,8 @@ jobs:
           bash -n scripts/docker-setup.sh
           bash -n scripts/install.sh
           bash -n scripts/free-ai
+          node --check packages/cli/bin/free-ai.js
+          (cd packages/cli && npm pack --dry-run)
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=high
       - name: Validate Compose configuration
