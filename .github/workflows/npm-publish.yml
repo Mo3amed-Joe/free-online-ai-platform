@@ -33,9 +33,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' > /tmp/release-assets.txt
-          grep -Fx "free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz" /tmp/release-assets.txt
-          grep -Fx "free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz.sha256" /tmp/release-assets.txt
+          ARCHIVE="free-ai-mr-joe-platform-${GITHUB_REF_NAME#v}.tar.gz"
+          CHECKSUM="$ARCHIVE.sha256"
+          mkdir -p "$RUNNER_TEMP/verified-release"
+          gh release download "$GITHUB_REF_NAME" --pattern "$ARCHIVE" --pattern "$CHECKSUM" --dir "$RUNNER_TEMP/verified-release"
+          cd "$RUNNER_TEMP/verified-release"
+          sha256sum --check "$CHECKSUM"
+          tar -tzf "$ARCHIVE" >/dev/null
       - name: Verify CLI version matches release tag
         shell: bash
         run: |
