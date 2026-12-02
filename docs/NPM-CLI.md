@@ -31,6 +31,8 @@ The initial package publication and GitHub release must be coordinated because n
 7. Configure npm Trusted Publishing for the exact repository/workflow/environment tuple below, then publish the already-reviewed GitHub Release. The release workflow must recognize an already-published identical `0.1.0` tarball and verify it rather than attempting to publish the same version twice. A mismatching existing version must fail closed.
 8. Subsequent new versions are published by GitHub Actions using OIDC and npm provenance. No long-lived npm write token is stored in GitHub Secrets.
 
+**Provenance limitation:** the first stable `0.1.0` package is the one-time owner-authenticated bootstrap publication, so it will not receive npm Trusted Publishing provenance from that publication. The exact source tag, package tarball integrity, GitHub release assets and owner approval must be independently verified. Every subsequent OIDC-published version receives npm provenance. Do not claim that `0.1.0` has an npm OIDC provenance attestation.
+
 Do not manually publish until the stable release gates are satisfied. Do not create a stable tag merely to test the workflow.
 
 ## Trusted Publisher configuration
