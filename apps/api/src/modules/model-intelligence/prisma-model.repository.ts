@@ -2,7 +2,7 @@ import type { ModelCapability, Prisma } from "@prisma/client";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
 import type { ModelRecord, ModelRepository } from "./model.types";
-import { isLocalAggregatorProviderKey } from "../providers/provider-ecosystem.schemas";
+import { isLocalAggregatorProviderKey, readProviderOfferMetadata } from "../providers/provider-ecosystem.schemas";
 
 const capabilitySet = new Set<string>([
   "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "VISION",
@@ -84,7 +84,7 @@ export class PrismaModelRepository implements ModelRepository {
 }
 
 export function isModelVisibleUnderPolicy(
-  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey" | "rateLimits">,
+  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey" | "rateLimits" | "offerVerified" | "offerExpiresAt">,
   policy: {
     freeModelsEnabled: boolean;
     paidModelsEnabled: boolean;
@@ -98,8 +98,9 @@ export function isModelVisibleUnderPolicy(
       ? policy.localModelsEnabled === true
       : false;
   }
-  const free = (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
-    (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && hasConfiguredQuotaLimits(model.rateLimits));
+  const currentEvidence = model.offerVerified === true && !!model.offerExpiresAt && Date.parse(model.offerExpiresAt) > Date.now();
+  const free = currentEvidence && ((model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
+    (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && hasConfiguredQuotaLimits(model.rateLimits)));
   const paid = ["PAID", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].includes(model.billingMode ?? "") || model.freeTierStatus === "PAID";
   // Limited-free offers are visible only when enforceable model-level limits exist; unknown remains blocked.
   return free
@@ -118,6 +119,8 @@ function mapModel(row: Prisma.ProviderModelGetPayload<{
     (item): item is ModelCapability => typeof item === "string" && capabilitySet.has(item),
   );
   const latestHealth = row.provider.healthChecks[0];
+  const offer = readProviderOfferMetadata(row.metadata);
+  const offerExpiresAt = offer?.expiresAt ?? null;
   const latestEvaluation = row.evaluations[0];
   const metrics = latestEvaluation?.metrics && typeof latestEvaluation.metrics === "object" && !Array.isArray(latestEvaluation.metrics)
     ? latestEvaluation.metrics as Prisma.JsonObject
@@ -144,6 +147,8 @@ function mapModel(row: Prisma.ProviderModelGetPayload<{
     providerKey: row.provider.key,
     privacyApproved: row.privacyApproved,
     rateLimits: isUnknownRecord(row.rateLimits) ? row.rateLimits : {},
+    offerVerified: offer?.verificationState === "VERIFIED" && !!offerExpiresAt && Date.parse(offerExpiresAt) > Date.now(),
+    offerExpiresAt,
     inputPricePerMillion: row.inputPricePerMillion == null ? null : Number(row.inputPricePerMillion),
     outputPricePerMillion: row.outputPricePerMillion == null ? null : Number(row.outputPricePerMillion),
     qualityScore: score("quality"),
