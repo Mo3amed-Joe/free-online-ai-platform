@@ -37,8 +37,9 @@ main baseline above.
   permission-checked project access are implemented and covered by focused
   tests.
 - Provider/model administration and central routing support the generic
-  OPENAI_COMPATIBLE remote HTTPS connector and the loopback-only
-  LOCAL_OPENAI_COMPATIBLE connector.
+  OPENAI_COMPATIBLE remote HTTPS connector and the LOCAL_OPENAI_COMPATIBLE
+  connector for loopback services or the explicitly allowlisted Docker host
+  gateway. The UI includes cloud presets and local Ollama/LM Studio presets.
 - The current remote adapter supports compatible chat completions, embeddings,
   and model discovery. It is not a dedicated native integration for every
   provider brand.
@@ -62,6 +63,9 @@ API, web console, and PostgreSQL. Published ports bind to loopback only.
 - The Windows installer CI job validates PowerShell syntax, random secret
   generation, the 32-byte encryption key, restrictive .env ACL behavior, and
   non-overwrite behavior using a mocked Docker command.
+- The Linux CI job exercises the Bash installer through clean Docker Compose
+  startup and API/web health checks. The API container maps the Docker host
+  gateway for explicitly configured local model servers.
 - The Bash setup path waits for API and web health checks. Linux CI exercises
   the installer-backed Compose startup.
 
