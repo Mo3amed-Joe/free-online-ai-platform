@@ -65,6 +65,11 @@ export interface ProviderExecutionResult {
   };
   providerRequestId?: string;
   finishReason?: string;
+  routing?: {
+    routedVia?: string;
+    fallbackAttempts?: number;
+    fallbackTrail?: string;
+  };
 }
 
 export interface ProviderRepository {
