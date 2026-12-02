@@ -88,7 +88,10 @@ docker compose up -d --force-recreate api
 macOS/Linux:
 
 \`\`\`bash
-sed -i.bak '/^BOOTSTRAP_TOKEN=/d' .env
+umask 077
+awk '!/^BOOTSTRAP_TOKEN=/' .env > .env.tmp
+chmod 600 .env.tmp
+mv .env.tmp .env
 docker compose up -d --force-recreate api
 \`\`\`
 
