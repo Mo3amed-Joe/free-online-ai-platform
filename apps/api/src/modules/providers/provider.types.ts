@@ -36,6 +36,8 @@ export interface ProviderRequestScope {
   tenantId: string;
   projectId: string;
   taskId?: string;
+  userId?: string;
+  agentId?: string;
 }
 
 export interface FreeLLMAPIUsageSnapshot {
