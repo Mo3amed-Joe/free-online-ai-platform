@@ -46,6 +46,17 @@ jobs:
             echo "Unused Vitest dependencies remain in package metadata or lockfile."
             exit 1
           fi
+      - name: Enforce native-only runtime (no container artifacts)
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)(Dockerfile|docker-compose[^/]*|compose\\.ya?ml|docker-setup\\.(sh|ps1)|docker/|\\.dockerignore$|\\.env\\.docker\\.example$)'; then
+            echo "Container deployment artifacts are prohibited."
+            exit 1
+          fi
+          if git grep -nEiq 'docker|compose\\.ya?ml|host\\.docker\\.internal' -- '*.js' '*.cjs' '*.mjs' '*.ts' '*.sh' '*.ps1' '*.yml' '*.yaml' '*.json' '*.prisma'; then
+            echo "Container-specific runtime references are prohibited."
+            exit 1
+          fi
       - name: Validate local documentation links
         run: node scripts/check-public-doc-links.mjs $(git ls-files '*.md')
       - name: Validate release archive script syntax
