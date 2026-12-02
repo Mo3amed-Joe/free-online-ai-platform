@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Release-Pre--release-orange" alt="Pre-release">
 </p>
 
-> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, system installers and an unpublished npm CLI. There is no native desktop application in this repository and no stable release has been published. See [current release status](docs/STATUS.md).
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The current source contains an API, web console, PostgreSQL persistence, provider gateway foundations, a constrained agent/workflow engine, Linux-only execution Runtime, system installers and an unpublished npm CLI. An initial Electron desktop shell and cross-platform packaging workflow are now present; installers remain unsigned and are not yet production-certified. No stable release has been published. See [current release status](docs/STATUS.md).
 
 ## Product identity
 
@@ -48,7 +48,7 @@ It is designed to connect provider APIs and compatible AI gateways through contr
 | Web | Responsive web console and public site |
 | Installation | Linux/macOS Bash and Windows PowerShell installers for a Docker Compose local-evaluation stack |
 | npm | Source CLI exists; npm publication and clean-host install verification are pending |
-| Desktop | Native Windows/macOS/Linux desktop application is not implemented |
+| Desktop | Electron shell and Windows NSIS/macOS DMG+ZIP/Linux AppImage+DEB+RPM build targets; unsigned and awaiting clean-machine validation |
 
 See [architecture](docs/ARCHITECTURE.md), [current status](docs/STATUS.md), and the [product expansion specification](docs/PRODUCT-EXPANSION-SPEC.md).
 
@@ -93,7 +93,7 @@ Do not run these install commands until the package is visible in the public npm
 
 ## Desktop application
 
-Native desktop packaging is a separate release target, not currently delivered. Windows MSI/EXE, macOS signed/notarized DMG/APP and Linux AppImage/DEB/RPM must not be advertised as available until a real desktop shell, local service lifecycle, secure OS credential storage, signed builds, update/rollback behavior and clean-machine smoke checks exist for each target.
+An initial Electron desktop shell is available in source at `apps/desktop`, with a CI matrix for Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM packaging. The shell bootstraps the `free-ai` npm CLI (Node.js 22+ and npm required), then manages the local Docker Compose installation. CI artifacts are unsigned; secure OS credential storage, code signing/notarization, auto-update/rollback and clean-machine smoke checks remain release blockers. See the [desktop guide](apps/desktop/README.md).
 
 ## Security and data ownership
 

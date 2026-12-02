@@ -36,7 +36,8 @@ The npm package name is not reserved by the repository. The owner must verify an
 - Provider usage snapshots are not reconciled into a complete local quota ledger for each user, provider account, API key, model, and agent.
 - Tool-declaring agents are rejected until scoped tool grants and the isolated Runtime tool bridge exist. Durable outbox scheduling, fair scheduling, dead-letter recovery and mid-step checkpoints remain incomplete.
 - Compose does not provision or start a Runtime worker. The current workspace/process sandbox is Linux-only and requires Linux sandbox prerequisites. Native Windows/macOS Runtime parity is not implemented or certified.
-- There is no native desktop application project in the repository. No Windows MSI/EXE, macOS signed/notarized DMG/APP, or Linux AppImage/DEB/RPM is available.
+- A first Electron desktop shell now exists under `apps/desktop`, with Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets plus a manual/matrix packaging workflow. These are unsigned build targets, not yet verified release installers; clean-machine smoke checks, signing, notarization, auto-update and rollback remain incomplete.
+- The desktop shell currently bootstraps the npm CLI (Node.js 22+ and npm required) and delegates local services to Docker Compose. It does not bundle Docker or a database engine.
 - The freelance marketplace, human workforce contracts, payments, disputes, escrow and payouts are not implemented as a complete product domain.
 - The npm package has not been published. npm name ownership, Trusted Publisher configuration, first OIDC publish, clean-host install, upgrade and rollback are unverified.
 - The source archive checksum detects corruption but is not a publisher signature. The release workflow emits a manifest and SHA-256 file; signed source provenance and an SBOM still need to be added and verified before a stable production release.
@@ -67,7 +68,7 @@ Historical test results from commits before removal are historical evidence only
 7. Complete clean-host install, owner bootstrap, provider-key configuration, one real authenticated provider inference, CLI lifecycle, and data-preserving backup/restore on disposable infrastructure.
 8. Complete production deployment controls: TLS/reverse proxy, firewall/egress policy, external secret management, monitoring, service supervision, scheduled backups, restore drills and recovery procedures.
 9. Implement the durable Runtime worker/outbox, scoped tool grants, isolated tool bridge, fair scheduling, cancellation/recovery semantics and non-Linux Runtime strategy.
-10. Build a real desktop app and validate signed artifacts, credential storage, updates and rollback on Windows, macOS and Linux. Do not advertise desktop support before the native smoke checks pass.
+10. Complete desktop smoke checks on Windows, macOS and Linux; add secure OS credential storage, code signing/notarization, update/rollback and native installer verification before stable desktop distribution.
 11. Produce an SBOM and signed provenance for the exact versioned source and release artifacts.
 12. Review residual risk, licensing/NOTICE, privacy disclosure and release notes before publishing the stable GitHub Release. Publishing that release triggers the npm OIDC workflow.
 

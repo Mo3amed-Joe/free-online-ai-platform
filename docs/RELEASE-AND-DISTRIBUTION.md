@@ -91,13 +91,13 @@ The current CLI intentionally blocks transactional archive upgrades until databa
 
 ## 6. Desktop release matrix
 
-**Desktop is not implemented in the current repository.** The product specification proposes Tauri 2, but no native desktop project or signed desktop artifacts exist yet.
+**A first Electron desktop shell now exists under `apps/desktop`.** It can bootstrap the npm CLI (Node.js 22+ and npm required), then delegates local service lifecycle to the CLI and Docker Compose. It does not bundle Docker, a database engine, or a cross-platform native Runtime. Matrix packaging is available through `.github/workflows/desktop.yml`; artifacts are unsigned CI outputs, not production-certified installers.
 
 | OS | Current status | Required before claiming support |
 | --- | --- | --- |
-| Windows 10/11 | Docker-based PowerShell installer only | Native app shell, signed MSI/EXE, secure credential storage, lifecycle supervision, upgrade/rollback and clean-machine validation |
-| macOS | Docker-based Bash installer only | Native app shell, signed/notarized DMG/APP, Keychain integration, lifecycle supervision and Intel/Apple Silicon validation |
-| Linux | Docker-based Bash installer only | Native app shell, AppImage/DEB/RPM, Secret Service integration, lifecycle supervision and clean distro validation |
+| Windows 10/11 | Electron NSIS installer build target; unsigned CI artifact only | Code signing, clean-machine smoke checks, secure credential storage, lifecycle supervision, upgrade/rollback |
+| macOS | Electron DMG/ZIP build target; unsigned CI artifact only | Developer ID signing/notarization, Keychain integration, clean-machine smoke checks, lifecycle supervision and Intel/Apple Silicon validation |
+| Linux | Electron AppImage/DEB/RPM build targets; unsigned CI artifacts only | Secret Service integration, package signing, clean distro smoke checks, lifecycle supervision and rollback |
 
 A web console opened in a browser or a Docker Compose stack is not a native desktop application. The current Runtime sandbox is Linux-only; desktop packaging on Windows/macOS does not make that Runtime native on those systems.
 
