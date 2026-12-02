@@ -339,7 +339,7 @@ function normalizeRoutingMetadata(headers: Record<string, string>) {
   const routedVia = safeRoutingHeader(headers["x-routed-via"], 200);
   const fallbackTrail = safeFallbackTrail(headers["x-fallback-trail"], 1000);
   const rawAttempts = headers["x-fallback-attempts"];
-  const fallbackAttempts = rawAttempts !== undefined && /^\\d{1,2}$/.test(rawAttempts)
+  const fallbackAttempts = rawAttempts !== undefined && /^\d{1,2}$/.test(rawAttempts)
     ? Number(rawAttempts)
     : undefined;
   const boundedFallbackAttempts = fallbackAttempts !== undefined && fallbackAttempts <= 20
@@ -355,6 +355,17 @@ function normalizeRoutingMetadata(headers: Record<string, string>) {
 
 function safeRoutingHeader(value: string | undefined, maxLength: number): string | undefined {
   if (!value) return undefined;
-  const normalized = value.replace(/[\r\n\t]/g, " ").replace(/[^a-zA-Z0-9._:/,@ >-]/g, "").trim().slice(0, maxLength);
-  return normalized || undefined;
+  const normalized = value.trim();
+  if (normalized.length > maxLength || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(normalized)) return undefined;
+  return normalized;
+}
+
+function safeFallbackTrail(value: string | undefined, maxLength: number): string | undefined {
+  if (!value) return undefined;
+  const normalized = value.trim();
+  if (normalized.length > maxLength ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*(?:\s*(?:,|->)\s*[a-zA-Z0-9][a-zA-Z0-9._:/-]*)*$/.test(normalized)) {
+    return undefined;
+  }
+  return normalized;
 }
