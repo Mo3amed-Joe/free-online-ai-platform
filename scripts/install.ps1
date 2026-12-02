@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Path $bin -Force | Out-Null
 $shim = Join-Path $bin "free-ai.cmd"
 @"
 @echo off
-pwsh -NoProfile -ExecutionPolicy Bypass -File "$cli" %*
+pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\\scripts\\free-ai.ps1" %*
 "@ | Set-Content -LiteralPath $shim -Encoding ASCII
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (($userPath -split ";") -notcontains $bin) {
