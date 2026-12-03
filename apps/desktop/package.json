@@ -15,7 +15,8 @@
   },
   "devDependencies": {
     "electron": "45.6.0",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "pnpm": "9.12.0"
   },
   "build": {
     "appId": "com.onlinelife.freeonlineaiplatform",
@@ -58,7 +59,42 @@
       ],
       "artifactName": "Free-Online-AI-Platform-${version}-linux-${arch}.${ext}",
       "maintainer": "Mr. Joe"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "node_modules/pnpm",
+        "to": "pnpm",
+        "filter": [
+          "bin/**",
+          "package.json",
+          "dist/**",
+          "lib/**"
+        ]
+      },
+      {
+        "from": "../../packages/cli",
+        "to": "cli",
+        "filter": [
+          "bin/**",
+          "package.json",
+          "README.md",
+          "LICENSE",
+          "NOTICE"
+        ]
+      },
+      {
+        "from": "../../release-artifacts/free-online-ai-platform-${version}.tar.gz",
+        "to": "platform-source.tar.gz"
+      },
+      {
+        "from": "../../release-artifacts/free-online-ai-platform-${version}.tar.gz.sha256",
+        "to": "platform-source.sha256"
+      },
+      {
+        "from": "../../release-artifacts/free-online-ai-platform-${version}.manifest.json",
+        "to": "platform-source.manifest.json"
+      }
+    ]
   },
   "homepage": "https://github.com/online-life/free-online-ai-platform"
 }
