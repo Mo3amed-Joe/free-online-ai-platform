@@ -24,8 +24,7 @@ function keyring(): Keyring {
       if (!VERSION_PATTERN.test(version) || typeof encoded !== "string") {
         throw new Error("SECRETS_MASTER_KEYRING_INVALID");
       }
-      const key = Buffer.from(encoded, "base64");
-      if (key.length !== 32) throw new Error("SECRETS_MASTER_KEYRING_INVALID");
+      const key = decodeKey(encoded, "SECRETS_MASTER_KEYRING_INVALID");
       keys.set(version, key);
     }
   }
@@ -34,8 +33,7 @@ function keyring(): Keyring {
   const legacyVersion = process.env.SECRETS_KEY_VERSION ?? "v1";
   if (legacyEncoded) {
     if (!VERSION_PATTERN.test(legacyVersion)) throw new Error("SECRETS_KEY_VERSION_INVALID");
-    const legacyKey = Buffer.from(legacyEncoded, "base64");
-    if (legacyKey.length !== 32) throw new Error("SECRETS_MASTER_KEY must decode to exactly 32 bytes");
+    const legacyKey = decodeKey(legacyEncoded, "SECRETS_MASTER_KEY must decode to exactly 32 bytes");
     const existing = keys.get(legacyVersion);
     if (existing && !existing.equals(legacyKey)) throw new Error("SECRETS_MASTER_KEY_VERSION_CONFLICT");
     keys.set(legacyVersion, legacyKey);
@@ -46,6 +44,13 @@ function keyring(): Keyring {
     throw new Error("SECRETS_ACTIVE_KEY_VERSION_UNAVAILABLE");
   }
   return { activeVersion, keys };
+}
+
+function decodeKey(encoded: string, errorCode: string): Buffer {
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(encoded)) throw new Error(errorCode);
+  const key = Buffer.from(encoded, "base64");
+  if (key.length !== 32 || key.toString("base64") !== encoded) throw new Error(errorCode);
+  return key;
 }
 
 function masterKey(version: string): Buffer {
