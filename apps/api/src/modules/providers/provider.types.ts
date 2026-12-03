@@ -17,6 +17,7 @@ export interface ProviderRecord {
   authenticationType: "BEARER" | "NONE";
   customHeaders: Record<string, string>;
   healthStatus: "AVAILABLE" | "UNAVAILABLE" | "UNKNOWN";
+  rateLimits?: Record<string, unknown>;
 }
 
 export interface ProviderModelRecord {
