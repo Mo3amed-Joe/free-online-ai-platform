@@ -82,15 +82,15 @@
         ]
       },
       {
-        "from": "../../release-artifacts/free-online-ai-platform-${version}.tar.gz",
+        "from": "../../release-artifacts/platform-source.tar.gz",
         "to": "platform-source.tar.gz"
       },
       {
-        "from": "../../release-artifacts/free-online-ai-platform-${version}.tar.gz.sha256",
+        "from": "../../release-artifacts/platform-source.sha256",
         "to": "platform-source.sha256"
       },
       {
-        "from": "../../release-artifacts/free-online-ai-platform-${version}.manifest.json",
+        "from": "../../release-artifacts/platform-source.manifest.json",
         "to": "platform-source.manifest.json"
       }
     ]
