@@ -42,6 +42,13 @@ jobs:
           node-version: 22
       - name: Build verified native source archive
         run: bash scripts/build-release-package.sh release-artifacts
+      - name: Stage verified platform source resources
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          cp "release-artifacts/free-online-ai-platform-$version.tar.gz" release-artifacts/platform-source.tar.gz
+          cp "release-artifacts/free-online-ai-platform-$version.tar.gz.sha256" release-artifacts/platform-source.sha256
+          cp "release-artifacts/free-online-ai-platform-$version.manifest.json" release-artifacts/platform-source.manifest.json
       - name: Install pinned desktop build dependencies
         working-directory: apps/desktop
         run: npm install --no-audit --no-fund --no-save pnpm@9.12.0
