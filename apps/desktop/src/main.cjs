@@ -31,7 +31,7 @@ function runCli(args, timeout = 15 * 60 * 1000) {
     const child = spawn(executable, executableArgs, {
       shell: false,
       windowsHide: true,
-      env: { ...process.env, CI: "1", FREE_AI_HOME: platformHome(), FREE_AI_NODE_PATH: process.execPath, FREE_AI_PNPM_PATH: path.join(process.resourcesPath, "pnpm", "bin", "pnpm.cjs"), ELECTRON_RUN_AS_NODE: "1" },
+      env: { ...process.env, CI: "1", FREE_AI_HOME: platformHome(), FREE_AI_NODE_PATH: process.env.FREE_AI_NODE_PATH || process.execPath, FREE_AI_PNPM_PATH: path.join(process.resourcesPath, "pnpm", "bin", "pnpm.cjs"), ELECTRON_RUN_AS_NODE: "1" },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
