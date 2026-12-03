@@ -1256,6 +1256,7 @@ model ProviderQuotaReservation {
   reservedOutputTokens Int @default(0)
   actualInputTokens Int?
   actualOutputTokens Int?
+  usageMeasurement String?
   windowIds String[] @default([])
   expiresAt DateTime
   settledAt DateTime?
