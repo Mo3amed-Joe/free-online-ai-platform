@@ -2,7 +2,7 @@ import { providerIdentityRegistry, providerIdentity, providerMark } from "./prov
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
 import { ecosystemCatalog, ecosystemCatalogItems, ecosystemCatalogUniqueCount } from "./provider-ecosystem-catalog.js";
 
-const pages = ["dashboard", "projects", "agents", "models", "providers", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
+const pages = ["dashboard", "projects", "chat", "agents", "models", "providers", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
   home: { title: "Free Online AI Platform", description: "A self-hosted control plane for AI projects, providers, models, agents, workflows, and local execution.", eyebrow: "SELF-HOSTED AI OPERATIONS", heading: "Build your AI workspace on your terms.", body: "Free Online AI Platform brings project coordination, model policy, provider connections, agent definitions, workflow orchestration, and runtime operations into one self-hosted workspace.", cards: [["Projects and tasks", "Organize requests, tasks, decisions, and deliverables within project boundaries."], ["Models and providers", "Review connection health, capabilities, privacy, and pricing policy before use."], ["Agents and workflows", "Manage versioned agents and workflow runs with explicit permissions and approvals."], ["Local runtime", "Connect runtime devices for isolated execution paths managed by platform policy."]] },
   about: { title: "About", description: "Learn about the architecture and goals of Free Online AI Platform.", eyebrow: "ABOUT THE PLATFORM", heading: "A control plane for AI work", body: "Free Online AI Platform is a self-hosted, general-purpose AI operations platform. It is designed around a modular control plane and a separately bounded execution plane, with project isolation and centralized provider access." },
@@ -30,11 +30,11 @@ const copy = {
 };
 
 const pageMeta = {
-  dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
+  dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], chat: ["chatTitle", "◉"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
 };
 
 const extraCopy = {
-  en: { signIn: "Sign in", signOut: "Sign out", account: "Account", logInTitle: "Sign in to Free Online AI Platform", tenantName: "Platform name", tenantSlug: "Platform URL name", username: "Username", password: "Password", continue: "Continue", cancel: "Cancel", creating: "Creating…", projectName: "Project name", projectKey: "Project key (e.g. NOVA)", description: "Description (optional)", create: "Create", loading: "Loading…", signInRequired: "Sign in to load your projects.", createTask: "Add task", taskTitle: "Task title", taskDescription: "Task description (optional)", backProjects: "← All projects", noProjects: "No projects yet. Create one to get started.", taskCount: "tasks", invalidCredentials: "Could not sign in. Check your platform ID and credentials.", requestFailed: "Request failed", taskCreated: "Task created", projectCreated: "Project created", workspaceId: "Platform ID", copyId: "Copy platform ID", providerCreate: "Save disabled provider", providerName: "Provider display name", providerKey: "Provider key", providerType: "Connector type", providerBaseUrl: "API base URL", providerApiKey: "API key (optional for local)", providerSaved: "Provider saved disabled. No external request was made.", tasks: "Tasks", apiOnline: "API connected", database: "Database", connected: "Connected", notConnected: "Not connected", retry: "Retry", tenantRequired: "Platform ID is required" },
+  en: { chatTitle: "AI Chat", chatDesc: "Persistent project conversations routed through verified free or self-hosted models.", signIn: "Sign in", signOut: "Sign out", account: "Account", logInTitle: "Sign in to Free Online AI Platform", tenantName: "Platform name", tenantSlug: "Platform URL name", username: "Username", password: "Password", continue: "Continue", cancel: "Cancel", creating: "Creating…", projectName: "Project name", projectKey: "Project key (e.g. NOVA)", description: "Description (optional)", create: "Create", loading: "Loading…", signInRequired: "Sign in to load your projects.", createTask: "Add task", taskTitle: "Task title", taskDescription: "Task description (optional)", backProjects: "← All projects", noProjects: "No projects yet. Create one to get started.", taskCount: "tasks", invalidCredentials: "Could not sign in. Check your platform ID and credentials.", requestFailed: "Request failed", taskCreated: "Task created", projectCreated: "Project created", workspaceId: "Platform ID", copyId: "Copy platform ID", providerCreate: "Save disabled provider", providerName: "Provider display name", providerKey: "Provider key", providerType: "Connector type", providerBaseUrl: "API base URL", providerApiKey: "API key (optional for local)", providerSaved: "Provider saved disabled. No external request was made.", tasks: "Tasks", apiOnline: "API connected", database: "Database", connected: "Connected", notConnected: "Not connected", retry: "Retry", tenantRequired: "Platform ID is required" },
 };
 Object.assign(extraCopy.en, { addModelMetadata: "Add model metadata", modelId: "Model ID", capabilitiesCsv: "Capabilities, comma separated", saveModel: "Save model", noEnabledModels: "No active models", modelsNeedHealth: "Models remain disabled until a provider has a verified health check and their billing and capabilities are reviewed.", modelMetadataSaved: "Model metadata saved disabled.", copied: "Copied" });
 Object.assign(extraCopy.en, { enableFreeModels: "Enable Free Models", enablePaidModels: "Enable Paid Models", paidSpendBlocked: "Paid visibility does not authorize spending. Paid execution remains disabled by platform policy.", modelPolicySaved: "Model visibility policy saved.", save: "Save" });
@@ -94,7 +94,7 @@ function render() {
   document.querySelectorAll(".nav a[data-page]").forEach((link) => link.classList.toggle("active", link.dataset.page === page));
   document.querySelector("#breadcrumb-current").textContent = title;
   document.title = `${title} — Free Online AI Platform`;
-  if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
+  if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "chat") void renderChat(); else if (page === "providers") void renderProviders(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
   updateAccountButton();
 }
 
@@ -509,6 +509,114 @@ async function refreshDashboardMetrics() {
     } else {
       target.textContent = "—";
       caption.textContent = t("metricUnavailable");
+    }
+  });
+}
+
+async function renderChat() {
+  if (!authState) {
+    content.innerHTML = `<section class="page-heading"><div><h1>${escapeHtml(t("chatTitle"))}</h1><p class="lead">${escapeHtml(t("chatDesc"))}</p></div></section><section class="panel section-status"><h2>${escapeHtml(t("signInRequired"))}</h2><button class="primary-button" id="chat-sign-in">${escapeHtml(t("signIn"))}</button></section>`;
+    content.querySelector("#chat-sign-in")?.addEventListener("click", () => openAuth("login"));
+    return;
+  }
+  content.innerHTML = `<section class="page-heading"><div><div class="eyebrow">CONVERSATIONS</div><h1>${escapeHtml(t("chatTitle"))}</h1><p class="lead">${escapeHtml(t("chatDesc"))}</p></div></section><section class="chat-layout panel"><aside class="chat-sidebar"><label>Project<select id="chat-project-select"><option value="">Loading projects…</option></select></label><button class="primary-button" id="chat-new">＋ New conversation</button><div class="chat-conversation-list" id="chat-conversation-list"></div></aside><section class="chat-main"><div class="chat-transcript" id="chat-transcript" aria-live="polite"><p class="empty-task">Choose a project and start a conversation.</p></div><form class="chat-compose" id="chat-compose"><textarea name="content" rows="3" maxlength="20000" required placeholder="Ask a question or describe what you want to build…"></textarea><button class="primary-button" type="submit">Send</button></form><p class="chat-status" id="chat-status" role="status"></p></section></section>`;
+  const projectSelect = content.querySelector("#chat-project-select");
+  const conversationList = content.querySelector("#chat-conversation-list");
+  const transcript = content.querySelector("#chat-transcript");
+  const compose = content.querySelector("#chat-compose");
+  const status = content.querySelector("#chat-status");
+  let projectId = null;
+  let conversationId = null;
+  let busy = false;
+
+  const renderMessages = (items) => {
+    transcript.innerHTML = items.length ? items.map((message) => `<article class="chat-message ${message.role === "assistant" ? "assistant" : "user"}"><div class="chat-message-meta"><strong>${message.role === "assistant" ? "Assistant" : "You"}</strong><small>${message.status === "FAILED" ? `Failed · ${escapeHtml(message.errorCode || "MODEL_EXECUTION_FAILED")}` : message.providerKey ? `${escapeHtml(message.providerKey)} · ${escapeHtml(message.modelKey || "")}` : escapeHtml(new Date(message.createdAt).toLocaleString())}</small></div><p>${escapeHtml(message.content || (message.status === "FAILED" ? "The model request failed." : ""))}</p></article>`).join("") : '<p class="empty-task">No messages yet. Send the first message below.</p>';
+    transcript.scrollTop = transcript.scrollHeight;
+  };
+
+  const loadMessages = async (id) => {
+    const result = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations/${encodeURIComponent(id)}/messages`);
+    if (conversationId === id && transcript.isConnected) renderMessages(result.items);
+  };
+
+  const loadConversations = async () => {
+    if (!projectId) return;
+    const result = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations`);
+    if (!conversationList.isConnected) return;
+    conversationList.innerHTML = result.items.length ? result.items.map((item) => `<button class="chat-conversation ${item.id === conversationId ? "active" : ""}" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.lastMessageAt ? new Date(item.lastMessageAt).toLocaleString() : "New")}</small></button>`).join("") : '<p class="empty-task">No conversations in this project.</p>';
+    conversationList.querySelectorAll("[data-id]").forEach((button) => button.addEventListener("click", async () => {
+      conversationId = button.dataset.id;
+      await loadConversations();
+      try { await loadMessages(conversationId); } catch (error) { status.textContent = error.message; }
+    }));
+  };
+
+  try {
+    const projects = await apiRequest("/api/v1/projects");
+    projectSelect.innerHTML = projects.items.length
+      ? projects.items.map((project) => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name)}</option>`).join("")
+      : '<option value="">No projects available</option>';
+    if (!projects.items.length) {
+      status.textContent = "Create a project before starting a conversation.";
+      compose.querySelector("button").disabled = true;
+      content.querySelector("#chat-new").disabled = true;
+      return;
+    }
+    projectId = projects.items[0].id;
+    await loadConversations();
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+
+  projectSelect.addEventListener("change", async () => {
+    projectId = projectSelect.value;
+    conversationId = null;
+    transcript.innerHTML = '<p class="empty-task">Choose a conversation or create a new one.</p>';
+    try { await loadConversations(); } catch (error) { status.textContent = error.message; }
+  });
+
+  content.querySelector("#chat-new").addEventListener("click", async () => {
+    if (busy || !projectId) return;
+    try {
+      const created = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations`, { method: "POST", body: {} });
+      conversationId = created.id;
+      await loadConversations();
+      renderMessages([]);
+      compose.querySelector("textarea").focus();
+    } catch (error) { status.textContent = error.message; }
+  });
+
+  compose.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy || !projectId) return;
+    const field = compose.querySelector("textarea");
+    const contentValue = field.value.trim();
+    if (!contentValue) return;
+    busy = true;
+    compose.querySelector("button").disabled = true;
+    status.textContent = "Routing to an eligible free model…";
+    try {
+      if (!conversationId) {
+        const created = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations`, { method: "POST", body: {} });
+        conversationId = created.id;
+      }
+      await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations/${encodeURIComponent(conversationId)}/messages`, {
+        method: "POST",
+        body: { content: contentValue, selection: {}, parameters: { max_tokens: 2048 }, maxFallbacks: 2 },
+      });
+      field.value = "";
+      await loadConversations();
+      await loadMessages(conversationId);
+      status.textContent = "Message saved.";
+    } catch (error) {
+      status.textContent = error.message;
+      if (conversationId) {
+        try { await loadMessages(conversationId); } catch { /* keep the original request error visible */ }
+      }
+    } finally {
+      busy = false;
+      compose.querySelector("button").disabled = false;
     }
   });
 }
