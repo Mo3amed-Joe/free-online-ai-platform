@@ -1164,8 +1164,9 @@ model ProviderQuotaWindow {
   tenantId String @db.Uuid
   projectId String
   providerId String
-  providerModelId String
+  providerModelId String?
   credentialScopeHash String
+  scopeKey String
   windowKind String
   windowStart DateTime
   windowEnd DateTime
@@ -1180,12 +1181,12 @@ model ProviderQuotaWindow {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([tenantId, projectId, providerModelId, credentialScopeHash, windowKind, windowStart])
+  @@unique([tenantId, projectId, providerId, credentialScopeHash, scopeKey, windowKind, windowStart])
   @@index([tenantId, projectId, providerModelId, windowEnd])
   @@index([providerId, providerModelId, credentialScopeHash])
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
-  model ProviderModel @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Cascade)
+  model ProviderModel? @relation(fields: [providerId, providerModelId], references: [providerId, id], onDelete: Cascade)
 
   @@map("provider_quota_windows")
 }
