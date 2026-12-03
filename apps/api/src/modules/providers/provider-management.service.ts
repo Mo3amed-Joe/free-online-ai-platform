@@ -484,21 +484,49 @@ export class ProviderManagementService {
       select: { id: true, key: true },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
-    const rows = await withTenantTransaction(actor, (tx) => tx.providerQuotaWindow.findMany({
-      where: { tenantId: actor.tenantId, providerId },
-      orderBy: [{ windowEnd: "desc" }, { updatedAt: "desc" }],
-      take: 300,
-      select: {
-        id: true, projectId: true, providerModelId: true, credentialScopeHash: true,
-        scopeKey: true, windowKind: true, windowStart: true, windowEnd: true,
-        source: true, requestLimit: true, tokenLimit: true,
-        requestsReserved: true, tokensReserved: true, requestsConsumed: true, tokensConsumed: true,
-        observedAt: true, updatedAt: true,
-      },
-    }));
+    const [rows, reservations] = await withTenantTransaction(actor, async (tx) => Promise.all([
+      tx.providerQuotaWindow.findMany({
+        where: { tenantId: actor.tenantId, providerId },
+        orderBy: [{ windowEnd: "desc" }, { updatedAt: "desc" }],
+        take: 300,
+        select: {
+          id: true, projectId: true, providerModelId: true, credentialScopeHash: true,
+          scopeKey: true, windowKind: true, windowStart: true, windowEnd: true,
+          source: true, requestLimit: true, tokenLimit: true,
+          requestsReserved: true, tokensReserved: true, requestsConsumed: true, tokensConsumed: true,
+          observedAt: true, updatedAt: true,
+        },
+      }),
+      tx.providerQuotaReservation.findMany({
+        where: { tenantId: actor.tenantId, providerId },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: {
+          id: true, projectId: true, providerModelId: true, credentialScopeHash: true,
+          requestingUserId: true, agentId: true, requestId: true, status: true,
+          reservedInputTokens: true, reservedOutputTokens: true, actualInputTokens: true,
+          actualOutputTokens: true, usageMeasurement: true, createdAt: true, settledAt: true,
+        },
+      }),
+    ]));
     return {
       providerId: provider.id,
       providerKey: provider.key,
+      reservations: reservations.map((row) => ({
+        id: row.id,
+        projectId: row.projectId,
+        providerModelId: row.providerModelId,
+        credentialFingerprint: row.credentialScopeHash.slice(0, 12),
+        requestingUserId: row.requestingUserId,
+        agentId: row.agentId,
+        requestId: row.requestId,
+        status: row.status,
+        reservedTokens: row.reservedInputTokens + row.reservedOutputTokens,
+        actualTokens: (row.actualInputTokens ?? 0) + (row.actualOutputTokens ?? 0),
+        usageMeasurement: row.usageMeasurement,
+        createdAt: row.createdAt,
+        settledAt: row.settledAt,
+      })),
       items: rows.map((row) => ({
         id: row.id,
         projectId: row.projectId,
