@@ -103,7 +103,7 @@ jobs:
           node --check src/onboarding.js
       - name: Install desktop packaging dependencies
         working-directory: apps/desktop
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --no-save pnpm@9.12.0
       - name: Build desktop installer
         working-directory: apps/desktop
         run: npm run ${{ matrix.target }}
