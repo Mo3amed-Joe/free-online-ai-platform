@@ -619,7 +619,7 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const freeVerified = (model.billingMode === "SELF_HOSTED" && !isLocalAggregatorProviderKey(model.provider.key)) ||
+      const freeVerified = (model.billingMode === "SELF_HOSTED" && model.provider.providerType.startsWith("LOCAL_") && !isLocalAggregatorProviderKey(model.provider.key)) ||
         (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
         (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" &&
           hasConfiguredQuotaLimits(model.rateLimits));
