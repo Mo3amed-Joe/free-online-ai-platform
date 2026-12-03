@@ -996,6 +996,7 @@ model ProviderUsage {
   providerId String
   providerModelId String?
   requestId String
+  credentialScopeHash String?
   requestingUserId String? @db.Uuid
   agentId String?
   taskId String?
