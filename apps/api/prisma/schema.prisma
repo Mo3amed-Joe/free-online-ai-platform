@@ -1181,7 +1181,7 @@ model ProviderQuotaWindow {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([tenantId, projectId, providerId, credentialScopeHash, scopeKey, windowKind, windowStart])
+  @@unique([tenantId, projectId, providerId, credentialScopeHash, scopeKey, windowKind, windowStart], map: "provider_quota_windows_scope_window_key")
   @@index([tenantId, projectId, providerModelId, windowEnd])
   @@index([providerId, providerModelId, credentialScopeHash])
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
