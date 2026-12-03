@@ -68,6 +68,11 @@ export class PrismaProviderQuotaLedger {
         take: 100,
       });
       for (const stale of expired) {
+        const claimed = await tx.providerQuotaReservation.updateMany({
+          where: { id: stale.id, tenantId: input.scope.tenantId, projectId: input.scope.projectId, status: "RESERVED", expiresAt: { lt: now } },
+          data: { status: "EXPIRED", settledAt: now },
+        });
+        if (claimed.count !== 1) continue;
         for (const windowId of stale.windowIds) {
           await tx.$executeRaw`UPDATE "provider_quota_windows"
             SET "requestsReserved" = GREATEST("requestsReserved" - 1, 0),
@@ -75,10 +80,6 @@ export class PrismaProviderQuotaLedger {
                 "updatedAt" = NOW()
             WHERE "id" = ${windowId}`;
         }
-        await tx.providerQuotaReservation.update({
-          where: { id: stale.id },
-          data: { status: "EXPIRED", settledAt: now },
-        });
       }
       const existing = await tx.providerQuotaReservation.findFirst({
         where: { tenantId: input.scope.tenantId, idempotencyKey },
@@ -177,6 +178,20 @@ export class PrismaProviderQuotaLedger {
       if (!reservation) throw new Error("QUOTA_RESERVATION_NOT_FOUND");
       if (reservation.status === "SETTLED") return;
       if (reservation.status !== "RESERVED") throw new Error("QUOTA_RESERVATION_NOT_ACTIVE");
+      const claimed = await tx.providerQuotaReservation.updateMany({
+        where: { id: reservation.id, tenantId: input.scope.tenantId, projectId: input.scope.projectId, status: "RESERVED" },
+        data: {
+          status: "SETTLED",
+          actualInputTokens: 0,
+          actualOutputTokens: input.actualTokens,
+          settledAt: new Date(),
+        },
+      });
+      if (claimed.count !== 1) {
+        const current = await tx.providerQuotaReservation.findUnique({ where: { id: reservation.id }, select: { status: true } });
+        if (current?.status === "SETTLED") return;
+        throw new Error("QUOTA_RESERVATION_NOT_ACTIVE");
+      }
 
       for (const windowId of reservation.windowIds) {
         await tx.$executeRaw`UPDATE "provider_quota_windows"
@@ -187,15 +202,7 @@ export class PrismaProviderQuotaLedger {
               "updatedAt" = NOW()
           WHERE "id" = ${windowId}`;
       }
-      await tx.providerQuotaReservation.update({
-        where: { id: reservation.id },
-        data: {
-          status: "SETTLED",
-          actualInputTokens: 0,
-          actualOutputTokens: input.actualTokens,
-          settledAt: new Date(),
-        },
-      });
+
     });
   }
 
@@ -205,6 +212,11 @@ export class PrismaProviderQuotaLedger {
         where: { id: input.reservationId, tenantId: input.scope.tenantId, projectId: input.scope.projectId },
       });
       if (!reservation || reservation.status !== "RESERVED") return;
+      const claimed = await tx.providerQuotaReservation.updateMany({
+        where: { id: reservation.id, tenantId: input.scope.tenantId, projectId: input.scope.projectId, status: "RESERVED" },
+        data: { status: "RELEASED", settledAt: new Date() },
+      });
+      if (claimed.count !== 1) return;
       for (const windowId of reservation.windowIds) {
         await tx.$executeRaw`UPDATE "provider_quota_windows"
           SET "requestsReserved" = GREATEST("requestsReserved" - 1, 0),
@@ -212,10 +224,7 @@ export class PrismaProviderQuotaLedger {
               "updatedAt" = NOW()
           WHERE "id" = ${windowId}`;
       }
-      await tx.providerQuotaReservation.update({
-        where: { id: reservation.id },
-        data: { status: "RELEASED", settledAt: new Date() },
-      });
+
     });
   }
 }
