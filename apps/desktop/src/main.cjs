@@ -214,7 +214,7 @@ ipcMain.handle("platform:install-and-start", async () => {
   operation = (async () => {
     await ensureCli();
     await unpackBundledSource();
-    await runCli(["install", "--no-start"]);
+    await runCli(["install", "--no-start"], 45 * 60 * 1000);
     const envFile = await readFile(path.join(platformHome(), ".env"), "utf8");
     const databaseConfigured = /^DATABASE_URL=(?:postgres|postgresql):\/\/\S+/m.test(envFile);
     if (!databaseConfigured) return { ok: true, needsDatabase: true };
