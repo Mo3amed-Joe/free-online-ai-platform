@@ -121,7 +121,7 @@ export class UnifiedGatewayService {
         scope,
         providerId: provider.id,
         providerModelId: model.id,
-        credentialReference: provider.secretReference,
+        credentialReference: provider.secretReference || "provider-no-key:" + provider.id,
         requestId: input.requestId,
         estimatedTokens: quotaEstimate,
         ...(modelQuotaLimits ? { limits: modelQuotaLimits } : {}),
