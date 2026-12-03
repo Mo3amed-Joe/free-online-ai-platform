@@ -230,16 +230,22 @@ function readQuotaLimits(value: Record<string, unknown>): ProviderQuotaLimits | 
       ? candidate
       : undefined;
   };
+  const requestsPerMinute = read("requestsPerMinute");
+  const tokensPerMinute = read("tokensPerMinute") ??
+    (read("inputTokensPerMinute") !== undefined && read("outputTokensPerMinute") !== undefined
+      ? Math.min(read("inputTokensPerMinute")!, read("outputTokensPerMinute")!)
+      : undefined);
+  const requestsPerDay = read("requestsPerDay");
+  const tokensPerDay = read("tokensPerDay");
+  const requestsPerMonth = read("requestsPerMonth");
+  const tokensPerMonth = read("tokensPerMonth");
   const limits: ProviderQuotaLimits = {
-    requestsPerMinute: read("requestsPerMinute"),
-    tokensPerMinute: read("tokensPerMinute") ??
-      (read("inputTokensPerMinute") !== undefined && read("outputTokensPerMinute") !== undefined
-        ? Math.min(read("inputTokensPerMinute")!, read("outputTokensPerMinute")!)
-        : undefined),
-    requestsPerDay: read("requestsPerDay"),
-    tokensPerDay: read("tokensPerDay"),
-    requestsPerMonth: read("requestsPerMonth"),
-    tokensPerMonth: read("tokensPerMonth"),
+    ...(requestsPerMinute !== undefined ? { requestsPerMinute } : {}),
+    ...(tokensPerMinute !== undefined ? { tokensPerMinute } : {}),
+    ...(requestsPerDay !== undefined ? { requestsPerDay } : {}),
+    ...(tokensPerDay !== undefined ? { tokensPerDay } : {}),
+    ...(requestsPerMonth !== undefined ? { requestsPerMonth } : {}),
+    ...(tokensPerMonth !== undefined ? { tokensPerMonth } : {}),
   };
   return Object.values(limits).some((limit) => limit !== undefined) ? limits : undefined;
 }
@@ -250,7 +256,7 @@ function estimateRequestTokens(
   parameters: Record<string, unknown>,
   modelOutputLimit: number | null,
 ) {
-  const inputLength = JSON.stringify({ messages, input } ?? {}).length;
+  const inputLength = JSON.stringify({ messages, input }).length;
   const requestedOutput = parameters.max_tokens ?? parameters.max_completion_tokens;
   const outputTokens = typeof requestedOutput === "number" && Number.isFinite(requestedOutput) && requestedOutput > 0
     ? Math.ceil(requestedOutput)
