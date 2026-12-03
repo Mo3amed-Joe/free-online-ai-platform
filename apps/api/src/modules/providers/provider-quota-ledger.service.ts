@@ -81,7 +81,7 @@ export class PrismaProviderQuotaLedger {
         });
       }
       const existing = await tx.providerQuotaReservation.findFirst({
-        where: { tenantId: input.scope.tenantId, requestId: input.requestId },
+        where: { tenantId: input.scope.tenantId, idempotencyKey },
         select: { id: true, status: true },
       });
       if (existing) {
