@@ -198,8 +198,10 @@ export class UnifiedGatewayService {
     }
     let quotaSettlementFailed = false;
     if (quotaReservationId && this.quotaLedger) {
-      const reportedTokens = result.usage?.totalTokens ??
-        ((result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0));
+      const componentTokens = (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0);
+      const reportedTokens = typeof result.usage?.totalTokens === "number" && result.usage.totalTokens > 0
+        ? result.usage.totalTokens
+        : componentTokens;
       const actualTokens = reportedTokens > 0 ? reportedTokens : quotaEstimate;
       try {
         await this.quotaLedger.settle({ scope, reservationId: quotaReservationId, actualTokens, measurement: reportedTokens > 0 ? "PROVIDER_REPORTED" : "ESTIMATED" });
