@@ -14,6 +14,7 @@ export interface GatewayUsageRecorder {
   record(input: {
     scope: ProviderRequestScope;
     requestId: string;
+    credentialReference?: string;
     providerId: string;
     providerKey: string;
     modelKey: string;
@@ -162,6 +163,7 @@ export class UnifiedGatewayService {
       await this.usage.record({
         scope,
         requestId: input.requestId,
+        credentialReference: provider.secretReference,
         providerId: provider.id,
         providerKey: provider.key,
         modelKey: input.modelKey,
