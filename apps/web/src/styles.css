@@ -204,3 +204,5 @@ button:disabled {
 .chat-export{align-self:flex-end;margin:.25rem 0 .5rem}
 
 .project-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}.project-status-control{display:flex;align-items:center;gap:8px;color:var(--muted,#8791a8);font-size:13px}.project-status-control select{min-height:38px;border:1px solid var(--border,#30384b);border-radius:8px;background:var(--panel,#111827);color:inherit;padding:0 10px}
+
+.provider-quota-ledger{display:grid;gap:8px;margin-top:10px}.quota-ledger-row{display:grid;gap:4px;padding:10px;border:1px solid var(--border,#30384b);border-radius:8px;background:var(--panel,#111827)}.quota-ledger-row strong{font-size:13px}.quota-ledger-row small{color:var(--muted,#8791a8);font-size:12px}
