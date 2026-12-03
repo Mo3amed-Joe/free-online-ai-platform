@@ -113,26 +113,49 @@ async function findCli() {
 }
 
 async function ensureCli() {
-  try { await findCli(); return; } catch {}
-  const nodeExecutable = await resolveNodeExecutable();
-  if (!(await npmAvailable()) || !nodeExecutable) {
-    throw new Error("Install Node.js 22 or newer with npm, then reopen this desktop application.");
-  }
-  const npmCli = await resolveNpmCli(nodeExecutable);
-  const userPrefix = path.join(app.getPath("userData"), "npm-global");
-  const installArgs = npmCli
-    ? [npmCli, "install", "--global", "--prefix", userPrefix, `${CLI_PACKAGE}@${DESKTOP_VERSION}`]
-    : ["install", "--global", "--prefix", userPrefix, `${CLI_PACKAGE}@${DESKTOP_VERSION}`];
-  const installExecutable = npmCli ? nodeExecutable : "npm";
-  await new Promise((resolve, reject) => {
-    const child = spawn(installExecutable, installArgs, {
-      shell: false, windowsHide: true, stdio: "inherit",
-      env: { ...process.env, npm_config_prefix: userPrefix }
-    });
-    child.once("error", reject);
-    child.once("close", code => code === 0 ? resolve() : reject(new Error(`Could not install ${CLI_PACKAGE}@${DESKTOP_VERSION}. Check network access and npm registry permissions.`)));
-  });
   await findCli();
+}
+
+function sha256File(file) {
+  return new Promise((resolve, reject) => {
+    const hash = createHash("sha256");
+    const stream = createReadStream(file);
+    stream.on("data", chunk => hash.update(chunk));
+    stream.once("error", reject);
+    stream.once("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+async function unpackBundledSource() {
+  const root = platformHome();
+  try { await access(path.join(root, "package.json")); return root; } catch {}
+  const archiveName = "free-online-ai-platform-" + DESKTOP_VERSION + ".tar.gz";
+  const archive = path.join(process.resourcesPath, "platform-source.tar.gz");
+  const checksumFile = path.join(process.resourcesPath, "platform-source.sha256");
+  const manifestFile = path.join(process.resourcesPath, "platform-source.manifest.json");
+  await access(archive); await access(checksumFile); await access(manifestFile);
+  const expected = (await readFile(checksumFile, "utf8")).trim().split(/\s+/)[0].toLowerCase();
+  const actual = await sha256File(archive);
+  if (!/^[a-f0-9]{64}$/.test(expected) || actual !== expected) throw new Error("Bundled source archive SHA-256 verification failed.");
+  const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+  if (manifest.schemaVersion !== 1 || manifest.product !== "Free Online AI Platform" || manifest.package !== CLI_PACKAGE || manifest.repository !== "online-life/free-online-ai-platform" || manifest.version !== DESKTOP_VERSION || manifest.archive !== archiveName || manifest.sha256 !== actual || !/^[a-f0-9]{40}$/i.test(manifest.commit || "")) throw new Error("Bundled source manifest does not match this desktop release.");
+  const listing = await execFileAsync("tar", ["-tzf", archive], { windowsHide: true, maxBuffer: 20 * 1024 * 1024 });
+  for (const entry of listing.stdout.split(/\r?\n/).filter(Boolean)) {
+    const normalized = entry.replace(/^\.\//, "");
+    if (normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized) || normalized.split("/").includes("..")) throw new Error("Bundled source archive contains an unsafe path.");
+  }
+  const verbose = await execFileAsync("tar", ["-tvzf", archive], { windowsHide: true, maxBuffer: 20 * 1024 * 1024 });
+  for (const line of verbose.stdout.split(/\r?\n/).filter(Boolean)) if (!["-", "d"].includes(line[0])) throw new Error("Bundled source archive contains a link or special file.");
+  await mkdir(path.dirname(root), { recursive: true, mode: 0o700 });
+  try { await access(root); throw new Error("An incomplete platform directory already exists; refusing to overwrite it."); } catch (error) { if (error && error.code !== "ENOENT") throw error; }
+  const stage = await mkdtemp(path.join(path.dirname(root), ".free-ai-platform-stage-"));
+  try {
+    await execFileAsync("tar", ["-xzf", archive, "-C", stage], { windowsHide: true, maxBuffer: 20 * 1024 * 1024 });
+    const workspace = JSON.parse(await readFile(path.join(stage, "package.json"), "utf8"));
+    if (workspace.name !== "free-online-ai-platform-workspace" || workspace.version !== DESKTOP_VERSION) throw new Error("Bundled source workspace identity or version is invalid.");
+    await rename(stage, root);
+    return root;
+  } catch (error) { await rm(stage, { recursive: true, force: true }); throw error; }
 }
 
 async function health(url) {
