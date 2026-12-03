@@ -297,6 +297,17 @@ function renderSettings() {
   if (authState) {
     content.querySelector(".settings-grid").insertAdjacentHTML("afterbegin", `<article class="panel setting-card wide"><div class="setting-icon">▣</div><div class="setting-info"><h2>${escapeHtml(t("workspaceId"))}</h2><code class="tenant-id">${escapeHtml(authState.tenantId)}</code></div><button class="help-button" id="copy-tenant-id">${escapeHtml(t("copyId"))}</button></article>`);
     content.querySelector("#copy-tenant-id").addEventListener("click", async () => { try { await navigator.clipboard.writeText(authState.tenantId); showToast(t("copied")); } catch { showToast(authState.tenantId); } });
+    content.querySelector(".settings-grid").insertAdjacentHTML("beforeend", '<article class="panel setting-card wide"><div class="setting-icon">⌑</div><div class="setting-info"><h2>Secret encryption key rotation</h2><p>Re-encrypt stored provider credentials and secrets with the active master-key version. Secret values are never returned.</p></div><button class="secondary-button" id="rotate-secrets">Rotate encrypted secrets</button></article>');
+    content.querySelector("#rotate-secrets").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      if (!window.confirm("Re-encrypt all stored provider credentials and secrets for this tenant using the active master key?")) return;
+      button.disabled = true;
+      try {
+        const result = await apiRequest("/api/v1/admin/security/rotate-secrets", { method: "POST", body: {} });
+        showToast("Re-encrypted " + result.secretsReencrypted + " secrets and " + result.providerCredentialsReencrypted + " provider credentials.");
+      } catch (error) { showToast(error.message); }
+      finally { button.disabled = false; }
+    });
     content.querySelector(".settings-grid").insertAdjacentHTML("beforeend", `<article class="panel setting-card wide public-settings-card"><div class="setting-info"><h2>Public website content</h2><p>These settings are stored by the platform API. They are public after saving; do not enter secrets or private information.</p></div><details><summary>Edit public content</summary><form class="provider-create-form" id="public-settings-form"><label>Platform name<input name="platformName" required minlength="2" maxlength="100"/></label><label>Platform description<textarea name="platformDescription" maxlength="1000" rows="3"></textarea></label><label>Contact description<textarea name="contactDescription" maxlength="1000" rows="2"></textarea></label><label>Public contact email<input name="contactEmail" type="email" maxlength="254"/></label><label>Public contact URL (HTTPS)<input name="contactUrl" type="url" placeholder="https://"/></label><label>Public support URL (HTTPS)<input name="supportUrl" type="url" placeholder="https://"/></label><label>Footer content<textarea name="footerText" maxlength="500" rows="2"></textarea></label><label>Social links (JSON array of {label, url})<textarea name="socialLinks" rows="4" placeholder='[{"label":"Community","url":"https://example.org/community"}]'></textarea></label><label>Terms of Service content<textarea name="terms" maxlength="20000" rows="6"></textarea></label><label>Privacy Policy content<textarea name="privacy" maxlength="20000" rows="6"></textarea></label><p class="public-settings-error hidden" role="alert"></p><button class="primary-button" type="submit">Save public settings</button></form></details></article>`);
     void loadPublicSettingsForm();
   }
