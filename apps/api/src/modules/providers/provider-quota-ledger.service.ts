@@ -20,6 +20,8 @@ export interface QuotaReservationInput {
   estimatedTokens: number;
   limits?: ProviderQuotaLimits;
   providerLimits?: ProviderQuotaLimits;
+  perUserLimits?: ProviderQuotaLimits;
+  perAgentLimits?: ProviderQuotaLimits;
 }
 
 type WindowDefinition = {
@@ -49,7 +51,15 @@ export class PrismaProviderQuotaLedger {
     const providerWindows = input.providerLimits
       ? buildWindows(input.providerLimits, now).map((window) => ({ ...window, scopeKey: "provider", providerModelId: null }))
       : [];
-    const windows = [...providerWindows, ...modelWindows];
+    if (input.perUserLimits && !input.scope.userId) throw new Error("QUOTA_USER_SCOPE_REQUIRED");
+    if (input.perAgentLimits && !input.scope.agentId) throw new Error("QUOTA_AGENT_SCOPE_REQUIRED");
+    const userWindows = input.perUserLimits
+      ? buildWindows(input.perUserLimits, now).map((window) => ({ ...window, scopeKey: "user:" + input.scope.userId, providerModelId: input.providerModelId }))
+      : [];
+    const agentWindows = input.perAgentLimits
+      ? buildWindows(input.perAgentLimits, now).map((window) => ({ ...window, scopeKey: "agent:" + input.scope.agentId, providerModelId: input.providerModelId }))
+      : [];
+    const windows = [...providerWindows, ...modelWindows, ...userWindows, ...agentWindows];
     if (windows.length === 0) throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
     const idempotencyKey = createHash("sha256")
       .update([input.providerId, input.providerModelId, input.requestId].join(":"))
