@@ -828,6 +828,155 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     send(response, 200, { providerKey: selected.model.providerKey, modelKey: selected.model.key, score: selected.score, reasons: selected.reasons }, requestId);
     return;
   }
+  const conversationCollectionMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/conversations$/);
+  if (conversationCollectionMatch && (method === "GET" || method === "POST")) {
+    const projectId = conversationCollectionMatch[1]!;
+    await requireWorkflowProjectAccess(actor, projectId, method === "POST");
+    if (method === "GET") {
+      const items = await withTenantTransaction({ tenantId: actor.tenantId, projectId, userId: actor.userId }, (tx) =>
+        tx.conversation.findMany({
+          where: { tenantId: actor.tenantId, projectId, ownerUserId: actor.userId, status: "ACTIVE" },
+          orderBy: [{ lastMessageAt: "desc" }, { updatedAt: "desc" }],
+          take: 100,
+          select: { id: true, title: true, status: true, lastMessageAt: true, createdAt: true, updatedAt: true },
+        }),
+      );
+      send(response, 200, { items }, requestId);
+      return;
+    }
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    const input = z.object({ title: z.string().trim().min(1).max(180).optional() }).strict().parse(await readJson(request));
+    const conversation = await withTenantTransaction({ tenantId: actor.tenantId, projectId, userId: actor.userId }, (tx) =>
+      tx.conversation.create({
+        data: { tenantId: actor.tenantId, projectId, ownerUserId: actor.userId, ...(input.title ? { title: input.title } : {}) },
+        select: { id: true, title: true, status: true, lastMessageAt: true, createdAt: true, updatedAt: true },
+      }),
+    );
+    send(response, 201, conversation, requestId);
+    return;
+  }
+
+  const conversationMessagesMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/conversations\/([a-zA-Z0-9_-]+)\/messages$/);
+  if (conversationMessagesMatch && (method === "GET" || method === "POST")) {
+    const projectId = conversationMessagesMatch[1]!;
+    const conversationId = conversationMessagesMatch[2]!;
+    await requireWorkflowProjectAccess(actor, projectId, method === "POST");
+    const scope = { tenantId: actor.tenantId, projectId, userId: actor.userId };
+    if (method === "GET") {
+      const conversation = await withTenantTransaction(scope, (tx) => tx.conversation.findFirst({
+        where: { id: conversationId, tenantId: actor.tenantId, projectId, ownerUserId: actor.userId },
+        select: { id: true },
+      }));
+      if (!conversation) throw new Error("CONVERSATION_NOT_FOUND");
+      const items = await withTenantTransaction(scope, (tx) => tx.conversationMessage.findMany({
+        where: { tenantId: actor.tenantId, projectId, conversationId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: 500,
+      }));
+      send(response, 200, { items }, requestId);
+      return;
+    }
+
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    const input = z.object({
+      content: z.string().trim().min(1).max(20000),
+      selection: z.record(z.string(), z.unknown()).default({}),
+      parameters: z.record(z.string(), z.unknown()).default({ max_tokens: 2048 }),
+      maxFallbacks: z.number().int().min(0).max(2).default(2),
+    }).strict().parse(await readJson(request));
+    const requestKey = randomUUID();
+    const context = await withTenantTransaction(scope, async (tx) => {
+      const conversation = await tx.conversation.findFirst({
+        where: { id: conversationId, tenantId: actor.tenantId, projectId, ownerUserId: actor.userId, status: "ACTIVE" },
+        select: { id: true, title: true },
+      });
+      if (!conversation) throw new Error("CONVERSATION_NOT_FOUND");
+      const prior = await tx.conversationMessage.findMany({
+        where: { tenantId: actor.tenantId, projectId, conversationId, status: "COMPLETED" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 40,
+        select: { role: true, content: true },
+      });
+      const userMessage = await tx.conversationMessage.create({
+        data: { tenantId: actor.tenantId, projectId, conversationId, role: "user", content: input.content, requestId: requestKey },
+      });
+      const now = new Date();
+      await tx.conversation.update({
+        where: { id: conversationId },
+        data: {
+          lastMessageAt: now,
+          ...(conversation.title === "New conversation" ? { title: input.content.slice(0, 72) } : {}),
+        },
+      });
+      return { history: [...prior.reverse(), { role: "user", content: input.content }], userMessage };
+    });
+
+    try {
+      const routed = await providerRouter.execute({
+        selection: {
+          ...input.selection,
+          capabilities: ["TEXT_GENERATION"],
+          requireFree: true,
+          requirePrivacyApproved: true,
+        },
+        operation: "CHAT",
+        messages: context.history.map((message) => ({
+          role: message.role === "assistant" ? "assistant" as const : "user" as const,
+          content: message.content,
+        })),
+        parameters: input.parameters,
+        requestId: requestKey,
+        maxFallbacks: input.maxFallbacks,
+      }, scope);
+      const content = typeof routed.result.output === "string"
+        ? routed.result.output
+        : JSON.stringify(routed.result.output ?? "");
+      const assistantMessage = await withTenantTransaction(scope, async (tx) => {
+        const message = await tx.conversationMessage.create({
+          data: {
+            tenantId: actor.tenantId,
+            projectId,
+            conversationId,
+            role: "assistant",
+            content,
+            status: "COMPLETED",
+            requestId: requestKey,
+            providerKey: routed.providerKey,
+            modelKey: routed.modelKey,
+            ...(routed.result.usage?.inputTokens !== undefined ? { inputTokens: routed.result.usage.inputTokens } : {}),
+            ...(routed.result.usage?.outputTokens !== undefined ? { outputTokens: routed.result.usage.outputTokens } : {}),
+          },
+        });
+        await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: new Date() } });
+        return message;
+      });
+      send(response, 200, {
+        userMessage: context.userMessage,
+        assistantMessage,
+        providerKey: routed.providerKey,
+        modelKey: routed.modelKey,
+        fallbackCount: routed.fallbackCount,
+        ...(routed.result.usage ? { usage: routed.result.usage } : {}),
+      }, requestId);
+      return;
+    } catch (error) {
+      const errorCode = error instanceof Error ? error.message.slice(0, 100) : "MODEL_EXECUTION_FAILED";
+      await withTenantTransaction(scope, (tx) => tx.conversationMessage.create({
+        data: {
+          tenantId: actor.tenantId,
+          projectId,
+          conversationId,
+          role: "assistant",
+          content: "",
+          status: "FAILED",
+          requestId: requestKey,
+          errorCode,
+        },
+      }));
+      throw error;
+    }
+  }
+
   const projectAiExecutionMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/ai\/execute$/);
   if (projectAiExecutionMatch && method === "POST") {
     const projectId = projectAiExecutionMatch[1]!;
