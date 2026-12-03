@@ -252,7 +252,7 @@ export class PrismaWorkflowApprovalRepository implements ApprovalRepository {
 export class PersistedWorkflowStepExecutor {
   constructor(
     private readonly repository: PrismaWorkflowRepository,
-    private readonly agentExecutor?: { execute(input: { tenantId: string; runId: string; stepId: string; projectId: string; config: Record<string, unknown>; state: Record<string, unknown>; signal: AbortSignal }): Promise<{ output?: unknown }> },
+    private readonly agentExecutor?: { execute(input: { tenantId: string; requestedById: string; runId: string; stepId: string; projectId: string; config: Record<string, unknown>; state: Record<string, unknown>; signal: AbortSignal }): Promise<{ output?: unknown }> },
   ) {}
 
   async execute(input: { tenantId: string; runId: string; stepId: string; projectId: string; requestedById: string; type: string; config: Record<string, unknown>; state: Record<string, unknown>; timeoutMs: number; signal: AbortSignal }) {
