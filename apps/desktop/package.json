@@ -61,6 +61,10 @@
     },
     "extraResources": [
       {
+        "from": "runtime",
+        "to": "node-runtime"
+      },
+      {
         "from": "node_modules/pnpm",
         "to": "pnpm",
         "filter": [
