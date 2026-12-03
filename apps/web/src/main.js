@@ -530,6 +530,26 @@ async function renderChat() {
   let projectId = null;
   let conversationId = null;
   let busy = false;
+  const exportButton = document.createElement("button");
+  exportButton.className = "text-button chat-export";
+  exportButton.textContent = "Export conversation";
+  exportButton.disabled = true;
+  content.querySelector(".chat-main").insertBefore(exportButton, compose);
+  exportButton.addEventListener("click", async () => {
+    if (!conversationId) return;
+    try {
+      const endpoint = "/api/v1/projects/" + encodeURIComponent(projectId) + "/conversations/" + encodeURIComponent(conversationId) + "/messages";
+      const result = await apiRequest(endpoint);
+      const markdown = result.items.map((message) => "## " + (message.role === "assistant" ? "Assistant" : "User") + "\n\n" + (message.content || (message.errorCode ? "[Failed: " + message.errorCode + "]" : ""))).join("\n\n---\n\n");
+      const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "conversation-" + conversationId + ".md";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) { status.textContent = error.message; }
+  });
 
   const renderMessages = (items) => {
     transcript.innerHTML = items.length ? items.map((message) => `<article class="chat-message ${message.role === "assistant" ? "assistant" : "user"}"><div class="chat-message-meta"><strong>${message.role === "assistant" ? "Assistant" : "You"}</strong><small>${message.status === "FAILED" ? `Failed · ${escapeHtml(message.errorCode || "MODEL_EXECUTION_FAILED")}` : message.providerKey ? `${escapeHtml(message.providerKey)} · ${escapeHtml(message.modelKey || "")}` : escapeHtml(new Date(message.createdAt).toLocaleString())}</small></div><p>${escapeHtml(message.content || (message.status === "FAILED" ? "The model request failed." : ""))}</p></article>`).join("") : '<p class="empty-task">No messages yet. Send the first message below.</p>';
@@ -551,6 +571,7 @@ async function renderChat() {
     conversationList.innerHTML = result.items.length ? result.items.map((item) => `<div class="chat-conversation-row"><button class="chat-conversation ${item.id === conversationId ? "active" : ""}" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.lastMessageAt ? new Date(item.lastMessageAt).toLocaleString() : "New")} · ${escapeHtml(item.status)}</small></button><button class="chat-archive" data-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}">${item.status === "ARCHIVED" ? "Restore" : "Archive"}</button></div>`).join("") : '<p class="empty-task">No matching conversations.</p>';
     conversationList.querySelectorAll(".chat-conversation[data-id]").forEach((button) => button.addEventListener("click", async () => {
       conversationId = button.dataset.id;
+      exportButton.disabled = false;
       await loadConversations();
       try { await loadMessages(conversationId); } catch (error) { status.textContent = error.message; }
     }));
@@ -560,6 +581,7 @@ async function renderChat() {
         await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations/${encodeURIComponent(button.dataset.id)}`, { method: "PATCH", body: { status: nextStatus } });
         if (conversationId === button.dataset.id && nextStatus === "ARCHIVED") {
           conversationId = null;
+          exportButton.disabled = true;
           transcript.innerHTML = '<p class="empty-task">Conversation archived. Create or select another conversation.</p>';
         }
         await loadConversations();
@@ -602,6 +624,7 @@ async function renderChat() {
     try {
       const created = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations`, { method: "POST", body: {} });
       conversationId = created.id;
+      exportButton.disabled = false;
       await loadConversations();
       renderMessages([]);
       compose.querySelector("textarea").focus();
@@ -621,6 +644,7 @@ async function renderChat() {
       if (!conversationId) {
         const created = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations`, { method: "POST", body: {} });
         conversationId = created.id;
+        exportButton.disabled = false;
       }
       await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations/${encodeURIComponent(conversationId)}/messages`, {
         method: "POST",
