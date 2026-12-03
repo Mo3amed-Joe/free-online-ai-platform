@@ -200,7 +200,10 @@ function createWindow() {
 ipcMain.handle("platform:status", async () => {
   const cli = Boolean(await findCli().catch(() => null));
   const urls = cli ? await getServiceUrls().catch(() => null) : null;
-  const installed = await access(path.join(platformHome(), "package.json")).then(() => true).catch(() => false);
+  const installed = await Promise.all([
+    access(path.join(platformHome(), "apps", "api", "dist", "apps", "api", "src", "main.js")),
+    access(path.join(platformHome(), "node_modules", ".modules.yaml")),
+  ]).then(() => true).catch(() => false);
   const sourceAvailable = await access(path.join(process.resourcesPath, "platform-source.tar.gz")).then(() => true).catch(() => false);
   return {
     cli, installed, bootstrapAvailable: cli && sourceAvailable,
