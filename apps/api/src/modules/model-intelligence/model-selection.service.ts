@@ -103,8 +103,11 @@ export class ModelSelectionService {
 
 function hasConfiguredQuotaLimits(value: unknown): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  return ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"].some((key) => {
-    const candidate = (value as Record<string, unknown>)[key];
-    return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0;
+  const record = value as Record<string, unknown>;
+  const keys = ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"];
+  if (keys.some((key) => typeof record[key] === "number" && Number.isSafeInteger(record[key]) && (record[key] as number) > 0)) return true;
+  return ["perUser", "perAgent"].some((scopeKey) => {
+    const scoped = record[scopeKey];
+    return typeof scoped === "object" && scoped !== null && !Array.isArray(scoped) && Object.values(scoped).some((limit) => typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0);
   });
 }
