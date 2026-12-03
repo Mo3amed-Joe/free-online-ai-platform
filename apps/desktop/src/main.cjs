@@ -76,7 +76,9 @@ async function findCli() {
 }
 
 async function ensureNodeRuntime() {
-  const binDirectory = path.join(process.resourcesPath, "node-runtime");
+  const runtimeName = "node-" + process.platform + "-" + process.arch;
+  const runtimeRoot = path.join(process.resourcesPath, "node-runtime", runtimeName);
+  const binDirectory = process.platform === "win32" ? runtimeRoot : path.join(runtimeRoot, "bin");
   const nodePath = path.join(binDirectory, process.platform === "win32" ? "node.exe" : "node");
   await access(nodePath);
   const version = (await execFileAsync(nodePath, ["--version"], { windowsHide: true })).stdout.trim();
@@ -85,6 +87,12 @@ async function ensureNodeRuntime() {
   process.env.FREE_AI_NODE_PATH = nodePath;
   const pathEntries = (process.env.PATH || "").split(path.delimiter);
   if (!pathEntries.includes(binDirectory)) process.env.PATH = binDirectory + path.delimiter + (process.env.PATH || "");
+  const libraryDirectory = path.join(runtimeRoot, "lib");
+  if (process.platform === "linux") process.env.LD_LIBRARY_PATH = libraryDirectory + path.delimiter + (process.env.LD_LIBRARY_PATH || "");
+  if (process.platform === "darwin") {
+    process.env.DYLD_LIBRARY_PATH = libraryDirectory + path.delimiter + (process.env.DYLD_LIBRARY_PATH || "");
+    process.env.DYLD_FALLBACK_LIBRARY_PATH = libraryDirectory + path.delimiter + (process.env.DYLD_FALLBACK_LIBRARY_PATH || "");
+  }
   return nodePath;
 }
 
