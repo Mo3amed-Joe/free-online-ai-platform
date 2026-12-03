@@ -8,6 +8,9 @@ VERSION="${RELEASE_VERSION:-$(node -p "require('$ROOT/package.json').version")}"
 ARCHIVE="$OUTPUT_DIR/free-online-ai-platform-$VERSION.tar.gz"
 CHECKSUM="$ARCHIVE.sha256"
 MANIFEST="$OUTPUT_DIR/free-online-ai-platform-$VERSION.manifest.json"
+BUNDLE_ARCHIVE="$OUTPUT_DIR/platform-source.tar.gz"
+BUNDLE_CHECKSUM="$OUTPUT_DIR/platform-source.sha256"
+BUNDLE_MANIFEST="$OUTPUT_DIR/platform-source.manifest.json"
 
 command -v tar >/dev/null || { echo "TAR_REQUIRED" >&2; exit 2; }
 command -v gzip >/dev/null || { echo "GZIP_REQUIRED" >&2; exit 2; }
@@ -16,7 +19,7 @@ command -v git >/dev/null || { echo "GIT_REQUIRED" >&2; exit 2; }
 for required in package.json pnpm-lock.yaml README.md LICENSE NOTICE SECURITY.md PRIVACY.md apps/api/package.json apps/web/package.json packages/cli/bin/free-ai.js; do
   [[ -f "$ROOT/$required" ]] || { echo "SOURCE_PACKAGE_INPUT_MISSING:$required" >&2; exit 2; }
 done
-[[ ! -e "$ARCHIVE" && ! -e "$CHECKSUM" && ! -e "$MANIFEST" ]] || { echo "REFUSING_TO_OVERWRITE_RELEASE_ARTIFACT" >&2; exit 2; }
+[[ ! -e "$ARCHIVE" && ! -e "$CHECKSUM" && ! -e "$MANIFEST" && ! -e "$BUNDLE_ARCHIVE" && ! -e "$BUNDLE_CHECKSUM" && ! -e "$BUNDLE_MANIFEST" ]] || { echo "REFUSING_TO_OVERWRITE_RELEASE_ARTIFACT" >&2; exit 2; }
 
 TEMP_TAR="$(mktemp "$OUTPUT_DIR/.free-ai-package.XXXXXX.tar")"
 TEMP_GZ="$(mktemp "$OUTPUT_DIR/.free-ai-package.XXXXXX.gz")"
@@ -46,7 +49,12 @@ COMMIT_SHA="$(git -C "$ROOT" rev-parse HEAD)"
 ARCHIVE_NAME="$(basename "$ARCHIVE")"
 MANIFEST="$MANIFEST" VERSION="$VERSION" COMMIT_SHA="$COMMIT_SHA" ARCHIVE_NAME="$ARCHIVE_NAME" ARCHIVE_SHA256="$ARCHIVE_SHA256" node -e 'const fs=require("node:fs"); fs.writeFileSync(process.env.MANIFEST, JSON.stringify({schemaVersion:1,product:"Free Online AI Platform",package:"free-online-ai-platform",version:process.env.VERSION,repository:"online-life/free-online-ai-platform",commit:process.env.COMMIT_SHA,archive:process.env.ARCHIVE_NAME,sha256:process.env.ARCHIVE_SHA256},null,2)+String.fromCharCode(10),{flag:"wx",mode:0o644})'
 chmod 0644 "$ARCHIVE" "$CHECKSUM" "$MANIFEST"
+cp -- "$ARCHIVE" "$BUNDLE_ARCHIVE"
+cp -- "$CHECKSUM" "$BUNDLE_CHECKSUM"
+cp -- "$MANIFEST" "$BUNDLE_MANIFEST"
+chmod 0644 "$BUNDLE_ARCHIVE" "$BUNDLE_CHECKSUM" "$BUNDLE_MANIFEST"
 echo "SOURCE_PACKAGE=$ARCHIVE"
 echo "SHA256_FILE=$CHECKSUM"
 echo "RELEASE_MANIFEST=$MANIFEST"
+echo "DESKTOP_SOURCE_BUNDLE=$BUNDLE_ARCHIVE"
 echo "PACKAGE_VERSION=$VERSION"
