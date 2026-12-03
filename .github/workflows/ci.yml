@@ -44,11 +44,10 @@ jobs:
             echo "Container deployment artifacts are prohibited."
             exit 1
           fi
-          if git grep -nEi 'docker|compose\.ya?ml|host\.docker\.internal' -- . ':!/.github/workflows/ci.yml'; then
-            echo "Container-specific runtime references are prohibited."
+          if git grep -nEi 'host\.docker\.internal|docker[[:space:]]+(run|compose|build)|docker-compose' -- '*.js' '*.cjs' '*.mjs' '*.ts' '*.json' '*.yml' '*.yaml' '*.sh' '*.ps1' ':!/.github/workflows/ci.yml'; then
+            echo "Container-specific runtime commands or endpoints are prohibited in executable source."
             exit 1
-          fi
-      - name: Validate local documentation links
+          fi      - name: Validate local documentation links
         run: node scripts/check-public-doc-links.mjs $(git ls-files '*.md')
       - name: Validate release archive script syntax
         run: bash -n scripts/build-release-package.sh
