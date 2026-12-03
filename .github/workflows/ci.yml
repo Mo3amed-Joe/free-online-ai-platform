@@ -32,43 +32,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Bundle Node runtime (Windows x64)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $version = (node --version).TrimStart('v')
-          $runtimeRoot = Join-Path $PWD "apps/desktop/runtime/node-win32-x64"
-          $archive = Join-Path $env:RUNNER_TEMP "node-$version-win-x64.zip"
-          New-Item -ItemType Directory -Force -Path (Split-Path $runtimeRoot) | Out-Null
-          Invoke-WebRequest -Uri "https://nodejs.org/dist/v$version/node-v$version-win-x64.zip" -OutFile $archive
-          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP -Force
-          Move-Item -Path (Join-Path $env:RUNNER_TEMP "node-v$version-win-x64") -Destination $runtimeRoot
-      - name: Bundle Node runtime (macOS x64 and arm64)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="$(node --version | sed 's/^v//')"
-          mkdir -p apps/desktop/runtime
-          TEMP_DIR="$(mktemp -d)"
-          for ARCH in x64 arm64; do
-            ARCHIVE="$TEMP_DIR/node-$ARCH.tar.gz"
-            curl -fsSL "https://nodejs.org/dist/v$VERSION/node-v$VERSION-darwin-$ARCH.tar.gz" -o "$ARCHIVE"
-            tar -xzf "$ARCHIVE" -C "$TEMP_DIR"
-            mv "$TEMP_DIR/node-v$VERSION-darwin-$ARCH" "apps/desktop/runtime/node-darwin-$ARCH"
-          done
-      - name: Bundle Node runtime (Linux x64)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="$(node --version | sed 's/^v//')"
-          mkdir -p apps/desktop/runtime
-          TEMP_DIR="$(mktemp -d)"
-          curl -fsSL "https://nodejs.org/dist/v$VERSION/node-v$VERSION-linux-x64.tar.xz" -o "$TEMP_DIR/node-linux.tar.xz"
-          tar -xJf "$TEMP_DIR/node-linux.tar.xz" -C "$TEMP_DIR"
-          mv "$TEMP_DIR/node-v$VERSION-linux-x64" apps/desktop/runtime/node-linux-x64
-          cache: pnpm
       - name: Build verified native source archive
         run: bash scripts/build-release-package.sh release-artifacts
       - name: Install locked dependencies
@@ -128,6 +91,42 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Bundle Node runtime (Windows x64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (node --version).TrimStart('v')
+          $runtimeRoot = Join-Path $PWD "apps/desktop/runtime/node-win32-x64"
+          $archive = Join-Path $env:RUNNER_TEMP "node-$version-win-x64.zip"
+          New-Item -ItemType Directory -Force -Path (Split-Path $runtimeRoot) | Out-Null
+          Invoke-WebRequest -Uri "https://nodejs.org/dist/v$version/node-v$version-win-x64.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP -Force
+          Move-Item -Path (Join-Path $env:RUNNER_TEMP "node-v$version-win-x64") -Destination $runtimeRoot
+      - name: Bundle Node runtime (macOS x64 and arm64)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node --version | sed 's/^v//')"
+          mkdir -p apps/desktop/runtime
+          TEMP_DIR="$(mktemp -d)"
+          for ARCH in x64 arm64; do
+            ARCHIVE="$TEMP_DIR/node-$ARCH.tar.gz"
+            curl -fsSL "https://nodejs.org/dist/v$VERSION/node-v$VERSION-darwin-$ARCH.tar.gz" -o "$ARCHIVE"
+            tar -xzf "$ARCHIVE" -C "$TEMP_DIR"
+            mv "$TEMP_DIR/node-v$VERSION-darwin-$ARCH" "apps/desktop/runtime/node-darwin-$ARCH"
+          done
+      - name: Bundle Node runtime (Linux x64)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node --version | sed 's/^v//')"
+          mkdir -p apps/desktop/runtime
+          TEMP_DIR="$(mktemp -d)"
+          curl -fsSL "https://nodejs.org/dist/v$VERSION/node-v$VERSION-linux-x64.tar.xz" -o "$TEMP_DIR/node-linux.tar.xz"
+          tar -xJf "$TEMP_DIR/node-linux.tar.xz" -C "$TEMP_DIR"
+          mv "$TEMP_DIR/node-v$VERSION-linux-x64" apps/desktop/runtime/node-linux-x64
       - name: Build verified native source archive
         run: bash scripts/build-release-package.sh release-artifacts
       - name: Validate desktop JavaScript syntax
