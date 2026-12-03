@@ -164,6 +164,8 @@ export class ProjectService {
       return { from: existing.status, status };
     });
 
+    if (transition.from === status) return { projectId, status };
+
     await this.audit.record({
       tenantId: actor.tenantId,
       actorUserId: actor.userId,
