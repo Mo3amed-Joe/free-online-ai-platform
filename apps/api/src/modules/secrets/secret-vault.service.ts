@@ -64,15 +64,19 @@ export class SecretVaultService implements CredentialResolver {
             take: 200,
             select: { id: true, ciphertext: true, iv: true, authTag: true, keyVersion: true },
           });
+          let secretCount = 0;
+          let credentialCount = 0;
           for (const secret of secrets) {
-            await tx.secret.updateMany({ where: { id: secret.id, tenantId: scope.tenantId, keyVersion: secret.keyVersion, ciphertext: secret.ciphertext }, data: reencryptSecret(secret) });
+            const updated = await tx.secret.updateMany({ where: { id: secret.id, tenantId: scope.tenantId, keyVersion: secret.keyVersion, ciphertext: secret.ciphertext }, data: reencryptSecret(secret) });
+            secretCount += updated.count;
           }
           for (const credential of credentials) {
-            await tx.providerCredential.updateMany({ where: { id: credential.id, tenantId: scope.tenantId, keyVersion: credential.keyVersion, ciphertext: credential.ciphertext }, data: reencryptSecret(credential) });
+            const updated = await tx.providerCredential.updateMany({ where: { id: credential.id, tenantId: scope.tenantId, keyVersion: credential.keyVersion, ciphertext: credential.ciphertext }, data: reencryptSecret(credential) });
+            credentialCount += updated.count;
           }
           return {
-            secretCount: secrets.length,
-            credentialCount: credentials.length,
+            secretCount,
+            credentialCount,
             secretCursor: secrets.at(-1)?.id,
             credentialCursor: credentials.at(-1)?.id,
           };
