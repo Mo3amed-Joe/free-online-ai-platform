@@ -626,6 +626,7 @@ async function renderChat() {
     projectId = projectSelect.value;
     activeProjectId = projectId;
     conversationId = null;
+    exportButton.disabled = true;
     transcript.innerHTML = '<p class="empty-task">Choose a conversation or create a new one.</p>';
     try { await loadConversations(); } catch (error) { status.textContent = error.message; }
   });
