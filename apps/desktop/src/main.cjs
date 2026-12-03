@@ -1,6 +1,8 @@
 "use strict";
 
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { createHash } = require("node:crypto");
+const { createReadStream } = require("node:fs");
 const { spawn } = require("node:child_process");
 const { promisify } = require("node:util");
 const { execFile } = require("node:child_process");
@@ -9,12 +11,16 @@ const DESKTOP_VERSION = app.getVersion();
 const CLI_PACKAGE = "free-online-ai-platform";
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { access, mkdir } = require("node:fs/promises");
+const { access, mkdir, mkdtemp, readFile, rename, rm } = require("node:fs/promises");
 
 let serviceOrigin = null;
 let mainWindow;
 let cliCommand = process.platform === "win32" ? null : "free-ai";
 let operation = null;
+
+function platformHome() {
+  return path.join(app.getPath("userData"), "platform");
+}
 
 function runCli(args, timeout = 15 * 60 * 1000) {
   return new Promise((resolve, reject) => {
@@ -25,7 +31,7 @@ function runCli(args, timeout = 15 * 60 * 1000) {
     const child = spawn(executable, executableArgs, {
       shell: false,
       windowsHide: true,
-      env: { ...process.env, CI: "1" },
+      env: { ...process.env, CI: "1", FREE_AI_HOME: platformHome(), FREE_AI_NODE_PATH: process.execPath, FREE_AI_PNPM_PATH: path.join(process.resourcesPath, "pnpm", "bin", "pnpm.cjs"), ELECTRON_RUN_AS_NODE: "1" },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
@@ -80,6 +86,8 @@ async function npmAvailable() {
 }
 
 async function findCli() {
+  const bundledCli = path.join(process.resourcesPath, "cli", "bin", "free-ai.js");
+  try { await access(bundledCli); cliCommand = bundledCli; return bundledCli; } catch {}
   const userPrefix = path.join(app.getPath("userData"), "npm-global");
   const userCli = process.platform === "win32"
     ? path.join(userPrefix, "node_modules", CLI_PACKAGE, "bin", "free-ai.js")
