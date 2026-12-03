@@ -656,6 +656,30 @@ async function renderProviders() {
     for (const provider of result.items) providerTypesByKey.set(provider.key, provider.providerType);
     if (!section.isConnected) return;
     section.innerHTML = `<h2>${escapeHtml(result.items.length)} ${escapeHtml(t("providers"))}</h2><p>Connection tests perform provider health/model discovery only; they do not invoke model inference.</p><form class="provider-create-form hidden" id="provider-create-form"><input name="name" required minlength="2" placeholder="${escapeHtml(t("providerName"))}"/><input name="key" required pattern="[a-z0-9][a-z0-9._-]{1,99}" placeholder="${escapeHtml(t("providerKey"))}"/><select name="providerType"><option value="OPENAI_COMPATIBLE">OpenAI-compatible</option><option value="LOCAL_OPENAI_COMPATIBLE">Local OpenAI-compatible</option></select><input name="baseUrl" type="url" required placeholder="${escapeHtml(t("providerBaseUrl"))}"/><input name="apiKey" type="password" autocomplete="new-password" placeholder="${escapeHtml(t("providerApiKey"))}"/><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form>${result.items.length ? `<div class="provider-list">${result.items.map((provider) => `<article class="provider-card" data-provider-id="${escapeHtml(provider.id)}"><div class="provider-heading"><div class="task-row provider-title-row">${providerMark(provider.providerType, provider.displayName)}<span class="task-marker">${provider.enabled ? "●" : "○"}</span><span><strong>${escapeHtml(provider.displayName)}</strong><small>${escapeHtml(providerIdentity(provider.providerType).name)} · ${escapeHtml(provider.status)} · Pricing: ${escapeHtml(provider.billingMode || "UNKNOWN")}</small></span></div><div class="provider-actions"><button class="text-button provider-test" data-id="${escapeHtml(provider.id)}">${escapeHtml(t("testConnection"))}</button><button class="text-button provider-toggle" data-id="${escapeHtml(provider.id)}" data-enabled="${provider.enabled}">${escapeHtml(provider.enabled ? t("disable") : t("enable"))}</button></div></div><p class="provider-error hidden" id="provider-error-${escapeHtml(provider.id)}"></p><details><summary>Edit connection settings and credentials</summary><form class="provider-create-form provider-edit-form" data-id="${escapeHtml(provider.id)}"><label>Display name<input name="name" required value="${escapeHtml(provider.displayName)}"/></label><label>Endpoint URL<input name="baseUrl" type="url" required value="${escapeHtml(provider.baseUrl)}"/></label><label>Connection billing classification<select name="billingMode">${["UNKNOWN", "SELF_HOSTED", "FREE", "FREE_LIMITED", "FREE_TRIAL", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].map((value) => `<option value="${value}" ${provider.billingMode === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><label>Free tier verification<select name="freeTierStatus">${["UNKNOWN", "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID"].map((value) => `<option value="${value}" ${provider.freeTierStatus === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><label>Rotate API key<input name="apiKey" type="password" autocomplete="new-password" placeholder="Leave blank to keep current key"/></label><button class="primary-button" type="submit">Save connection settings</button></form></details><details><summary>${escapeHtml(t("models"))}</summary><div class="provider-model-list" id="provider-models-${escapeHtml(provider.id)}"><button class="text-button provider-load-models" data-id="${escapeHtml(provider.id)}">${escapeHtml(t("loadModels"))}</button></div></details><details><summary>${escapeHtml(t("addModelMetadata"))}</summary><form class="provider-create-form model-config-form" data-provider-id="${escapeHtml(provider.id)}"><input name="modelId" required placeholder="${escapeHtml(t("modelId"))}"/><input name="displayName" required placeholder="${escapeHtml(t("modelTitle"))}"/><input name="capabilities" placeholder="${escapeHtml(t("capabilitiesCsv"))}"/><select name="billingMode">${["UNKNOWN", "SELF_HOSTED", "FREE", "FREE_LIMITED", "FREE_TRIAL", "CREDITS", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].map((value) => `<option value="${value}">${value}</option>`).join("")}</select><select name="freeTierStatus">${["UNKNOWN", "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID"].map((value) => `<option value="${value}">${value}</option>`).join("")}</select><input name="inputPricePerMillion" type="number" min="0" step="any" placeholder="${escapeHtml(t("inputPrice"))}"/><input name="outputPricePerMillion" type="number" min="0" step="any" placeholder="${escapeHtml(t("outputPrice"))}"/><input name="contextWindow" type="number" min="1" placeholder="${escapeHtml(t("contextWindow"))}"/><input name="maxOutputTokens" type="number" min="1" placeholder="${escapeHtml(t("maxOutputTokens"))}"/><input name="officialDocumentationUrl" type="url" placeholder="${escapeHtml(t("documentationUrl"))}"/><button class="primary-button" type="submit">${escapeHtml(t("saveModel"))}</button></form></details></article>`).join("")}</div>` : `<div class="empty-illustration">⌘</div><h2>${escapeHtml(t("noData"))}</h2><p>${escapeHtml(t("emptyText"))}</p>`}${renderEcosystemCatalog()}`;
+    for (const provider of result.items) {
+      const form = section.querySelector(`.provider-edit-form[data-id="${CSS.escape(provider.id)}"]`);
+      if (!form) continue;
+      const label = document.createElement("label");
+      label.textContent = "Provider-wide quota limits (JSON)";
+      const field = document.createElement("textarea");
+      field.name = "rateLimits";
+      field.rows = 4;
+      field.spellcheck = false;
+      field.value = JSON.stringify(provider.metadata?.rateLimits ?? {}, null, 2);
+      field.setAttribute("aria-label", "Provider-wide request and token limits in JSON");
+      label.append(field);
+      form.querySelector('button[type="submit"]')?.before(label);
+    }
+    const createQuotaLabel = document.createElement("label");
+    createQuotaLabel.textContent = "Provider-wide quota limits (JSON)";
+    const createQuotaField = document.createElement("textarea");
+    createQuotaField.name = "rateLimits";
+    createQuotaField.rows = 4;
+    createQuotaField.spellcheck = false;
+    createQuotaField.value = "{}";
+    createQuotaField.setAttribute("aria-label", "Provider-wide request and token limits in JSON");
+    createQuotaLabel.append(createQuotaField);
+    providerForm.querySelector('button[type="submit"]')?.before(createQuotaLabel);
     const catalogSearch = document.querySelector("#ecosystem-catalog-search");
     catalogSearch?.addEventListener("input", () => {
       const query = catalogSearch.value.trim().toLowerCase();
@@ -775,7 +799,8 @@ async function saveProviderSettings(event) {
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
   try {
-    await apiRequest(`/api/v1/providers/${encodeURIComponent(form.dataset.id)}`, { method: "PATCH", body: { name: values.name, baseUrl: values.baseUrl, billingMode: values.billingMode, freeTierStatus: values.freeTierStatus } });
+    const rateLimits = parseQuotaLimits(values.rateLimits);
+    await apiRequest(`/api/v1/providers/${encodeURIComponent(form.dataset.id)}`, { method: "PATCH", body: { name: values.name, baseUrl: values.baseUrl, billingMode: values.billingMode, freeTierStatus: values.freeTierStatus, metadata: { rateLimits } } });
     if (values.apiKey) await apiRequest(`/api/v1/providers/${encodeURIComponent(form.dataset.id)}/rotate-key`, { method: "POST", body: { apiKey: values.apiKey } });
     showToast("Provider settings saved. Credentials remain server-side.");
     await renderProviders();
@@ -874,11 +899,22 @@ async function saveModelMetadata(event) {
   catch (error) { showToast(error.message); }
 }
 
+function parseQuotaLimits(raw) {
+  let value;
+  try { value = JSON.parse(raw || "{}"); } catch { throw new Error("Provider quota limits must be valid JSON."); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Provider quota limits must be a JSON object.");
+  const allowed = new Set(["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"]);
+  for (const [key, amount] of Object.entries(value)) {
+    if (!allowed.has(key) || !Number.isSafeInteger(amount) || amount <= 0) throw new Error("Quota limits must use supported names and positive integer values.");
+  }
+  return value;
+}
+
 async function createProviderFromForm(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const body = Object.fromEntries(new FormData(form));
-  body.timeoutMs = 15000; body.maxRetries = 1; body.authenticationType = body.apiKey ? "BEARER" : "NONE"; body.billingMode ||= "UNKNOWN"; body.freeTierStatus ||= "UNKNOWN"; body.customHeaders = {}; body.metadata = {}; body.pricingMetadata = {}; body.privacyMetadata = {};
+  body.timeoutMs = 15000; body.maxRetries = 1; body.authenticationType = body.apiKey ? "BEARER" : "NONE"; body.billingMode ||= "UNKNOWN"; body.freeTierStatus ||= "UNKNOWN"; body.customHeaders = {}; body.metadata = { rateLimits: parseQuotaLimits(body.rateLimits) }; delete body.rateLimits; body.pricingMetadata = {}; body.privacyMetadata = {};
   try { await apiRequest("/api/v1/providers", { method: "POST", body }); showToast(t("providerSaved")); await renderProviders(); }
   catch (error) { showToast(error.message); }
 }
