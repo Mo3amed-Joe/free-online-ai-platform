@@ -897,6 +897,10 @@ async function route(request: IncomingMessage, response: ServerResponse, request
         select: { id: true },
       }));
       if (!conversation) throw new Error("CONVERSATION_NOT_FOUND");
+      await withTenantTransaction(scope, (tx) => tx.conversationMessage.updateMany({
+        where: { tenantId: actor.tenantId, projectId, conversationId, status: "PROCESSING", createdAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+        data: { status: "FAILED", errorCode: "MODEL_EXECUTION_INTERRUPTED" },
+      }));
       const items = await withTenantTransaction(scope, (tx) => tx.conversationMessage.findMany({
         where: { tenantId: actor.tenantId, projectId, conversationId },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
