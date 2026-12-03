@@ -8,7 +8,7 @@ import type {
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
 import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
-import type { QuotaReservationInput } from "./provider-quota-ledger.service";
+import type { ProviderQuotaLimits, QuotaReservationInput } from "./provider-quota-ledger.service";
 
 export interface GatewayUsageRecorder {
   record(input: {
@@ -103,9 +103,13 @@ export class UnifiedGatewayService {
     const credential = await this.credentials.resolve(provider.secretReference, scope);
     let quotaReservationId: string | undefined;
     let quotaEstimate = 0;
-    if (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED") {
+    const modelQuotaLimits = readQuotaLimits(model.rateLimits);
+    const providerQuotaLimits = readQuotaLimits(provider.rateLimits ?? {});
+    if (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && !modelQuotaLimits) {
+      throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
+    }
+    if (modelQuotaLimits || providerQuotaLimits) {
       if (!this.quotaLedger) throw new Error("PROVIDER_QUOTA_LEDGER_UNAVAILABLE");
-      const limits = readQuotaLimits(model.rateLimits);
       quotaEstimate = estimateRequestTokens(input.messages, input.input, input.parameters, model.maxOutputTokens);
       const reservation = await this.quotaLedger.reserve({
         scope,
@@ -114,7 +118,8 @@ export class UnifiedGatewayService {
         credentialReference: provider.secretReference,
         requestId: input.requestId,
         estimatedTokens: quotaEstimate,
-        limits,
+        ...(modelQuotaLimits ? { limits: modelQuotaLimits } : {}),
+        ...(providerQuotaLimits ? { providerLimits: providerQuotaLimits } : {}),
       });
       quotaReservationId = reservation.reservationId;
     }
@@ -218,14 +223,14 @@ function isFreeModel(model: import("./provider.types").ProviderModelRecord) {
     (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED");
 }
 
-function readQuotaLimits(value: Record<string, unknown>) {
+function readQuotaLimits(value: Record<string, unknown>): ProviderQuotaLimits | undefined {
   const read = (key: string) => {
     const candidate = value[key];
     return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0
       ? candidate
       : undefined;
   };
-  const limits = {
+  const limits: ProviderQuotaLimits = {
     requestsPerMinute: read("requestsPerMinute"),
     tokensPerMinute: read("tokensPerMinute") ??
       (read("inputTokensPerMinute") !== undefined && read("outputTokensPerMinute") !== undefined
@@ -236,10 +241,7 @@ function readQuotaLimits(value: Record<string, unknown>) {
     requestsPerMonth: read("requestsPerMonth"),
     tokensPerMonth: read("tokensPerMonth"),
   };
-  if (!Object.values(limits).some((limit) => limit !== undefined)) {
-    throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
-  }
-  return limits;
+  return Object.values(limits).some((limit) => limit !== undefined) ? limits : undefined;
 }
 
 function estimateRequestTokens(
