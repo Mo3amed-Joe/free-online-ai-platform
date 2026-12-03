@@ -18,7 +18,8 @@ export interface QuotaReservationInput {
   credentialReference: string;
   requestId: string;
   estimatedTokens: number;
-  limits: ProviderQuotaLimits;
+  limits?: ProviderQuotaLimits;
+  providerLimits?: ProviderQuotaLimits;
 }
 
 type WindowDefinition = {
@@ -41,7 +42,14 @@ export class PrismaProviderQuotaLedger {
       throw new Error("INVALID_QUOTA_RESERVATION_ESTIMATE");
     }
     const fingerprint = createHash("sha256").update(input.credentialReference).digest("hex");
-    const windows = buildWindows(input.limits, new Date());
+    const now = new Date();
+    const modelWindows = input.limits
+      ? buildWindows(input.limits, now).map((window) => ({ ...window, scopeKey: `model:${input.providerModelId}`, providerModelId: input.providerModelId }))
+      : [];
+    const providerWindows = input.providerLimits
+      ? buildWindows(input.providerLimits, now).map((window) => ({ ...window, scopeKey: "provider", providerModelId: null }))
+      : [];
+    const windows = [...providerWindows, ...modelWindows];
     if (windows.length === 0) throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
     const idempotencyKey = createHash("sha256")
       .update([input.providerId, input.providerModelId, input.requestId].join(":"))
@@ -103,11 +111,12 @@ export class PrismaProviderQuotaLedger {
       for (const window of windows) {
         const row = await tx.providerQuotaWindow.upsert({
           where: {
-            tenantId_projectId_providerModelId_credentialScopeHash_windowKind_windowStart: {
+            tenantId_projectId_providerId_credentialScopeHash_scopeKey_windowKind_windowStart: {
               tenantId: input.scope.tenantId,
               projectId: input.scope.projectId,
-              providerModelId: input.providerModelId,
+              providerId: input.providerId,
               credentialScopeHash: fingerprint,
+              scopeKey: window.scopeKey,
               windowKind: window.kind,
               windowStart: window.start,
             },
@@ -116,8 +125,9 @@ export class PrismaProviderQuotaLedger {
             tenantId: input.scope.tenantId,
             projectId: input.scope.projectId,
             providerId: input.providerId,
-            providerModelId: input.providerModelId,
+            providerModelId: window.providerModelId,
             credentialScopeHash: fingerprint,
+            scopeKey: window.scopeKey,
             windowKind: window.kind,
             windowStart: window.start,
             windowEnd: window.end,
