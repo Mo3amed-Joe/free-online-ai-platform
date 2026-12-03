@@ -376,7 +376,7 @@ export class ProviderManagementService {
       select: { id: true, key: true, providerType: true },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
-    if (input.ecosystem?.billingClass === "SELF_HOSTED" && !provider.providerType.startsWith("LOCAL_")) {
+    if ((input.billingMode === "SELF_HOSTED" || input.ecosystem?.billingClass === "SELF_HOSTED") && !provider.providerType.startsWith("LOCAL_")) {
       throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
     }
     if (isLocalAggregatorProviderKey(provider.key) &&
