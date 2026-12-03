@@ -84,6 +84,7 @@ export class PrismaProviderRepository implements ProviderRepository {
 
 function toProviderRecord(row: ProviderConnection & { healthChecks: ProviderHealth[] }): ProviderRecord {
   const health = row.healthChecks[0];
+  const metadata = isUnknownRecord(row.metadata) ? row.metadata : {};
   const healthStatus = !health || Date.now() - health.checkedAt.getTime() > 5 * 60_000
     ? "UNKNOWN"
     : health.available ? "AVAILABLE" : "UNAVAILABLE";
@@ -103,6 +104,7 @@ function toProviderRecord(row: ProviderConnection & { healthChecks: ProviderHeal
     authenticationType: row.authenticationType as ProviderRecord["authenticationType"],
     customHeaders: isStringRecord(row.customHeaders) ? row.customHeaders : {},
     healthStatus,
+    rateLimits: isUnknownRecord(metadata.rateLimits) ? metadata.rateLimits : {},
   };
 }
 
