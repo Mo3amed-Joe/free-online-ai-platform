@@ -84,7 +84,7 @@ export class PrismaModelRepository implements ModelRepository {
 }
 
 export function isModelVisibleUnderPolicy(
-  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey" | "rateLimits" | "offerVerified" | "offerExpiresAt">,
+  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey" | "providerType" | "rateLimits" | "offerVerified" | "offerExpiresAt">,
   policy: {
     freeModelsEnabled: boolean;
     paidModelsEnabled: boolean;
@@ -94,9 +94,8 @@ export function isModelVisibleUnderPolicy(
   },
 ): boolean {
   if (model.billingMode === "SELF_HOSTED") {
-    return !model.providerKey || !isLocalAggregatorProviderKey(model.providerKey)
-      ? policy.localModelsEnabled === true
-      : false;
+    return model.providerType?.startsWith("LOCAL_") === true &&
+      !isLocalAggregatorProviderKey(model.providerKey ?? "") && policy.localModelsEnabled === true;
   }
   const currentEvidence = model.offerVerified === true && !!model.offerExpiresAt && Date.parse(model.offerExpiresAt) > Date.now();
   const free = currentEvidence && ((model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
@@ -145,6 +144,7 @@ function mapModel(row: Prisma.ProviderModelGetPayload<{
         ? "UNAVAILABLE"
         : "UNKNOWN",
     providerKey: row.provider.key,
+    providerType: row.provider.providerType,
     privacyApproved: row.privacyApproved,
     rateLimits: isUnknownRecord(row.rateLimits) ? row.rateLimits : {},
     offerVerified: offer?.verificationState === "VERIFIED" && !!offerExpiresAt && Date.parse(offerExpiresAt) > Date.now(),
