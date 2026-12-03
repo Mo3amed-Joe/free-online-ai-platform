@@ -27,7 +27,7 @@ function runCli(args, timeout = 15 * 60 * 1000) {
     const isJsEntry = typeof cliCommand === "string" && cliCommand.endsWith(".js");
     const executable = isJsEntry ? (process.env.FREE_AI_NODE_PATH || process.execPath) : cliCommand;
     const executableArgs = isJsEntry ? [cliCommand, ...args] : args;
-    if (!executable) return reject(new Error("The free-ai CLI entry point is unavailable. Reinstall the desktop-managed CLI."));
+    if (!executable) return reject(new Error("The bundled free-ai CLI entry point is unavailable. Repair the desktop installation."));
     const child = spawn(executable, executableArgs, {
       shell: false,
       windowsHide: true,
@@ -48,43 +48,6 @@ function runCli(args, timeout = 15 * 60 * 1000) {
   });
 }
 
-async function resolveNodeExecutable() {
-  const candidates = process.platform === "win32"
-    ? [["where.exe", ["node.exe"]]]
-    : [["which", ["node"]]];
-  for (const [command, args] of candidates) {
-    try {
-      const result = await execFileAsync(command, args, { windowsHide: true });
-      const found = result.stdout.trim().split(/\r?\n/)[0];
-      if (found) return found;
-    } catch {}
-  }
-  return null;
-}
-
-async function resolveNpmCli(nodeExecutable) {
-  if (process.platform !== "win32") return null;
-  const nodeDirectory = path.dirname(nodeExecutable);
-  const candidate = path.join(nodeDirectory, "node_modules", "npm", "bin", "npm-cli.js");
-  try { await access(candidate); return candidate; } catch { return null; }
-}
-
-async function npmAvailable() {
-  try {
-    const nodeExecutable = await resolveNodeExecutable();
-    if (!nodeExecutable) return false;
-    const npmCli = await resolveNpmCli(nodeExecutable);
-    if (process.platform === "win32" && !npmCli) return false;
-    const npmArgs = npmCli ? [npmCli, "--version"] : ["--version"];
-    const [nodeVersion, npmVersion] = await Promise.all([
-      execFileAsync(nodeExecutable, ["--version"], { windowsHide: true }),
-      execFileAsync(npmCli ? nodeExecutable : "npm", npmArgs, { windowsHide: true })
-    ]);
-    const nodeMajor = Number(nodeVersion.stdout.trim().replace(/^v/, "").split(".")[0]);
-    return nodeMajor >= 22 && /^[0-9]+[.]/.test(npmVersion.stdout.trim());
-  } catch { return false; }
-}
-
 async function findCli() {
   const bundledCli = path.join(process.resourcesPath, "cli", "bin", "free-ai.js");
   try { await access(bundledCli); cliCommand = bundledCli; return bundledCli; } catch {}
@@ -98,7 +61,7 @@ async function findCli() {
     return userCli;
   } catch {}
   if (process.platform === "win32") {
-    throw new Error("The desktop-managed free-ai CLI is not installed. Use the Install button to install the version matching this desktop release.");
+    throw new Error("The bundled free-ai CLI is missing from this desktop installation.");
   }
   if (process.env.FREE_AI_CLI_PATH) {
     cliCommand = process.env.FREE_AI_CLI_PATH;
