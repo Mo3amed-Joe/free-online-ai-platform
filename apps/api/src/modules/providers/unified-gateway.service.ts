@@ -107,10 +107,11 @@ export class UnifiedGatewayService {
     const providerQuotaLimits = readQuotaLimits(provider.rateLimits ?? {});
     const perUserQuotaLimits = readNestedQuotaLimits(model.rateLimits, "perUser");
     const perAgentQuotaLimits = readNestedQuotaLimits(model.rateLimits, "perAgent");
-    if (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && !modelQuotaLimits) {
+    const hasAnyQuotaPolicy = Boolean(modelQuotaLimits || providerQuotaLimits || perUserQuotaLimits || perAgentQuotaLimits);
+    if (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && !hasAnyQuotaPolicy) {
       throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
     }
-    if (modelQuotaLimits || providerQuotaLimits) {
+    if (hasAnyQuotaPolicy) {
       if (!this.quotaLedger) throw new Error("PROVIDER_QUOTA_LEDGER_UNAVAILABLE");
       quotaEstimate = estimateRequestTokens(input.messages, input.input, input.parameters, model.maxOutputTokens);
       const reservation = await this.quotaLedger.reserve({
