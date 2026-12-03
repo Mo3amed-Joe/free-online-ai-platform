@@ -22,6 +22,25 @@ function platformHome() {
   return path.join(app.getPath("userData"), "platform");
 }
 
+function desktopChildEnvironment() {
+  const allowed = [
+    "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH",
+    "SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TEMP", "TMP", "TMPDIR",
+    "LANG", "LC_ALL", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS",
+  ];
+  const env = {};
+  for (const key of allowed) {
+    if (typeof process.env[key] === "string") env[key] = process.env[key];
+  }
+  return {
+    ...env,
+    CI: "1",
+    FREE_AI_HOME: platformHome(),
+    FREE_AI_NODE_PATH: process.env.FREE_AI_NODE_PATH || "",
+    FREE_AI_PNPM_PATH: path.join(process.resourcesPath, "pnpm", "bin", "pnpm.cjs"),
+  };
+}
+
 function runCli(args, timeout = 15 * 60 * 1000) {
   return new Promise((resolve, reject) => {
     const isJsEntry = typeof cliCommand === "string" && cliCommand.endsWith(".js");
@@ -31,7 +50,7 @@ function runCli(args, timeout = 15 * 60 * 1000) {
     const child = spawn(executable, executableArgs, {
       shell: false,
       windowsHide: true,
-      env: { ...process.env, CI: "1", FREE_AI_HOME: platformHome(), FREE_AI_NODE_PATH: process.env.FREE_AI_NODE_PATH || process.execPath, FREE_AI_PNPM_PATH: path.join(process.resourcesPath, "pnpm", "bin", "pnpm.cjs"), ELECTRON_RUN_AS_NODE: "1" },
+      env: desktopChildEnvironment(),
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
