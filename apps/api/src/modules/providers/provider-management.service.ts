@@ -477,6 +477,52 @@ export class ProviderManagementService {
     });
   }
 
+  async getQuotaLedger(actor: ProviderManagerActor, providerId: string) {
+    await this.authorize(actor, "provider.manage");
+    const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
+      where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
+      select: { id: true, key: true },
+    }));
+    if (!provider) throw new Error("PROVIDER_NOT_FOUND");
+    const rows = await withTenantTransaction(actor, (tx) => tx.providerQuotaWindow.findMany({
+      where: { tenantId: actor.tenantId, providerId },
+      orderBy: [{ windowEnd: "desc" }, { updatedAt: "desc" }],
+      take: 300,
+      select: {
+        id: true, projectId: true, providerModelId: true, credentialScopeHash: true,
+        scopeKey: true, windowKind: true, windowStart: true, windowEnd: true,
+        source: true, requestLimit: true, tokenLimit: true,
+        requestsReserved: true, tokensReserved: true, requestsConsumed: true, tokensConsumed: true,
+        observedAt: true, updatedAt: true,
+      },
+    }));
+    return {
+      providerId: provider.id,
+      providerKey: provider.key,
+      items: rows.map((row) => ({
+        id: row.id,
+        projectId: row.projectId,
+        providerModelId: row.providerModelId,
+        credentialFingerprint: row.credentialScopeHash.slice(0, 12),
+        scopeKey: row.scopeKey,
+        windowKind: row.windowKind,
+        windowStart: row.windowStart,
+        windowEnd: row.windowEnd,
+        source: row.source,
+        requestLimit: row.requestLimit,
+        tokenLimit: row.tokenLimit === null ? null : Number(row.tokenLimit),
+        requestsReserved: row.requestsReserved,
+        tokensReserved: Number(row.tokensReserved),
+        requestsConsumed: row.requestsConsumed,
+        tokensConsumed: Number(row.tokensConsumed),
+        remainingRequests: row.requestLimit === null ? null : row.requestLimit - row.requestsConsumed - row.requestsReserved,
+        remainingTokens: row.tokenLimit === null ? null : Number(row.tokenLimit - row.tokensConsumed - row.tokensReserved),
+        observedAt: row.observedAt,
+        updatedAt: row.updatedAt,
+      })),
+    };
+  }
+
   async getFreeLLMAPIUsage(actor: ProviderManagerActor, providerId: string) {
     await this.authorize(actor, "provider.manage");
     const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
