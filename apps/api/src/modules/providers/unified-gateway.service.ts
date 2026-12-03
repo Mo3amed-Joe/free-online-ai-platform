@@ -34,7 +34,7 @@ export interface ProviderCostPolicy {
 
 export interface ProviderQuotaLedger {
   reserve(input: QuotaReservationInput): Promise<{ reservationId: string }>;
-  settle(input: { scope: ProviderRequestScope; reservationId: string; actualTokens: number }): Promise<void>;
+  settle(input: { scope: ProviderRequestScope; reservationId: string; actualTokens: number; measurement?: "PROVIDER_REPORTED" | "ESTIMATED" }): Promise<void>;
 }
 
 export class FreeOnlyProviderPolicy implements ProviderCostPolicy {
