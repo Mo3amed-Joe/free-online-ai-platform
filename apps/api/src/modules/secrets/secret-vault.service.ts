@@ -30,9 +30,9 @@ export class SecretVaultService implements CredentialResolver {
     return this.reference(input.tenantId, input.projectId || null, secret.id);
   }
 
-  async rotateTenantSecrets(scope: ProviderRequestScope): Promise<{ secretsReencrypted: number; providerCredentialsReencrypted: number }> {
+  async rotateTenantSecrets(scope: { tenantId: string; userId?: string | null }): Promise<{ secretsReencrypted: number; providerCredentialsReencrypted: number }> {
     if (!UUID.test(scope.tenantId)) throw new Error("SECRET_SCOPE_DENIED");
-    const projectIds = await withTenantTransaction({ tenantId: scope.tenantId, userId: scope.userId }, (tx) =>
+    const projectIds = await withTenantTransaction({ tenantId: scope.tenantId, userId: scope.userId ?? null }, (tx) =>
       tx.projectWorkspace.findMany({
         where: { tenantId: scope.tenantId },
         orderBy: { id: "asc" },
@@ -47,11 +47,19 @@ export class SecretVaultService implements CredentialResolver {
       let secretCursor: string | undefined;
       let credentialCursor: string | undefined;
       while (true) {
-        const batch = await withTenantTransaction({
+        type RotationBatch = {
+          secretCount: number;
+          credentialCount: number;
+          secretBatchSize: number;
+          credentialBatchSize: number;
+          secretCursor?: string;
+          credentialCursor?: string;
+        };
+        const batch = await withTenantTransaction<RotationBatch>({
           tenantId: scope.tenantId,
-          userId: scope.userId,
+          userId: scope.userId ?? null,
           projectId,
-        }, async (tx) => {
+        }, async (tx): Promise<RotationBatch> => {
           const secrets = await tx.secret.findMany({
             where: { tenantId: scope.tenantId, projectId, ...(secretCursor ? { id: { gt: secretCursor } } : {}) },
             orderBy: { id: "asc" },
