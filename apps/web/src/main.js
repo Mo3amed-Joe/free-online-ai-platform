@@ -670,16 +670,6 @@ async function renderProviders() {
       label.append(field);
       form.querySelector('button[type="submit"]')?.before(label);
     }
-    const createQuotaLabel = document.createElement("label");
-    createQuotaLabel.textContent = "Provider-wide quota limits (JSON)";
-    const createQuotaField = document.createElement("textarea");
-    createQuotaField.name = "rateLimits";
-    createQuotaField.rows = 4;
-    createQuotaField.spellcheck = false;
-    createQuotaField.value = "{}";
-    createQuotaField.setAttribute("aria-label", "Provider-wide request and token limits in JSON");
-    createQuotaLabel.append(createQuotaField);
-    providerForm.querySelector('button[type="submit"]')?.before(createQuotaLabel);
     const catalogSearch = document.querySelector("#ecosystem-catalog-search");
     catalogSearch?.addEventListener("input", () => {
       const query = catalogSearch.value.trim().toLowerCase();
@@ -698,6 +688,16 @@ async function renderProviders() {
       document.querySelector("#ecosystem-catalog-empty")?.classList.toggle("hidden", visible !== 0);
     });
     const providerForm = document.querySelector("#provider-create-form");
+    const createQuotaLabel = document.createElement("label");
+    createQuotaLabel.textContent = "Provider-wide quota limits (JSON)";
+    const createQuotaField = document.createElement("textarea");
+    createQuotaField.name = "rateLimits";
+    createQuotaField.rows = 4;
+    createQuotaField.spellcheck = false;
+    createQuotaField.value = "{}";
+    createQuotaField.setAttribute("aria-label", "Provider-wide request and token limits in JSON");
+    createQuotaLabel.append(createQuotaField);
+    providerForm.querySelector('button[type="submit"]')?.before(createQuotaLabel);
     const connectorSelect = providerForm.querySelector("select[name=providerType]");
     for (const [name, label] of [["name", "Provider display name"], ["key", "Provider key"], ["baseUrl", "Provider endpoint URL"], ["apiKey", "Provider API key"], ["billingMode", "Provider pricing classification"], ["freeTierStatus", "Provider free-tier verification"]]) providerForm.elements[name]?.setAttribute("aria-label", label);
     connectorSelect.setAttribute("aria-label", "Provider connector type");
