@@ -764,7 +764,16 @@ async function renderProviders() {
     section.querySelectorAll(".provider-edit-form").forEach((form) => form.addEventListener("submit", saveProviderSettings));
     section.querySelectorAll(".model-config-form").forEach((form) => {
       form.querySelector("button[type=submit]")?.insertAdjacentHTML("beforebegin", `<label><input name="privacyApproved" type="checkbox"/>${escapeHtml(t("privacyReviewed"))}</label>`);
-      for (const field of form.querySelectorAll("input,select")) if (field.name && field.name !== "privacyApproved") field.setAttribute("aria-label", field.placeholder || field.name);
+      const offerLabel = document.createElement("label");
+      offerLabel.textContent = "Verified model offer metadata (JSON; official evidence required)";
+      const offerField = document.createElement("textarea");
+      offerField.name = "ecosystem";
+      offerField.rows = 9;
+      offerField.spellcheck = false;
+      offerField.placeholder = '{"schemaVersion":1,"billingClass":"FREE_LIMITED","verificationState":"VERIFIED","accountRequirements":["FREE_ACCOUNT"],"regions":["global"],"limits":{"requestsPerMinute":10,"tokensPerMinute":10000},"quotaWindows":[],"capabilities":["TEXT_GENERATION"],"privacy":{"trainingUse":"UNKNOWN","retention":"UNKNOWN"},"evidence":[{"kind":"RATE_LIMITS","url":"https://provider.example/docs","source":"OFFICIAL_PROVIDER","capturedAt":"2026-12-03T00:00:00.000Z"}],"verifiedAt":"2026-12-03T00:00:00.000Z","expiresAt":"2027-01-03T00:00:00.000Z","provenance":{"sourceKind":"DIRECT_PROVIDER","sourceId":"provider-key"}}';
+      offerLabel.append(offerField);
+      form.querySelector('button[type="submit"]')?.before(offerLabel);
+      for (const field of form.querySelectorAll("input,select,textarea")) if (field.name && field.name !== "privacyApproved") field.setAttribute("aria-label", field.placeholder || field.name);
       form.addEventListener("submit", saveModelMetadata);
     });
     section.querySelectorAll(".provider-test").forEach((button) => button.addEventListener("click", () => testProviderConnection(button.dataset.id)));
@@ -894,7 +903,12 @@ async function saveModelMetadata(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
-  const body = { modelId: values.modelId, displayName: values.displayName, capabilities: values.capabilities.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean), billingMode: values.billingMode, freeTierStatus: values.freeTierStatus, privacyApproved: values.privacyApproved === "on", ...(values.inputPricePerMillion ? { inputPricePerMillion: Number(values.inputPricePerMillion) } : {}), ...(values.outputPricePerMillion ? { outputPricePerMillion: Number(values.outputPricePerMillion) } : {}), ...(values.contextWindow ? { contextWindow: Number(values.contextWindow) } : {}), ...(values.maxOutputTokens ? { maxOutputTokens: Number(values.maxOutputTokens) } : {}), ...(values.officialDocumentationUrl ? { officialDocumentationUrl: values.officialDocumentationUrl } : {}) };
+  let ecosystem;
+  if (values.ecosystem?.trim()) {
+    try { ecosystem = JSON.parse(values.ecosystem); } catch { showToast("Model offer metadata must be valid JSON."); return; }
+    if (!ecosystem || typeof ecosystem !== "object" || Array.isArray(ecosystem)) { showToast("Model offer metadata must be a JSON object."); return; }
+  }
+  const body = { modelId: values.modelId, displayName: values.displayName, capabilities: values.capabilities.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean), billingMode: values.billingMode, freeTierStatus: values.freeTierStatus, privacyApproved: values.privacyApproved === "on", ...(ecosystem ? { ecosystem } : {}), ...(values.inputPricePerMillion ? { inputPricePerMillion: Number(values.inputPricePerMillion) } : {}), ...(values.outputPricePerMillion ? { outputPricePerMillion: Number(values.outputPricePerMillion) } : {}), ...(values.contextWindow ? { contextWindow: Number(values.contextWindow) } : {}), ...(values.maxOutputTokens ? { maxOutputTokens: Number(values.maxOutputTokens) } : {}), ...(values.officialDocumentationUrl ? { officialDocumentationUrl: values.officialDocumentationUrl } : {}) };
   try { await apiRequest(`/api/v1/providers/${encodeURIComponent(form.dataset.providerId)}/models`, { method: "POST", body }); showToast(t("modelMetadataSaved")); form.reset(); }
   catch (error) { showToast(error.message); }
 }
