@@ -867,7 +867,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     return;
   }
   if (path === "/api/v1/admin/security/rotate-secrets" && method === "POST") {
-    await authorization.assertPermission(actor.tenantId, actor.userId, "secret.rotate");
+    if (!(await authorization.hasPermission(actor.tenantId, actor.userId, "secret.rotate")) && !(await authorization.hasPermission(actor.tenantId, actor.userId, "platform.manage"))) throw new Error("FORBIDDEN");
     const result = await secretVault.rotateTenantSecrets({ tenantId: actor.tenantId, userId: actor.userId });
     await audit.record({
       tenantId: actor.tenantId,
