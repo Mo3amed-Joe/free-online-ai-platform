@@ -32,6 +32,7 @@ const projects = new ProjectService();
 const tasks = new TasksService();
 const providerRuntime = createProviderRuntime();
 const providers = providerRuntime.management;
+const secretVault = providerRuntime.credentials;
 const modelRepository = new PrismaModelRepository();
 const modelSelection = providerRuntime.modelSelection;
 const providerRouter = providerRuntime.router;
@@ -74,6 +75,7 @@ const openApi = {
     "/health": { get: { summary: "Database and API health", responses: { "200": { description: "Healthy" }, "503": { description: "Database unavailable" } } } },
     "/api/v1/auth/bootstrap/status": { get: { summary: "Check first-run owner setup availability", responses: { "200": { description: "Bootstrap availability only" } } } },
     "/api/v1/public/site": { get: { summary: "Read the deployment owner's explicitly public website content", responses: { "200": { description: "Public-only platform content; provider credentials are never returned" } } } },
+    "/api/v1/admin/security/rotate-secrets": { post: { security: [{ bearerAuth: [] }], summary: "Re-encrypt tenant secrets using the active master-key version", responses: { "200": { description: "Rotation counts only; no secret values returned" }, "403": { description: "Secret rotation permission required" } } } },
     "/api/v1/admin/public-site": { get: { security: [{ bearerAuth: [] }], summary: "Read public website settings", responses: { "200": { description: "Owner-controlled public content" }, "401": { description: "Authentication required" }, "403": { description: "Platform management permission required" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update public website content and contact links", responses: { "200": { description: "Saved public content" }, "401": { description: "Authentication required" }, "403": { description: "Platform management permission required" } } } },
     "/api/v1/auth/bootstrap": { post: { summary: "Create the first platform owner with a one-time bootstrap token", responses: { "201": { description: "First tenant and owner created" } } } },
     "/api/v1/auth/login": { post: { summary: "Create a tenant-scoped session", responses: { "200": { description: "Session token" }, "401": { description: "Invalid credentials" } } } },
@@ -864,6 +866,21 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     send(response, 200, { providerKey: selected.model.providerKey, modelKey: selected.model.key, score: selected.score, reasons: selected.reasons }, requestId);
     return;
   }
+  if (path === "/api/v1/admin/security/rotate-secrets" && method === "POST") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "secret.rotate");
+    const result = await secretVault.rotateTenantSecrets({ tenantId: actor.tenantId, userId: actor.userId });
+    await audit.record({
+      tenantId: actor.tenantId,
+      actorUserId: actor.userId,
+      action: "SECURITY_SECRETS_REENCRYPTED",
+      resourceType: "tenant",
+      resourceId: actor.tenantId,
+      metadata: result,
+    });
+    send(response, 200, result, requestId);
+    return;
+  }
+
   const conversationCollectionMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/conversations$/);
   if (conversationCollectionMatch && (method === "GET" || method === "POST")) {
     const projectId = conversationCollectionMatch[1]!;
