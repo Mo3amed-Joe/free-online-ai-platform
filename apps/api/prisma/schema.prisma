@@ -66,6 +66,7 @@ model Tenant {
   providerQuotaWindows ProviderQuotaWindow[]
   providerQuotaReservations ProviderQuotaReservation[]
   providerQuotaSnapshots ProviderQuotaSnapshot[]
+  conversations Conversation[]
   agents Agent[]
   agentVersions AgentVersion[]
   agentEvaluations AgentEvaluation[]
@@ -128,6 +129,7 @@ model User {
   userRoles UserRole[]
   ownedProjectWorkspaces ProjectWorkspace[] @relation("ProjectOwner")
   createdProjectWorkspaces ProjectWorkspace[] @relation("ProjectCreator")
+  ownedConversations Conversation[] @relation("ConversationOwner")
   projectMemberships ProjectMember[]
   assignedProjectTasks ProjectTask[]
   createdAgents Agent[] @relation("AgentCreator")
@@ -477,6 +479,7 @@ model ProjectWorkspace {
   context ProjectContextEntry[]
   files ProjectFile[]
   comments ProjectComment[]
+  conversations Conversation[]
   workflows Workflow[]
   workflowRuns WorkflowRun[]
   agentMemory AgentMemoryEntry[]
@@ -498,6 +501,51 @@ model ProjectWorkspace {
   @@index([tenantId, status])
   @@index([tenantId, ownerId])
   @@map("project_workspaces")
+}
+
+model Conversation {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  projectId String
+  ownerUserId String @db.Uuid
+  title String @default("New conversation") @db.VarChar(180)
+  status String @default("ACTIVE")
+  lastMessageAt DateTime?
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  owner User @relation("ConversationOwner", fields: [tenantId, ownerUserId], references: [tenantId, id], onDelete: Restrict)
+  messages ConversationMessage[]
+
+  @@unique([tenantId, projectId, id])
+  @@index([tenantId, projectId, ownerUserId, status, updatedAt])
+  @@map("conversations")
+}
+
+model ConversationMessage {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  projectId String
+  conversationId String
+  role String
+  content String @db.Text
+  status String @default("COMPLETED")
+  requestId String?
+  providerKey String?
+  modelKey String?
+  inputTokens Int?
+  outputTokens Int?
+  errorCode String?
+  createdAt DateTime @default(now())
+
+  conversation Conversation @relation(fields: [tenantId, projectId, conversationId], references: [tenantId, projectId, id], onDelete: Cascade)
+
+  @@index([tenantId, projectId, conversationId, createdAt])
+  @@index([tenantId, requestId])
+  @@map("conversation_messages")
 }
 
 model ProjectMember {
