@@ -148,11 +148,30 @@ export class ProjectService {
     const membership = await this.getMembership(actor, projectId);
     assertProjectPermission(membership.role, "project.update");
 
-    const result = await withProjectTransaction(actor, projectId, (tx) => tx.projectWorkspace.updateMany({
-      where: { id: projectId, tenantId: actor.tenantId },
-      data: { status },
-    }));
-    if (result.count !== 1) throw new Error("PROJECT_NOT_FOUND");
+    const transition = await withProjectTransaction(actor, projectId, async (tx) => {
+      const existing = await tx.projectWorkspace.findFirst({
+        where: { id: projectId, tenantId: actor.tenantId },
+        select: { status: true },
+      });
+      if (!existing) throw new Error("PROJECT_NOT_FOUND");
+      if (existing.status === status) return { from: existing.status, status };
+      if (!canTransitionProjectStatus(existing.status, status)) throw new Error("PROJECT_STATUS_TRANSITION_INVALID");
+      const result = await tx.projectWorkspace.updateMany({
+        where: { id: projectId, tenantId: actor.tenantId, status: existing.status },
+        data: { status },
+      });
+      if (result.count !== 1) throw new Error("PROJECT_STATUS_CONFLICT");
+      return { from: existing.status, status };
+    });
+
+    await this.audit.record({
+      tenantId: actor.tenantId,
+      actorUserId: actor.userId,
+      action: "PROJECT_STATUS_CHANGED",
+      resourceType: "ProjectWorkspace",
+      resourceId: projectId,
+      metadata: { from: transition.from, to: status },
+    });
 
     await this.outbox.enqueue({
       tenantId: actor.tenantId,
@@ -249,4 +268,16 @@ export class ProjectService {
     if (!membership) throw new Error("PROJECT_ACCESS_DENIED");
     return membership;
   }
+}
+
+function canTransitionProjectStatus(from: ProjectStatus, to: ProjectStatus): boolean {
+  const transitions: Record<ProjectStatus, readonly ProjectStatus[]> = {
+    DRAFT: ["ACTIVE", "CANCELLED", "ARCHIVED"],
+    ACTIVE: ["ON_HOLD", "COMPLETED", "CANCELLED"],
+    ON_HOLD: ["ACTIVE", "CANCELLED", "ARCHIVED"],
+    COMPLETED: ["ACTIVE", "ARCHIVED"],
+    CANCELLED: ["ARCHIVED"],
+    ARCHIVED: ["ACTIVE"],
+  };
+  return transitions[from].includes(to);
 }
