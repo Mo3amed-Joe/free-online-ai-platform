@@ -195,3 +195,10 @@ button:disabled {
 .chat-compose textarea{resize:vertical;min-height:76px;max-height:240px}
 .chat-status{min-height:1.2rem;color:var(--muted);font-size:.82rem;margin:.5rem 0 0}
 @media(max-width:760px){.chat-layout{grid-template-columns:1fr;min-height:unset}.chat-sidebar{border-right:0;border-bottom:1px solid var(--border);padding:0 0 1rem}.chat-conversation-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:180px}.chat-main{min-height:500px}.chat-compose{grid-template-columns:1fr}.chat-compose button{justify-self:end}}
+
+.chat-conversation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem;align-items:center}
+.chat-archive{border:0;background:transparent;color:var(--muted);font-size:.72rem;padding:.35rem;cursor:pointer}
+.chat-archive:hover{color:var(--text)}
+.chat-archived-filter{display:flex!important;grid-template-columns:auto 1fr!important;align-items:center;gap:.5rem}
+.chat-archived-filter input{width:auto}
+.chat-export{align-self:flex-end;margin:.25rem 0 .5rem}
