@@ -164,6 +164,8 @@ function assertConfig(values) {
 }
 
 async function ensurePnpm(root) {
+  const bundledEntry = process.env.FREE_AI_PNPM_PATH;
+  if (bundledEntry && existsSync(bundledEntry)) return bundledEntry;
   const entry = path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs");
   if (existsSync(entry)) return entry;
   const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -179,7 +181,7 @@ async function ensurePnpm(root) {
 }
 
 function pnpm(args, root, env = process.env) {
-  const entry = path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs");
+  const entry = env.FREE_AI_PNPM_PATH || path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs");
   if (!existsSync(entry)) throw new Error("The private pnpm runtime is missing. Run 'free-ai install' to repair it.");
   run(process.execPath, [entry, ...args], { cwd: root, env, shell: false });
 }
@@ -483,8 +485,7 @@ async function main() {
     process.stdout.write(`${APP_NAME} native runtime diagnostics\n`);
     for (const [label, ok] of [
       ["Node.js 22+", Number(process.versions.node.split(".")[0]) >= 22],
-      ["npm (for private package-manager bootstrap)", commandExists(process.platform === "win32" ? "npm.cmd" : "npm")],
-      ["private pnpm runtime", existsSync(path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs"))],
+      ["Pinned pnpm runtime", Boolean(process.env.FREE_AI_PNPM_PATH && existsSync(process.env.FREE_AI_PNPM_PATH)) || existsSync(path.join(root, ".runtime", "node_modules", "pnpm", "bin", "pnpm.cjs"))],
       ["PostgreSQL connection configured", Boolean(values.DATABASE_URL)],
       ["pg_dump backup utility", commandExists("pg_dump")],
     ]) process.stdout.write(`  [${ok ? "OK" : "MISSING"}] ${label}\n`);
