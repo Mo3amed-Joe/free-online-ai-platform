@@ -112,7 +112,25 @@ async function findCli() {
   throw new Error("The free-ai CLI is not installed.");
 }
 
+async function ensureNodeRuntime() {
+  const binDirectory = path.join(app.getPath("userData"), "node-runtime");
+  const executableName = process.platform === "win32" ? "node.exe" : "node";
+  const nodePath = path.join(binDirectory, executableName);
+  await mkdir(binDirectory, { recursive: true, mode: 0o700 });
+  try { await access(nodePath); }
+  catch {
+    if (process.platform === "win32") await copyFile(process.execPath, nodePath);
+    else await symlink(process.execPath, nodePath);
+    if (process.platform !== "win32") await chmod(nodePath, 0o700);
+  }
+  process.env.ELECTRON_RUN_AS_NODE = "1";
+  process.env.FREE_AI_NODE_PATH = nodePath;
+  process.env.PATH = binDirectory + path.delimiter + (process.env.PATH || "");
+  return nodePath;
+}
+
 async function ensureCli() {
+  await ensureNodeRuntime();
   await findCli();
 }
 
@@ -247,6 +265,7 @@ ipcMain.handle("platform:install-and-start", async () => {
 ipcMain.handle("platform:start", async () => {
   if (operation) throw new Error("Another platform operation is already running.");
   operation = (async () => {
+    await ensureNodeRuntime();
     await findCli();
     await runCli(["start"]);
     await waitForPlatform();
@@ -255,9 +274,10 @@ ipcMain.handle("platform:start", async () => {
   try { return await operation; } finally { operation = null; }
 });
 
-ipcMain.handle("platform:stop", async () => { await findCli(); return runCli(["stop"], 120000); });
-ipcMain.handle("platform:diagnostics", async () => { await findCli(); return runCli(["doctor"], 120000); });
+ipcMain.handle("platform:stop", async () => { await ensureNodeRuntime(); await findCli(); return runCli(["stop"], 120000); });
+ipcMain.handle("platform:diagnostics", async () => { await ensureNodeRuntime(); await findCli(); return runCli(["doctor"], 120000); });
 ipcMain.handle("platform:open-config", async () => {
+  await ensureNodeRuntime();
   await findCli();
   const configPath = (await runCli(["config-path"], 30000)).stdout.trim();
   if (!configPath || !path.isAbsolute(configPath)) throw new Error("The CLI returned an invalid configuration path.");
@@ -266,6 +286,7 @@ ipcMain.handle("platform:open-config", async () => {
   return { ok: true };
 });
 ipcMain.handle("platform:open-web", async () => {
+  await ensureNodeRuntime();
   await findCli();
   const urls = await getServiceUrls();
   if (!(await health(urls.web + "/health"))) throw new Error("The local web console is not running. Start the platform first.");
