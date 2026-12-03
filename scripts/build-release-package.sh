@@ -19,9 +19,9 @@ for required in package.json pnpm-lock.yaml README.md LICENSE NOTICE SECURITY.md
 done
 [[ ! -e "$ARCHIVE" && ! -e "$CHECKSUM" && ! -e "$MANIFEST" && ! -e "$BUNDLE_ARCHIVE" && ! -e "$BUNDLE_CHECKSUM" && ! -e "$BUNDLE_MANIFEST" ]] || { echo "REFUSING_TO_OVERWRITE_RELEASE_ARTIFACT" >&2; exit 2; }
 
-TEMP_TAR="$(mktemp "$OUTPUT_DIR/.free-ai-package.XXXXXX.tar")"
-TEMP_GZ="$(mktemp "$OUTPUT_DIR/.free-ai-package.XXXXXX.gz")"
-TEMP_SUM="$(mktemp "$OUTPUT_DIR/.free-ai-package.XXXXXX.sha256")"
+TEMP_TAR="$(mktemp "$OUTPUT_DIR/.free-ai-package.XXXXXX")"
+TEMP_GZ="$(mktemp "$OUTPUT_DIR/.free-ai-package-gzip.XXXXXX")"
+TEMP_SUM="$(mktemp "$OUTPUT_DIR/.free-ai-package-sum.XXXXXX")"
 cleanup() { rm -f -- "$TEMP_TAR" "$TEMP_GZ" "$TEMP_SUM"; }
 trap cleanup EXIT
 
@@ -38,9 +38,9 @@ COMMIT_SHA="$(git -C "$ROOT" rev-parse HEAD)"
 ARCHIVE_NAME="$(basename "$ARCHIVE")"
 MANIFEST="$MANIFEST" VERSION="$VERSION" COMMIT_SHA="$COMMIT_SHA" ARCHIVE_NAME="$ARCHIVE_NAME" ARCHIVE_SHA256="$ARCHIVE_SHA256" node -e 'const fs=require("node:fs"); fs.writeFileSync(process.env.MANIFEST, JSON.stringify({schemaVersion:1,product:"Free Online AI Platform",package:"free-online-ai-platform",version:process.env.VERSION,repository:"online-life/free-online-ai-platform",commit:process.env.COMMIT_SHA,archive:process.env.ARCHIVE_NAME,sha256:process.env.ARCHIVE_SHA256},null,2)+String.fromCharCode(10),{flag:"wx",mode:0o644})'
 chmod 0644 "$ARCHIVE" "$CHECKSUM" "$MANIFEST"
-cp -- "$ARCHIVE" "$BUNDLE_ARCHIVE"
-cp -- "$CHECKSUM" "$BUNDLE_CHECKSUM"
-cp -- "$MANIFEST" "$BUNDLE_MANIFEST"
+cp "$ARCHIVE" "$BUNDLE_ARCHIVE"
+cp "$CHECKSUM" "$BUNDLE_CHECKSUM"
+cp "$MANIFEST" "$BUNDLE_MANIFEST"
 chmod 0644 "$BUNDLE_ARCHIVE" "$BUNDLE_CHECKSUM" "$BUNDLE_MANIFEST"
 echo "SOURCE_PACKAGE=$ARCHIVE"
 echo "SHA256_FILE=$CHECKSUM"
