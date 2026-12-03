@@ -65,10 +65,10 @@ export class SecretVaultService implements CredentialResolver {
             select: { id: true, ciphertext: true, iv: true, authTag: true, keyVersion: true },
           });
           for (const secret of secrets) {
-            await tx.secret.update({ where: { id: secret.id }, data: reencryptSecret(secret) });
+            await tx.secret.updateMany({ where: { id: secret.id, tenantId: scope.tenantId, keyVersion: secret.keyVersion, ciphertext: secret.ciphertext }, data: reencryptSecret(secret) });
           }
           for (const credential of credentials) {
-            await tx.providerCredential.update({ where: { id: credential.id }, data: reencryptSecret(credential) });
+            await tx.providerCredential.updateMany({ where: { id: credential.id, tenantId: scope.tenantId, keyVersion: credential.keyVersion, ciphertext: credential.ciphertext }, data: reencryptSecret(credential) });
           }
           return {
             secretCount: secrets.length,
