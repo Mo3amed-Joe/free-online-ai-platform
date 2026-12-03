@@ -84,6 +84,7 @@ const openApi = {
       post: { security: [{ bearerAuth: [] }], summary: "Create a project", responses: { "201": { description: "Project created" } } },
     },
     "/api/v1/projects/{projectId}": { get: { security: [{ bearerAuth: [] }], summary: "Read a project", parameters: [{ name: "projectId", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Project" } } } },
+    "/api/v1/projects/{projectId}/status": { patch: { security: [{ bearerAuth: [] }], summary: "Apply an audited project lifecycle transition", responses: { "200": { description: "Project status updated" }, "409": { description: "Invalid lifecycle transition or concurrent change" } } } },
     "/api/v1/projects/{projectId}/tasks": {
       get: { security: [{ bearerAuth: [] }], summary: "List project tasks", responses: { "200": { description: "Task list" } } },
       post: { security: [{ bearerAuth: [] }], summary: "Create a project task", responses: { "201": { description: "Task created" } } },
@@ -135,7 +136,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
   const code = message.split(":", 1)[0] || "INTERNAL_ERROR";
   const known: Record<string, number> = {
     UNAUTHENTICATED: 401, FORBIDDEN: 403, PROJECT_ACCESS_DENIED: 403,
-    PROJECT_NOT_FOUND: 404, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
+    PROJECT_NOT_FOUND: 404, PROJECT_STATUS_TRANSITION_INVALID: 409, PROJECT_STATUS_CONFLICT: 409, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
@@ -750,6 +751,12 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const project = await projects.get(actor, projectMatch[1]!);
     if (!project) throw new Error("PROJECT_NOT_FOUND");
     send(response, 200, project, requestId);
+    return;
+  }
+  const projectStatusMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/status$/);
+  if (projectStatusMatch && method === "PATCH") {
+    const input = z.object({ status: z.enum(["DRAFT", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED", "CANCELLED"]) }).strict().parse(await readJson(request));
+    send(response, 200, await projects.changeStatus(actor, projectStatusMatch[1]!, input.status), requestId);
     return;
   }
   const taskMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/tasks$/);
