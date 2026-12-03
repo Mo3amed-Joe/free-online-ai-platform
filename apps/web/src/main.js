@@ -519,9 +519,11 @@ async function renderChat() {
     content.querySelector("#chat-sign-in")?.addEventListener("click", () => openAuth("login"));
     return;
   }
-  content.innerHTML = `<section class="page-heading"><div><div class="eyebrow">CONVERSATIONS</div><h1>${escapeHtml(t("chatTitle"))}</h1><p class="lead">${escapeHtml(t("chatDesc"))}</p></div></section><section class="chat-layout panel"><aside class="chat-sidebar"><label>Project<select id="chat-project-select"><option value="">Loading projects…</option></select></label><button class="primary-button" id="chat-new">＋ New conversation</button><div class="chat-conversation-list" id="chat-conversation-list"></div></aside><section class="chat-main"><div class="chat-transcript" id="chat-transcript" aria-live="polite"><p class="empty-task">Choose a project and start a conversation.</p></div><form class="chat-compose" id="chat-compose"><textarea name="content" rows="3" maxlength="20000" required placeholder="Ask a question or describe what you want to build…"></textarea><button class="primary-button" type="submit">Send</button></form><p class="chat-status" id="chat-status" role="status"></p></section></section>`;
+  content.innerHTML = `<section class="page-heading"><div><div class="eyebrow">CONVERSATIONS</div><h1>${escapeHtml(t("chatTitle"))}</h1><p class="lead">${escapeHtml(t("chatDesc"))}</p></div></section><section class="chat-layout panel"><aside class="chat-sidebar"><label>Project<select id="chat-project-select"><option value="">Loading projects…</option></select></label><button class="primary-button" id="chat-new">＋ New conversation</button><input id="chat-search" type="search" placeholder="Search conversations…"/><label class="chat-archived-filter"><input id="chat-include-archived" type="checkbox"/> Include archived</label><div class="chat-conversation-list" id="chat-conversation-list"></div></aside><section class="chat-main"><div class="chat-transcript" id="chat-transcript" aria-live="polite"><p class="empty-task">Choose a project and start a conversation.</p></div><form class="chat-compose" id="chat-compose"><textarea name="content" rows="3" maxlength="20000" required placeholder="Ask a question or describe what you want to build…"></textarea><button class="primary-button" type="submit">Send</button></form><p class="chat-status" id="chat-status" role="status"></p></section></section>`;
   const projectSelect = content.querySelector("#chat-project-select");
   const conversationList = content.querySelector("#chat-conversation-list");
+  const searchField = content.querySelector("#chat-search");
+  const includeArchived = content.querySelector("#chat-include-archived");
   const transcript = content.querySelector("#chat-transcript");
   const compose = content.querySelector("#chat-compose");
   const status = content.querySelector("#chat-status");
@@ -541,13 +543,27 @@ async function renderChat() {
 
   const loadConversations = async () => {
     if (!projectId) return;
-    const result = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations`);
+    const params = new URLSearchParams();
+    if (searchField.value.trim()) params.set("q", searchField.value.trim());
+    if (includeArchived.checked) params.set("includeArchived", "true");
+    const result = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations?${params.toString()}`);
     if (!conversationList.isConnected) return;
-    conversationList.innerHTML = result.items.length ? result.items.map((item) => `<button class="chat-conversation ${item.id === conversationId ? "active" : ""}" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.lastMessageAt ? new Date(item.lastMessageAt).toLocaleString() : "New")}</small></button>`).join("") : '<p class="empty-task">No conversations in this project.</p>';
-    conversationList.querySelectorAll("[data-id]").forEach((button) => button.addEventListener("click", async () => {
+    conversationList.innerHTML = result.items.length ? result.items.map((item) => `<div class="chat-conversation-row"><button class="chat-conversation ${item.id === conversationId ? "active" : ""}" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.lastMessageAt ? new Date(item.lastMessageAt).toLocaleString() : "New")} · ${escapeHtml(item.status)}</small></button><button class="chat-archive" data-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}">${item.status === "ARCHIVED" ? "Restore" : "Archive"}</button></div>`).join("") : '<p class="empty-task">No matching conversations.</p>';
+    conversationList.querySelectorAll(".chat-conversation[data-id]").forEach((button) => button.addEventListener("click", async () => {
       conversationId = button.dataset.id;
       await loadConversations();
       try { await loadMessages(conversationId); } catch (error) { status.textContent = error.message; }
+    }));
+    conversationList.querySelectorAll(".chat-archive").forEach((button) => button.addEventListener("click", async () => {
+      const nextStatus = button.dataset.status === "ARCHIVED" ? "ACTIVE" : "ARCHIVED";
+      try {
+        await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/conversations/${encodeURIComponent(button.dataset.id)}`, { method: "PATCH", body: { status: nextStatus } });
+        if (conversationId === button.dataset.id && nextStatus === "ARCHIVED") {
+          conversationId = null;
+          transcript.innerHTML = '<p class="empty-task">Conversation archived. Create or select another conversation.</p>';
+        }
+        await loadConversations();
+      } catch (error) { status.textContent = error.message; }
     }));
   };
 
@@ -569,6 +585,9 @@ async function renderChat() {
     status.textContent = error.message;
     return;
   }
+
+  searchField.addEventListener("input", () => { void loadConversations().catch((error) => { status.textContent = error.message; }); });
+  includeArchived.addEventListener("change", () => { void loadConversations().catch((error) => { status.textContent = error.message; }); });
 
   projectSelect.addEventListener("change", async () => {
     projectId = projectSelect.value;
