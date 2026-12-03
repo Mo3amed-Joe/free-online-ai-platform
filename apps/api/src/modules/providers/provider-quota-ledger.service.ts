@@ -177,6 +177,7 @@ export class PrismaProviderQuotaLedger {
     scope: ProviderRequestScope;
     reservationId: string;
     actualTokens: number;
+    measurement?: "PROVIDER_REPORTED" | "ESTIMATED";
   }): Promise<void> {
     if (!Number.isSafeInteger(input.actualTokens) || input.actualTokens < 0) {
       throw new Error("INVALID_QUOTA_SETTLEMENT");
@@ -194,6 +195,7 @@ export class PrismaProviderQuotaLedger {
           status: "SETTLED",
           actualInputTokens: 0,
           actualOutputTokens: input.actualTokens,
+          usageMeasurement: input.measurement ?? "PROVIDER_REPORTED",
           settledAt: new Date(),
         },
       });
