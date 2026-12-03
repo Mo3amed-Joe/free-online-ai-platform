@@ -163,8 +163,10 @@ function isUnknownRecord(value: unknown): value is Record<string, unknown> {
 
 function hasConfiguredQuotaLimits(value: unknown): boolean {
   if (!isUnknownRecord(value)) return false;
-  return ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"].some((key) => {
-    const candidate = value[key];
-    return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0;
+  const keys = ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"];
+  if (keys.some((key) => typeof value[key] === "number" && Number.isSafeInteger(value[key]) && (value[key] as number) > 0)) return true;
+  return ["perUser", "perAgent"].some((scopeKey) => {
+    const scoped = value[scopeKey];
+    return isUnknownRecord(scoped) && Object.values(scoped).some((limit) => typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0);
   });
 }
