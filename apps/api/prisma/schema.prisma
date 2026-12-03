@@ -1214,7 +1214,7 @@ model ProviderQuotaReservation {
   updatedAt DateTime @updatedAt
 
   @@unique([tenantId, idempotencyKey])
-  @@unique([tenantId, requestId])
+  @@index([tenantId, requestId])
   @@index([tenantId, projectId, status, expiresAt])
   @@index([tenantId, requestingUserId, createdAt])
   @@index([tenantId, agentId, createdAt])
