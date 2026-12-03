@@ -11,7 +11,7 @@ const DESKTOP_VERSION = app.getVersion();
 const CLI_PACKAGE = "free-online-ai-platform";
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { access, mkdir, mkdtemp, readFile, rename, rm } = require("node:fs/promises");
+const { access, chmod, copyFile, mkdir, mkdtemp, readFile, rename, rm, symlink } = require("node:fs/promises");
 
 let serviceOrigin = null;
 let mainWindow;
@@ -25,7 +25,7 @@ function platformHome() {
 function runCli(args, timeout = 15 * 60 * 1000) {
   return new Promise((resolve, reject) => {
     const isJsEntry = typeof cliCommand === "string" && cliCommand.endsWith(".js");
-    const executable = isJsEntry ? process.execPath : cliCommand;
+    const executable = isJsEntry ? (process.env.FREE_AI_NODE_PATH || process.execPath) : cliCommand;
     const executableArgs = isJsEntry ? [cliCommand, ...args] : args;
     if (!executable) return reject(new Error("The free-ai CLI entry point is unavailable. Reinstall the desktop-managed CLI."));
     const child = spawn(executable, executableArgs, {
