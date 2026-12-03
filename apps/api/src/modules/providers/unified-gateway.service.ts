@@ -105,6 +105,8 @@ export class UnifiedGatewayService {
     let quotaEstimate = 0;
     const modelQuotaLimits = readQuotaLimits(model.rateLimits);
     const providerQuotaLimits = readQuotaLimits(provider.rateLimits ?? {});
+    const perUserQuotaLimits = readNestedQuotaLimits(model.rateLimits, "perUser");
+    const perAgentQuotaLimits = readNestedQuotaLimits(model.rateLimits, "perAgent");
     if (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && !modelQuotaLimits) {
       throw new Error("PROVIDER_QUOTA_LIMITS_UNAVAILABLE");
     }
@@ -120,6 +122,8 @@ export class UnifiedGatewayService {
         estimatedTokens: quotaEstimate,
         ...(modelQuotaLimits ? { limits: modelQuotaLimits } : {}),
         ...(providerQuotaLimits ? { providerLimits: providerQuotaLimits } : {}),
+        ...(perUserQuotaLimits ? { perUserLimits: perUserQuotaLimits } : {}),
+        ...(perAgentQuotaLimits ? { perAgentLimits: perAgentQuotaLimits } : {}),
       });
       quotaReservationId = reservation.reservationId;
     }
@@ -202,6 +206,7 @@ export class UnifiedGatewayService {
     await this.usage.record({
       scope,
       requestId: input.requestId,
+      credentialReference: provider.secretReference,
       providerId: provider.id,
       providerKey: provider.key,
       modelKey: input.modelKey,
@@ -248,6 +253,13 @@ function readQuotaLimits(value: Record<string, unknown>): ProviderQuotaLimits | 
     ...(tokensPerMonth !== undefined ? { tokensPerMonth } : {}),
   };
   return Object.values(limits).some((limit) => limit !== undefined) ? limits : undefined;
+}
+
+function readNestedQuotaLimits(value: Record<string, unknown>, key: "perUser" | "perAgent"): ProviderQuotaLimits | undefined {
+  const nested = value[key];
+  return typeof nested === "object" && nested !== null && !Array.isArray(nested)
+    ? readQuotaLimits(nested as Record<string, unknown>)
+    : undefined;
 }
 
 function estimateRequestTokens(
