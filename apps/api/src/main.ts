@@ -927,7 +927,10 @@ async function route(request: IncomingMessage, response: ServerResponse, request
         select: { role: true, content: true },
       });
       const userMessage = await tx.conversationMessage.create({
-        data: { tenantId: actor.tenantId, projectId, conversationId, role: "user", content: input.content, requestId: requestKey },
+        data: { tenantId: actor.tenantId, projectId, conversationId, role: "user", content: input.content, requestId: requestKey, status: "COMPLETED" },
+      });
+      const pendingAssistantMessage = await tx.conversationMessage.create({
+        data: { tenantId: actor.tenantId, projectId, conversationId, role: "assistant", content: "", requestId: requestKey, status: "PROCESSING" },
       });
       const now = new Date();
       await tx.conversation.update({
@@ -937,7 +940,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
           ...(conversation.title === "New conversation" ? { title: input.content.slice(0, 72) } : {}),
         },
       });
-      return { history: [...prior.reverse(), { role: "user", content: input.content }], userMessage };
+      return { history: [...prior.reverse(), { role: "user", content: input.content }], userMessage, pendingAssistantMessage };
     });
 
     try {
@@ -961,15 +964,11 @@ async function route(request: IncomingMessage, response: ServerResponse, request
         ? routed.result.output
         : JSON.stringify(routed.result.output ?? "");
       const assistantMessage = await withTenantTransaction(scope, async (tx) => {
-        const message = await tx.conversationMessage.create({
+        const message = await tx.conversationMessage.update({
+          where: { id: context.pendingAssistantMessage.id },
           data: {
-            tenantId: actor.tenantId,
-            projectId,
-            conversationId,
-            role: "assistant",
             content,
             status: "COMPLETED",
-            requestId: requestKey,
             providerKey: routed.providerKey,
             modelKey: routed.modelKey,
             ...(routed.result.usage?.inputTokens !== undefined ? { inputTokens: routed.result.usage.inputTokens } : {}),
@@ -990,17 +989,9 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       return;
     } catch (error) {
       const errorCode = error instanceof Error ? error.message.slice(0, 100) : "MODEL_EXECUTION_FAILED";
-      await withTenantTransaction(scope, (tx) => tx.conversationMessage.create({
-        data: {
-          tenantId: actor.tenantId,
-          projectId,
-          conversationId,
-          role: "assistant",
-          content: "",
-          status: "FAILED",
-          requestId: requestKey,
-          errorCode,
-        },
+      await withTenantTransaction(scope, (tx) => tx.conversationMessage.updateMany({
+        where: { id: context.pendingAssistantMessage.id, tenantId: actor.tenantId, projectId, conversationId, status: "PROCESSING" },
+        data: { status: "FAILED", errorCode },
       }));
       throw error;
     }
