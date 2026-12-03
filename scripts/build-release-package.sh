@@ -31,12 +31,12 @@ git -C "$ROOT" archive --format=tar --output="$TEMP_TAR" HEAD
 
 gzip -n -9 -c "$TEMP_TAR" > "$TEMP_GZ"
 mv -- "$TEMP_GZ" "$ARCHIVE"
-ARCHIVE_SHA256="$(node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const hash=crypto.createHash("sha256");const stream=fs.createReadStream(process.argv[1]);stream.on("data",chunk=>hash.update(chunk));stream.on("end",()=>process.stdout.write(hash.digest("hex")));' "$ARCHIVE")"
-printf '%s  %s\n' "$ARCHIVE_SHA256" "$(basename "$ARCHIVE")" > "$TEMP_SUM"
+ARCHIVE_NAME="$(basename "$ARCHIVE")"
+ARCHIVE_SHA256="$(cd "$OUTPUT_DIR" && node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const hash=crypto.createHash("sha256");const stream=fs.createReadStream(process.argv[1]);stream.on("data",chunk=>hash.update(chunk));stream.on("end",()=>process.stdout.write(hash.digest("hex")));' "$ARCHIVE_NAME")"
+printf '%s  %s\n' "$ARCHIVE_SHA256" "$ARCHIVE_NAME" > "$TEMP_SUM"
 mv -- "$TEMP_SUM" "$CHECKSUM"
 COMMIT_SHA="$(git -C "$ROOT" rev-parse HEAD)"
-ARCHIVE_NAME="$(basename "$ARCHIVE")"
-MANIFEST="$MANIFEST" VERSION="$VERSION" COMMIT_SHA="$COMMIT_SHA" ARCHIVE_NAME="$ARCHIVE_NAME" ARCHIVE_SHA256="$ARCHIVE_SHA256" node -e 'const fs=require("node:fs"); fs.writeFileSync(process.env.MANIFEST, JSON.stringify({schemaVersion:1,product:"Free Online AI Platform",package:"free-online-ai-platform",version:process.env.VERSION,repository:"online-life/free-online-ai-platform",commit:process.env.COMMIT_SHA,archive:process.env.ARCHIVE_NAME,sha256:process.env.ARCHIVE_SHA256},null,2)+String.fromCharCode(10),{flag:"wx",mode:0o644})'
+(cd "$OUTPUT_DIR" && MANIFEST_NAME="$(basename "$MANIFEST")" VERSION="$VERSION" COMMIT_SHA="$COMMIT_SHA" ARCHIVE_NAME="$ARCHIVE_NAME" ARCHIVE_SHA256="$ARCHIVE_SHA256" node -e 'const fs=require("node:fs"); fs.writeFileSync(process.env.MANIFEST_NAME, JSON.stringify({schemaVersion:1,product:"Free Online AI Platform",package:"free-online-ai-platform",version:process.env.VERSION,repository:"online-life/free-online-ai-platform",commit:process.env.COMMIT_SHA,archive:process.env.ARCHIVE_NAME,sha256:process.env.ARCHIVE_SHA256},null,2)+String.fromCharCode(10),{flag:"wx",mode:0o644})')
 chmod 0644 "$ARCHIVE" "$CHECKSUM" "$MANIFEST"
 cp "$ARCHIVE" "$BUNDLE_ARCHIVE"
 cp "$CHECKSUM" "$BUNDLE_CHECKSUM"
