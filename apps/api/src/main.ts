@@ -88,6 +88,9 @@ const openApi = {
       get: { security: [{ bearerAuth: [] }], summary: "List project tasks", responses: { "200": { description: "Task list" } } },
       post: { security: [{ bearerAuth: [] }], summary: "Create a project task", responses: { "201": { description: "Task created" } } },
     },
+    "/api/v1/projects/{projectId}/conversations": { get: { security: [{ bearerAuth: [] }], summary: "List project conversations", responses: { "200": { description: "Owner-scoped conversation list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a persistent conversation", responses: { "201": { description: "Conversation created" } } } },
+    "/api/v1/projects/{projectId}/conversations/{conversationId}/messages": { get: { security: [{ bearerAuth: [] }], summary: "Read persistent conversation messages", responses: { "200": { description: "Conversation history" } } }, post: { security: [{ bearerAuth: [] }], summary: "Send a message through free-only model routing and persist the response", responses: { "200": { description: "Persisted user and assistant messages" } } } },
+    "/api/v1/projects/{projectId}/conversations/{conversationId}": { patch: { security: [{ bearerAuth: [] }], summary: "Rename or archive a conversation", responses: { "200": { description: "Updated conversation" } } } },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
     "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
@@ -161,6 +164,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     MODEL_NOT_FOUND_IN_SCOPE: 404,
     MODEL_VERIFICATION_REQUIRED: 409,
     MODEL_CAPABILITY_UNSUPPORTED_BY_ADAPTER: 409,
+    CONVERSATION_NOT_FOUND: 404, CONVERSATION_ARCHIVED: 409,
     WORKFLOW_NOT_FOUND: 404,
     WORKFLOW_RUN_NOT_FOUND: 404,
     WORKFLOW_NOT_AVAILABLE: 409,
@@ -835,7 +839,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     if (method === "GET") {
       const items = await withTenantTransaction({ tenantId: actor.tenantId, projectId, userId: actor.userId }, (tx) =>
         tx.conversation.findMany({
-          where: { tenantId: actor.tenantId, projectId, ownerUserId: actor.userId, status: "ACTIVE" },
+          where: { tenantId: actor.tenantId, projectId, ownerUserId: actor.userId, status: url.searchParams.get("includeArchived") === "true" ? { in: ["ACTIVE", "ARCHIVED"] } : "ACTIVE", ...(url.searchParams.get("q")?.trim() ? { title: { contains: url.searchParams.get("q")!.trim().slice(0, 100), mode: "insensitive" as const } } : {}) },
           orderBy: [{ lastMessageAt: "desc" }, { updatedAt: "desc" }],
           take: 100,
           select: { id: true, title: true, status: true, lastMessageAt: true, createdAt: true, updatedAt: true },
@@ -853,6 +857,27 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       }),
     );
     send(response, 201, conversation, requestId);
+    return;
+  }
+
+  const conversationItemMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/conversations\/([a-zA-Z0-9_-]+)$/);
+  if (conversationItemMatch && method === "PATCH") {
+    const projectId = conversationItemMatch[1]!;
+    const conversationId = conversationItemMatch[2]!;
+    await requireWorkflowProjectAccess(actor, projectId, true);
+    const input = z.object({ title: z.string().trim().min(1).max(180).optional(), status: z.enum(["ACTIVE", "ARCHIVED"]).optional() }).strict().refine((value) => value.title !== undefined || value.status !== undefined).parse(await readJson(request));
+    const updated = await withTenantTransaction({ tenantId: actor.tenantId, projectId, userId: actor.userId }, (tx) =>
+      tx.conversation.updateMany({
+        where: { id: conversationId, tenantId: actor.tenantId, projectId, ownerUserId: actor.userId },
+        data: { ...(input.title !== undefined ? { title: input.title } : {}), ...(input.status !== undefined ? { status: input.status, archivedAt: input.status === "ARCHIVED" ? new Date() : null } : {}) },
+      }),
+    );
+    if (updated.count !== 1) throw new Error("CONVERSATION_NOT_FOUND");
+    const conversation = await withTenantTransaction({ tenantId: actor.tenantId, projectId, userId: actor.userId }, (tx) => tx.conversation.findFirst({
+      where: { id: conversationId, tenantId: actor.tenantId, projectId, ownerUserId: actor.userId },
+      select: { id: true, title: true, status: true, lastMessageAt: true, archivedAt: true, createdAt: true, updatedAt: true },
+    }));
+    send(response, 200, conversation, requestId);
     return;
   }
 
