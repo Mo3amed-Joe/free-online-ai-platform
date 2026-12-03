@@ -191,7 +191,7 @@ function validateOwnerFields(tenantName: string, tenantSlug: string, username: s
 }
 
 async function grantOwnerPermissions(tx: Parameters<Parameters<typeof withTenantTransaction>[1]>[0], tenantId: string, userId: string, roleId: string) {
-  const permissionKeys = ["platform.manage", "provider.manage", "provider.activate", "agent.manage", "workflow.manage", "execution.approve", "device.manage", "workspace.manage", "execution.submit"];
+  const permissionKeys = ["platform.manage", "secret.rotate", "provider.manage", "provider.activate", "agent.manage", "workflow.manage", "execution.approve", "device.manage", "workspace.manage", "execution.submit"];
   const permissions = await Promise.all(permissionKeys.map((key) => tx.permission.create({
     data: { tenantId, key }, select: { id: true },
   })));
