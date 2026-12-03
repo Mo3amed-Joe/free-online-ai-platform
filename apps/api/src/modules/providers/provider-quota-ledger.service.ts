@@ -142,7 +142,7 @@ export class PrismaProviderQuotaLedger {
             windowKind: window.kind,
             windowStart: window.start,
             windowEnd: window.end,
-            source: "MODEL_OFFER_METADATA",
+            source: window.scopeKey === "provider" ? "PROVIDER_METADATA" : window.scopeKey.startsWith("user:") ? "MODEL_OFFER_USER_POLICY" : window.scopeKey.startsWith("agent:") ? "MODEL_OFFER_AGENT_POLICY" : "MODEL_OFFER_METADATA",
             requestLimit: window.requestLimit,
             tokenLimit: window.tokenLimit,
           },
