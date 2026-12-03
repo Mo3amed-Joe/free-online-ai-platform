@@ -11,7 +11,7 @@ const DESKTOP_VERSION = app.getVersion();
 const CLI_PACKAGE = "free-online-ai-platform";
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { access, chmod, copyFile, mkdir, mkdtemp, readFile, rename, rm, symlink } = require("node:fs/promises");
+const { access, mkdir, mkdtemp, readFile, rename, rm } = require("node:fs/promises");
 
 let serviceOrigin = null;
 let mainWindow;
@@ -76,21 +76,14 @@ async function findCli() {
 }
 
 async function ensureNodeRuntime() {
-  const binDirectory = path.join(app.getPath("userData"), "node-runtime");
-  const executableName = process.platform === "win32" ? "node.exe" : "node";
-  const nodePath = path.join(binDirectory, executableName);
-  await mkdir(binDirectory, { recursive: true, mode: 0o700 });
-  try { await access(nodePath); }
-  catch {
-    if (process.platform === "win32") await copyFile(process.execPath, nodePath);
-    else await symlink(process.execPath, nodePath);
-    if (process.platform !== "win32") await chmod(nodePath, 0o700);
-  }
+  // Reuse Electron's bundled executable in Node mode. Copying electron.exe
+  // breaks adjacent DLL lookup on Windows; symlinking is unnecessary.
   process.env.ELECTRON_RUN_AS_NODE = "1";
-  process.env.FREE_AI_NODE_PATH = nodePath;
+  process.env.FREE_AI_NODE_PATH = process.execPath;
+  const binDirectory = path.dirname(process.execPath);
   const pathEntries = (process.env.PATH || "").split(path.delimiter);
   if (!pathEntries.includes(binDirectory)) process.env.PATH = binDirectory + path.delimiter + (process.env.PATH || "");
-  return nodePath;
+  return process.execPath;
 }
 
 async function ensureCli() {
