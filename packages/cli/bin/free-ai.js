@@ -119,8 +119,8 @@ async function allocateLoopbackPort() {
 async function ensureConfig(root) {
   const { envPath, values } = await loadConfig(root);
   if (!values.BOOTSTRAP_TOKEN) values.BOOTSTRAP_TOKEN = randomBytes(32).toString("hex");
-  if (!values.SECRETS_MASTER_KEY) values.SECRETS_MASTER_KEY = randomBytes(32).toString("base64");
-  if (!values.SECRETS_KEY_VERSION) values.SECRETS_KEY_VERSION = "v1";
+  if (!values.SECRETS_MASTER_KEY && !values.SECRETS_MASTER_KEYRING) values.SECRETS_MASTER_KEY = randomBytes(32).toString("base64");
+  if (values.SECRETS_MASTER_KEY && !values.SECRETS_KEY_VERSION) values.SECRETS_KEY_VERSION = "v1";
   if (!values.API_PORT) values.API_PORT = String(await allocateLoopbackPort());
   if (!values.WEB_PORT) values.WEB_PORT = String(await allocateLoopbackPort());
   if (values.API_PORT === values.WEB_PORT) values.WEB_PORT = String(await allocateLoopbackPort());
@@ -152,9 +152,9 @@ function assertConfig(values) {
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname || !url.pathname || url.pathname === "/") {
     throw new Error("DATABASE_URL must be a complete postgresql:// connection URL.");
   }
-  for (const key of ["BOOTSTRAP_TOKEN", "SECRETS_MASTER_KEY"]) {
-    if (!values[key]) throw new Error(`${key} is missing from .env.`);
-  }
+  if (!values.BOOTSTRAP_TOKEN) throw new Error("BOOTSTRAP_TOKEN is missing from .env.");
+  if (!values.SECRETS_MASTER_KEY && !values.SECRETS_MASTER_KEYRING) throw new Error("Configure SECRETS_MASTER_KEY or SECRETS_MASTER_KEYRING in .env.");
+  if (values.SECRETS_MASTER_KEYRING && !(values.SECRETS_ACTIVE_KEY_VERSION || values.SECRETS_KEY_VERSION)) throw new Error("SECRETS_ACTIVE_KEY_VERSION is required when using SECRETS_MASTER_KEYRING.");
   const apiPort = Number(values.API_PORT || 3000);
   const webPort = Number(values.WEB_PORT || 4173);
   if (!Number.isInteger(apiPort) || apiPort < 1024 || apiPort > 65535 ||
