@@ -1,6 +1,6 @@
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import type { ProviderRequestScope, CredentialResolver } from "../providers/provider.types";
-import { decryptSecret, encryptSecret } from "./encryption";
+import { decryptSecret, encryptSecret, reencryptSecret } from "./encryption";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -28,6 +28,51 @@ export class SecretVaultService implements CredentialResolver {
       select: { id: true },
     }));
     return this.reference(input.tenantId, input.projectId || null, secret.id);
+  }
+
+  async rotateTenantSecrets(scope: ProviderRequestScope): Promise<{ secretsReencrypted: number; providerCredentialsReencrypted: number }> {
+    if (!UUID.test(scope.tenantId)) throw new Error("SECRET_SCOPE_DENIED");
+    let secretCursor: string | undefined;
+    let credentialCursor: string | undefined;
+    let secretsReencrypted = 0;
+    let providerCredentialsReencrypted = 0;
+
+    while (true) {
+      const batch = await withTenantTransaction({ tenantId: scope.tenantId, userId: scope.userId }, async (tx) => {
+        const secrets = await tx.secret.findMany({
+          where: { tenantId: scope.tenantId, ...(secretCursor ? { id: { gt: secretCursor } } : {}) },
+          orderBy: { id: "asc" },
+          take: 200,
+          select: { id: true, ciphertext: true, iv: true, authTag: true, keyVersion: true },
+        });
+        const credentials = await tx.providerCredential.findMany({
+          where: { tenantId: scope.tenantId, ...(credentialCursor ? { id: { gt: credentialCursor } } : {}) },
+          orderBy: { id: "asc" },
+          take: 200,
+          select: { id: true, ciphertext: true, iv: true, authTag: true, keyVersion: true },
+        });
+        for (const secret of secrets) {
+          const encrypted = reencryptSecret(secret);
+          await tx.secret.update({ where: { id: secret.id }, data: encrypted });
+        }
+        for (const credential of credentials) {
+          const encrypted = reencryptSecret(credential);
+          await tx.providerCredential.update({ where: { id: credential.id }, data: encrypted });
+        }
+        return {
+          secretCount: secrets.length,
+          credentialCount: credentials.length,
+          secretCursor: secrets.at(-1)?.id,
+          credentialCursor: credentials.at(-1)?.id,
+        };
+      });
+      secretsReencrypted += batch.secretCount;
+      providerCredentialsReencrypted += batch.credentialCount;
+      secretCursor = batch.secretCursor;
+      credentialCursor = batch.credentialCursor;
+      if (batch.secretCount < 200 && batch.credentialCount < 200) break;
+    }
+    return { secretsReencrypted, providerCredentialsReencrypted };
   }
 
   async resolve(reference: string, scope: ProviderRequestScope): Promise<string> {
