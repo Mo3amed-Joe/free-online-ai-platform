@@ -71,3 +71,6 @@ secrets/
 release-artifacts/
 release-candidate/
 release-candidate-*/
+
+# Generated desktop runtime binaries
+apps/desktop/runtime/
