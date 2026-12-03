@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import type { GatewayUsageRecorder } from "./unified-gateway.service";
 
@@ -15,6 +16,7 @@ export class PrismaProviderUsageRecorder implements GatewayUsageRecorder {
         providerId: input.providerId,
         ...(model ? { providerModelId: model.id } : {}),
         requestId: input.requestId,
+        ...(input.credentialReference ? { credentialScopeHash: createHash("sha256").update(input.credentialReference).digest("hex") } : {}),
         ...(input.scope.userId ? { requestingUserId: input.scope.userId } : {}),
         ...(input.scope.agentId ? { agentId: input.scope.agentId } : {}),
         ...(input.taskId ? { taskId: input.taskId } : {}),
