@@ -176,7 +176,7 @@ export class UnifiedGatewayService {
       await this.usage.record({
         scope,
         requestId: input.requestId,
-        credentialReference: provider.secretReference,
+        credentialReference: provider.secretReference || "provider-no-key:" + provider.id,
         providerId: provider.id,
         providerKey: provider.key,
         modelKey: input.modelKey,
@@ -210,7 +210,7 @@ export class UnifiedGatewayService {
     await this.usage.record({
       scope,
       requestId: input.requestId,
-      credentialReference: provider.secretReference,
+      credentialReference: provider.secretReference || "provider-no-key:" + provider.id,
       providerId: provider.id,
       providerKey: provider.key,
       modelKey: input.modelKey,
