@@ -19,7 +19,7 @@ interface WorkflowModelRouter {
       requestId: string;
       maxFallbacks: number;
     },
-    scope: { tenantId: string; projectId: string; agentId?: string },
+    scope: { tenantId: string; projectId: string; userId?: string; agentId?: string },
     signal?: AbortSignal,
   ): Promise<{
     result: {
@@ -41,6 +41,7 @@ export class AgentWorkflowStepExecutor {
 
   async execute(input: {
     tenantId: string;
+    requestedById: string;
     runId: string;
     stepId: string;
     projectId: string;
@@ -94,7 +95,7 @@ export class AgentWorkflowStepExecutor {
       parameters,
       requestId: `workflow:${input.runId}:${input.stepId}`,
       maxFallbacks: maxFallbacks as number,
-    }, { tenantId: input.tenantId, projectId: input.projectId, agentId: agent.id }, input.signal);
+    }, { tenantId: input.tenantId, projectId: input.projectId, userId: input.requestedById, agentId: agent.id }, input.signal);
 
     return {
       output: {
