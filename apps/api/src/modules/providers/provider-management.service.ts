@@ -735,11 +735,17 @@ async function recordAudit(
 function assertProviderQuotaMetadata(metadata: unknown): void {
   if (!isUnknownRecord(metadata) || metadata.rateLimits === undefined) return;
   if (!isUnknownRecord(metadata.rateLimits)) throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
-  const allowed = new Set(["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"]);
+  const allowed = new Set(["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute", "perUser", "perAgent"]);
   for (const [key, value] of Object.entries(metadata.rateLimits)) {
-    if (!allowed.has(key) || typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-      throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
+    if (!allowed.has(key)) throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
+    if (key === "perUser" || key === "perAgent") {
+      if (!isUnknownRecord(value) || Object.keys(value).length === 0) throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
+      for (const [limitKey, limitValue] of Object.entries(value)) {
+        if (!["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth"].includes(limitKey) || typeof limitValue !== "number" || !Number.isSafeInteger(limitValue) || limitValue <= 0) throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
+      }
+      continue;
     }
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
   }
 }
 
@@ -749,9 +755,11 @@ function isUnknownRecord(value: unknown): value is Record<string, unknown> {
 
 function hasConfiguredQuotaLimits(value: unknown): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
   const keys = ["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"];
-  return keys.some((key) => {
-    const candidate = (value as Record<string, unknown>)[key];
-    return typeof candidate === "number" && Number.isSafeInteger(candidate) && candidate > 0;
+  if (keys.some((key) => typeof record[key] === "number" && Number.isSafeInteger(record[key]) && (record[key] as number) > 0)) return true;
+  return ["perUser", "perAgent"].some((scopeKey) => {
+    const scoped = record[scopeKey];
+    return isUnknownRecord(scoped) && Object.values(scoped).some((limit) => typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0);
   });
 }
