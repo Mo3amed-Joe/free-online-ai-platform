@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT_DIR="${1:-$ROOT/release-artifacts}"
 OUTPUT_DIR="$(mkdir -p "$OUTPUT_DIR" && cd "$OUTPUT_DIR" && pwd)"
-VERSION="${RELEASE_VERSION:-$(node -p "require('$ROOT/package.json').version")}"
+VERSION="${RELEASE_VERSION:-$(cd "$ROOT" && node -p "require('./package.json').version")}"
 ARCHIVE="$OUTPUT_DIR/free-online-ai-platform-$VERSION.tar.gz"
 CHECKSUM="$ARCHIVE.sha256"
 MANIFEST="$OUTPUT_DIR/free-online-ai-platform-$VERSION.manifest.json"
@@ -29,7 +29,7 @@ trap cleanup EXIT
 
 # Package tracked source files only; exclude tests, secrets, and generated artifacts.
 git -C "$ROOT" ls-files -z |
-  tar --null -C "$ROOT" --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+  tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
     --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='venv' \
     --exclude='.prelaunch-backups' --exclude='.repair-backups' --exclude='release-artifacts' \
     --exclude='coverage' --exclude='.turbo' --exclude='dist' --exclude='build' --exclude='*.log' --exclude='*.dump' \
@@ -37,7 +37,7 @@ git -C "$ROOT" ls-files -z |
     --exclude='.env' --exclude='*/.env' --exclude='**/.env' \
     --exclude='models' --exclude='checkpoints' --exclude='*.safetensors' --exclude='*.gguf' \
     --exclude='skill-registry' --exclude='tests' --exclude='**/tests/**' --exclude='**/*.test.*' --exclude='**/*.spec.*' \
-    --exclude='vitest.config.*' -cf "$TEMP_TAR" -T -
+    --exclude='vitest.config.*' --null -cf "$TEMP_TAR" -C "$ROOT" -T -
 
 gzip -n -9 -c "$TEMP_TAR" > "$TEMP_GZ"
 mv -- "$TEMP_GZ" "$ARCHIVE"
