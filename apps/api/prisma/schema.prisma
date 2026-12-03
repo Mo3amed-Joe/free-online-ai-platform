@@ -520,8 +520,8 @@ model Conversation {
   owner User @relation("ConversationOwner", fields: [tenantId, ownerUserId], references: [tenantId, id], onDelete: Restrict)
   messages ConversationMessage[]
 
-  @@unique([tenantId, projectId, id])
-  @@index([tenantId, projectId, ownerUserId, status, updatedAt])
+  @@unique([tenantId, projectId, id], map: "conversations_tenant_project_id_key")
+  @@index([tenantId, projectId, ownerUserId, status, updatedAt], map: "conversations_tenant_project_owner_status_updated_idx")
   @@map("conversations")
 }
 
@@ -543,8 +543,8 @@ model ConversationMessage {
 
   conversation Conversation @relation(fields: [tenantId, projectId, conversationId], references: [tenantId, projectId, id], onDelete: Cascade)
 
-  @@index([tenantId, projectId, conversationId, createdAt])
-  @@index([tenantId, requestId])
+  @@index([tenantId, projectId, conversationId, createdAt], map: "conversation_messages_tenant_project_conversation_created_idx")
+  @@index([tenantId, requestId], map: "conversation_messages_tenant_request_idx")
   @@map("conversation_messages")
 }
 
