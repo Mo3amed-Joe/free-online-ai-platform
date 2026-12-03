@@ -83,6 +83,9 @@ export class UnifiedGatewayService {
     if (isLocalAggregatorProviderKey(provider.key) && model.billingMode === "SELF_HOSTED") {
       throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
+    if (model.billingMode === "SELF_HOSTED" && (!provider.providerType.startsWith("LOCAL_") || isLocalAggregatorProviderKey(provider.key))) {
+      throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
+    }
     if (!isFreeModel(model)) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
     const requiredCapability: Record<string, string[]> = {
       CHAT: ["TEXT_GENERATION"],
