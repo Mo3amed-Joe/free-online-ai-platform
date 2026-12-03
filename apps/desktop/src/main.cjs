@@ -88,7 +88,8 @@ async function ensureNodeRuntime() {
   }
   process.env.ELECTRON_RUN_AS_NODE = "1";
   process.env.FREE_AI_NODE_PATH = nodePath;
-  process.env.PATH = binDirectory + path.delimiter + (process.env.PATH || "");
+  const pathEntries = (process.env.PATH || "").split(path.delimiter);
+  if (!pathEntries.includes(binDirectory)) process.env.PATH = binDirectory + path.delimiter + (process.env.PATH || "");
   return nodePath;
 }
 
@@ -216,7 +217,8 @@ ipcMain.handle("platform:install-and-start", async () => {
     await unpackBundledSource();
     await runCli(["install", "--no-start"], 45 * 60 * 1000);
     const envFile = await readFile(path.join(platformHome(), ".env"), "utf8");
-    const databaseConfigured = /^DATABASE_URL=(?:postgres|postgresql):\/\/\S+/m.test(envFile);
+    const databaseValue = envFile.match(/^DATABASE_URL=(.*)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "") || "";
+    const databaseConfigured = /^postgres(?:ql)?:\/\//i.test(databaseValue);
     if (!databaseConfigured) return { ok: true, needsDatabase: true };
     await runCli(["start"]);
     await waitForPlatform();
