@@ -76,14 +76,16 @@ async function findCli() {
 }
 
 async function ensureNodeRuntime() {
-  // Reuse Electron's bundled executable in Node mode. Copying electron.exe
-  // breaks adjacent DLL lookup on Windows; symlinking is unnecessary.
-  process.env.ELECTRON_RUN_AS_NODE = "1";
-  process.env.FREE_AI_NODE_PATH = process.execPath;
-  const binDirectory = path.dirname(process.execPath);
+  const binDirectory = path.join(process.resourcesPath, "node-runtime");
+  const nodePath = path.join(binDirectory, process.platform === "win32" ? "node.exe" : "node");
+  await access(nodePath);
+  const version = (await execFileAsync(nodePath, ["--version"], { windowsHide: true })).stdout.trim();
+  const major = Number(version.replace(/^v/, "").split(".")[0]);
+  if (!Number.isInteger(major) || major < 22) throw new Error("The bundled Node.js runtime must be version 22 or newer.");
+  process.env.FREE_AI_NODE_PATH = nodePath;
   const pathEntries = (process.env.PATH || "").split(path.delimiter);
   if (!pathEntries.includes(binDirectory)) process.env.PATH = binDirectory + path.delimiter + (process.env.PATH || "");
-  return process.execPath;
+  return nodePath;
 }
 
 async function ensureCli() {
@@ -191,10 +193,12 @@ function createWindow() {
 }
 
 ipcMain.handle("platform:status", async () => {
-  const cli = Boolean(await findCli().catch(() => null));
+  const runtime = await ensureNodeRuntime().then(() => true).catch(() => false);
+  const cli = runtime && Boolean(await findCli().catch(() => null));
   const urls = cli ? await getServiceUrls().catch(() => null) : null;
   const installed = await Promise.all([
     access(path.join(platformHome(), "apps", "api", "dist", "apps", "api", "src", "main.js")),
+    access(path.join(platformHome(), "apps", "web", "dist", "index.html")),
     access(path.join(platformHome(), "node_modules", ".modules.yaml")),
   ]).then(() => true).catch(() => false);
   const sourceAvailable = await access(path.join(process.resourcesPath, "platform-source.tar.gz")).then(() => true).catch(() => false);
