@@ -96,6 +96,7 @@ const openApi = {
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
     "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
     "/api/v1/providers/{providerId}/quota-ledger": { get: { security: [{ bearerAuth: [] }], summary: "Read local quota reservations and usage by model, credential, user and agent scope", responses: { "200": { description: "Quota ledger without raw credentials" } } } },
+    "/api/v1/security/rotate-secrets": { post: { security: [{ bearerAuth: [] }], summary: "Re-encrypt tenant secrets using the active master-key version", responses: { "200": { description: "Secret rotation counts" }, "403": { description: "Provider management permission required" } } } },
     "/api/v1/models": { get: { security: [{ bearerAuth: [] }], summary: "List currently available models", responses: { "200": { description: "Available models" } } } },
     "/api/v1/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Get global model visibility policy", responses: { "200": { description: "Model visibility settings" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update global model visibility policy", responses: { "200": { description: "Updated model visibility settings" } } } },
     "/api/v1/platform/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Read platform-wide model policy (platform owner)", responses: { "200": { description: "Platform model policy" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update platform-wide model policy (platform owner)", responses: { "200": { description: "Updated platform model policy" } } } },
@@ -776,6 +777,20 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   }
   if (path === "/api/v1/providers" && method === "POST") {
     send(response, 201, await providers.create(actor, await readJson(request)), requestId);
+    return;
+  }
+  if (path === "/api/v1/security/rotate-secrets" && method === "POST") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "provider.manage");
+    const result = await providerRuntime.credentials.rotateTenantSecrets({ tenantId: actor.tenantId, userId: actor.userId });
+    await audit.record({
+      tenantId: actor.tenantId,
+      actorUserId: actor.userId,
+      action: "TENANT_SECRETS_REENCRYPTED",
+      resourceType: "TenantSecrets",
+      resourceId: actor.tenantId,
+      metadata: result,
+    });
+    send(response, 200, result, requestId);
     return;
   }
   const providerQuotaLedgerMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/quota-ledger$/);
