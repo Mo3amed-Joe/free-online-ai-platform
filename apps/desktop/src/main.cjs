@@ -25,7 +25,7 @@ function platformHome() {
 function runCli(args, timeout = 15 * 60 * 1000) {
   return new Promise((resolve, reject) => {
     const isJsEntry = typeof cliCommand === "string" && cliCommand.endsWith(".js");
-    const executable = isJsEntry ? process.env.FREE_AI_NODE_PATH || "node" : cliCommand;
+    const executable = isJsEntry ? process.execPath : cliCommand;
     const executableArgs = isJsEntry ? [cliCommand, ...args] : args;
     if (!executable) return reject(new Error("The free-ai CLI entry point is unavailable. Reinstall the desktop-managed CLI."));
     const child = spawn(executable, executableArgs, {
