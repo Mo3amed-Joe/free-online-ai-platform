@@ -77,6 +77,8 @@ export class SecretVaultService implements CredentialResolver {
           return {
             secretCount,
             credentialCount,
+            secretBatchSize: secrets.length,
+            credentialBatchSize: credentials.length,
             secretCursor: secrets.at(-1)?.id,
             credentialCursor: credentials.at(-1)?.id,
           };
@@ -85,7 +87,7 @@ export class SecretVaultService implements CredentialResolver {
         providerCredentialsReencrypted += batch.credentialCount;
         secretCursor = batch.secretCursor;
         credentialCursor = batch.credentialCursor;
-        if (batch.secretCount < 200 && batch.credentialCount < 200) break;
+        if (batch.secretBatchSize < 200 && batch.credentialBatchSize < 200) break;
       }
     }
     return { secretsReencrypted, providerCredentialsReencrypted };
