@@ -127,6 +127,7 @@ export class ProviderManagementService {
   async create(actor: ProviderManagerActor, raw: unknown) {
     await this.authorize(actor, "provider.manage");
     const input = ProviderDefinitionSchema.parse(raw);
+    assertProviderQuotaMetadata(input.metadata);
     const globalPolicy = await withTenantTransaction(actor, (tx) => tx.globalModelPolicy.findUnique({ where: { id: 1 } }));
     if (!globalPolicy?.customProvidersEnabled) throw new Error("CUSTOM_PROVIDERS_DISABLED");
     if (isLocalProviderEndpoint(input.baseUrl) && !globalPolicy.localModelsEnabled) {
@@ -242,10 +243,11 @@ export class ProviderManagementService {
   async update(actor: ProviderManagerActor, providerId: string, raw: unknown) {
     await this.authorize(actor, "provider.manage");
     const input = ProviderUpdateSchema.parse(raw);
+    if (input.metadata !== undefined) assertProviderQuotaMetadata(input.metadata);
     return withTenantTransaction(actor, async (tx) => {
       const existing = await tx.providerConnection.findFirst({
         where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
-        select: { id: true, providerType: true, baseUrl: true },
+        select: { id: true, providerType: true, baseUrl: true, metadata: true },
       });
       if (!existing) throw new Error("PROVIDER_NOT_FOUND");
       const nextProviderType = input.providerType ?? existing.providerType;
@@ -270,7 +272,7 @@ export class ProviderManagementService {
           ...(input.billingMode !== undefined ? { billingMode: input.billingMode } : {}),
           ...(input.freeTierStatus !== undefined ? { freeTierStatus: input.freeTierStatus } : {}),
           ...(input.customHeaders !== undefined ? { customHeaders: toPrismaJson(input.customHeaders) } : {}),
-          ...(input.metadata !== undefined ? { metadata: toPrismaJson(input.metadata) } : {}),
+          ...(input.metadata !== undefined ? { metadata: toPrismaJson({ ...(isUnknownRecord(existing.metadata) ? existing.metadata : {}), ...input.metadata }) } : {}),
           ...(input.pricingMetadata !== undefined ? { pricingMetadata: toPrismaJson(input.pricingMetadata) } : {}),
           ...(input.privacyMetadata !== undefined ? { privacyMetadata: toPrismaJson(input.privacyMetadata) } : {}),
           enabled: false,
@@ -728,6 +730,17 @@ async function recordAudit(
     },
     select: { id: true },
   });
+}
+
+function assertProviderQuotaMetadata(metadata: unknown): void {
+  if (!isUnknownRecord(metadata) || metadata.rateLimits === undefined) return;
+  if (!isUnknownRecord(metadata.rateLimits)) throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
+  const allowed = new Set(["requestsPerMinute", "tokensPerMinute", "requestsPerDay", "tokensPerDay", "requestsPerMonth", "tokensPerMonth", "inputTokensPerMinute", "outputTokensPerMinute"]);
+  for (const [key, value] of Object.entries(metadata.rateLimits)) {
+    if (!allowed.has(key) || typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+      throw new Error("PROVIDER_QUOTA_LIMITS_INVALID");
+    }
+  }
 }
 
 function isUnknownRecord(value: unknown): value is Record<string, unknown> {
