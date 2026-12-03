@@ -218,9 +218,10 @@ function createWindow() {
 ipcMain.handle("platform:status", async () => {
   const cli = Boolean(await findCli().catch(() => null));
   const urls = cli ? await getServiceUrls().catch(() => null) : null;
+  const installed = await access(path.join(platformHome(), "package.json")).then(() => true).catch(() => false);
+  const sourceAvailable = await access(path.join(process.resourcesPath, "platform-source.tar.gz")).then(() => true).catch(() => false);
   return {
-    cli,
-    bootstrapAvailable: await npmAvailable(),
+    cli, installed, bootstrapAvailable: cli && sourceAvailable,
     web: urls ? await health(urls.web + "/health") : false,
     api: urls ? await health(urls.api + "/api/v1/health") : false,
     platform: process.platform, arch: process.arch
@@ -231,10 +232,14 @@ ipcMain.handle("platform:install-and-start", async () => {
   if (operation) throw new Error("Another platform operation is already running.");
   operation = (async () => {
     await ensureCli();
+    await unpackBundledSource();
     await runCli(["install", "--no-start"]);
+    const envFile = await readFile(path.join(platformHome(), ".env"), "utf8");
+    const databaseConfigured = /^DATABASE_URL=(?:postgres|postgresql):\/\/\S+/m.test(envFile);
+    if (!databaseConfigured) return { ok: true, needsDatabase: true };
     await runCli(["start"]);
     await waitForPlatform();
-    return { ok: true };
+    return { ok: true, needsDatabase: false };
   })();
   try { return await operation; } finally { operation = null; }
 });
