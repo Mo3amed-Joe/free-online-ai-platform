@@ -31,12 +31,12 @@ export class ModelSelectionService {
       if (!model.enabled) return false;
       if (model.availability !== "AVAILABLE") return false;
       const currentOfferEvidence = model.offerVerified === true && !!model.offerExpiresAt && Date.parse(model.offerExpiresAt) > Date.now();
-      const verifiedFreeExecution = model.billingMode === "SELF_HOSTED" ||
+      const verifiedFreeExecution = (model.billingMode === "SELF_HOSTED" && model.providerType?.startsWith("LOCAL_") === true) ||
         (currentOfferEvidence && model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
         (currentOfferEvidence && model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && hasConfiguredQuotaLimits(model.rateLimits));
       if (!verifiedFreeExecution) return false;
       if (request.requirePrivacyApproved && model.privacyApproved !== true) return false;
-      if (request.requireFree && model.billingMode !== "SELF_HOSTED" &&
+      if (request.requireFree && !(model.billingMode === "SELF_HOSTED" && model.providerType?.startsWith("LOCAL_") === true) &&
           !(currentOfferEvidence && ((model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") ||
             (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && hasConfiguredQuotaLimits(model.rateLimits))))) return false;
       if (request.excludedModels.includes(model.key) ||
