@@ -29,7 +29,7 @@ trap cleanup EXIT
 
 # Package tracked source files only; exclude tests, secrets, and generated artifacts.
 git -C "$ROOT" ls-files -z |
-  tar -C "$ROOT" --null -T - --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+  tar --null -C "$ROOT" --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
     --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='venv' \
     --exclude='.prelaunch-backups' --exclude='.repair-backups' --exclude='release-artifacts' \
     --exclude='coverage' --exclude='.turbo' --exclude='dist' --exclude='build' --exclude='*.log' --exclude='*.dump' \
@@ -37,8 +37,7 @@ git -C "$ROOT" ls-files -z |
     --exclude='.env' --exclude='*/.env' --exclude='**/.env' \
     --exclude='models' --exclude='checkpoints' --exclude='*.safetensors' --exclude='*.gguf' \
     --exclude='skill-registry' --exclude='tests' --exclude='**/tests/**' --exclude='**/*.test.*' --exclude='**/*.spec.*' \
-    --exclude='vitest.config.*' \
-    -cf "$TEMP_TAR"
+    --exclude='vitest.config.*' -cf "$TEMP_TAR" -T -
 
 gzip -n -9 -c "$TEMP_TAR" > "$TEMP_GZ"
 mv -- "$TEMP_GZ" "$ARCHIVE"
