@@ -28,5 +28,6 @@ export function createProviderRuntime() {
     modelSelection,
     router: new SmartModelRouterService(modelSelection, gateway),
     management: new ProviderManagementService(undefined, adapters, credentials),
+    credentials,
   };
 }
