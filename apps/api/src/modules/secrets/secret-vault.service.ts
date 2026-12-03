@@ -52,8 +52,8 @@ export class SecretVaultService implements CredentialResolver {
           credentialCount: number;
           secretBatchSize: number;
           credentialBatchSize: number;
-          secretCursor?: string;
-          credentialCursor?: string;
+          secretCursor: string | undefined;
+          credentialCursor: string | undefined;
         };
         const batch = await withTenantTransaction<RotationBatch>({
           tenantId: scope.tenantId,
