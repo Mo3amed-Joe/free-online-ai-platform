@@ -29,7 +29,6 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Agents, workflows, approvals | Partial | Model-only steps. No tool bridge, no autonomous project lifecycle |
 | Execution runtime | Partial | Bubblewrap sandbox, Linux only |
 | Web console | Partial | Overview, Projects, Providers, AI Ecosystem, Models policy, Settings, admin pages. Several sections show an honest "not available" state |
-| Interface localization and RTL | Planned | Current web UI defaults to English LTR; Arabic user documentation is available, but a language switcher and verified RTL layout are not implemented |
 | Desktop shell | Partial | Electron shell configured; installers not built, unsigned |
 | Desktop: bundled CLI and remote-server connection | Implemented | Address validation, private settings file and hardening are unit-tested; the app itself has never been built, installed or run on Windows, macOS or Linux |
 | npm CLI package | Not published | `free-ai` runs from the repository today |
