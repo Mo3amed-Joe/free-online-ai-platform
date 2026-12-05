@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { ProviderOfferMetadataSchema } from "./provider-ecosystem.schemas";
 import { isIP } from "node:net";
+import { safeQuery, SYSTEM_FLAVORS } from "./gateway-systems";
+
+function validateSystemMetadata(metadata: Record<string, unknown> | undefined, context: z.RefinementCtx) {
+  if (!metadata) return;
+  if ("gatewayFlavor" in metadata && (typeof metadata.gatewayFlavor !== "string" || !SYSTEM_FLAVORS.has(metadata.gatewayFlavor))) {
+    context.addIssue({ code: "custom", path: ["metadata", "gatewayFlavor"], message: "Unknown gateway flavor" });
+  }
+  if ("discoveryQuery" in metadata && !safeQuery(metadata.discoveryQuery)) {
+    context.addIssue({ code: "custom", path: ["metadata", "discoveryQuery"], message: "Discovery query must be up to 5 simple name/value pairs" });
+  }
+}
 
 export const ProviderStatusSchema = z.enum([
   "ACTIVE", "DISABLED", "DEGRADED", "SUSPENDED",
@@ -52,6 +63,7 @@ const ProviderDefinitionFieldsSchema = z.object({
 }).strict();
 
 export const ProviderDefinitionSchema = ProviderDefinitionFieldsSchema.superRefine((definition, context) => {
+  validateSystemMetadata(definition.metadata, context);
   const localEndpoint = isLocalProviderEndpoint(definition.baseUrl);
   if (definition.providerType === "LOCAL_OPENAI_COMPATIBLE" && !localEndpoint) {
     context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
@@ -75,6 +87,7 @@ export const ProviderUpdateSchema = ProviderDefinitionFieldsSchema
   .strict()
   .superRefine((value, context) => {
     if (!Object.keys(value).length) context.addIssue({ code: "custom", message: "At least one provider field is required" });
+    validateSystemMetadata(value.metadata, context);
     if (value.providerType === "LOCAL_OPENAI_COMPATIBLE" && value.baseUrl && !isLocalProviderEndpoint(value.baseUrl)) {
       context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
     }

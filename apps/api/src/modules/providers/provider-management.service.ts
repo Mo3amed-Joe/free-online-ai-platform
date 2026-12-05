@@ -5,7 +5,8 @@ import { encryptSecret } from "../secrets/encryption";
 import { isLocalProviderEndpoint, ProviderDefinitionSchema, ProviderModelDefinitionSchema, ProviderUpdateSchema } from "./provider.schemas";
 import type { ProviderRecord, ProviderRequestScope } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
-import { isLocalAggregatorProviderKey, mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
+import { mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
+import { resolveSystem, systemRecordFields, SYSTEM_FLAVORS } from "./gateway-systems";
 import { SecretVaultService } from "../secrets/secret-vault.service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -371,14 +372,14 @@ export class ProviderManagementService {
     const input = ProviderModelDefinitionSchema.parse(raw);
     const provider = await withTenantTransaction(actor, (tx) => tx.providerConnection.findFirst({
       where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
-      select: { id: true, key: true, providerType: true },
+      select: { id: true, key: true, providerType: true, metadata: true },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
     if (input.ecosystem?.billingClass === "SELF_HOSTED" && !provider.providerType.startsWith("LOCAL_")) {
       throw new Error("SELF_HOSTED_OFFER_REQUIRES_LOCAL_PROVIDER");
     }
-    if (isLocalAggregatorProviderKey(provider.key) &&
-        (input.billingMode === "SELF_HOSTED" || input.ecosystem?.billingClass === "SELF_HOSTED")) {
+    if ((input.billingMode === "SELF_HOSTED" || input.ecosystem?.billingClass === "SELF_HOSTED") &&
+        !resolveSystem(provider).selfHostedOffersAllowed) {
       throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
     const offerPolicy = input.ecosystem ? toLegacyOfferPolicy(input.ecosystem) : undefined;
@@ -480,7 +481,7 @@ export class ProviderManagementService {
       where: { id: providerId, tenantId: actor.tenantId, projectId: actor.projectId || null },
     }));
     if (!provider) throw new Error("PROVIDER_NOT_FOUND");
-    if (provider.key !== "freellmapi" || provider.providerType !== "LOCAL_OPENAI_COMPATIBLE") throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    if (!systemRecordFields(provider).usageSnapshotSupported) throw new Error("PROVIDER_USAGE_UNSUPPORTED");
     if (!provider.credentialId) throw new Error("PROVIDER_CREDENTIAL_MISSING");
     const record: ProviderRecord = {
       id: provider.id, key: provider.key, name: provider.displayName, baseUrl: provider.baseUrl,
@@ -493,6 +494,7 @@ export class ProviderManagementService {
       authenticationType: provider.authenticationType as ProviderRecord["authenticationType"],
       customHeaders: isStringRecord(provider.customHeaders) ? provider.customHeaders : {},
       healthStatus: "UNKNOWN",
+      ...systemRecordFields(provider),
     };
     const credential = await this.credentials.resolve(record.secretReference, actor);
     const adapter = this.adapters.get(record);
@@ -525,6 +527,7 @@ export class ProviderManagementService {
       authenticationType: provider.authenticationType as ProviderRecord["authenticationType"],
       customHeaders: isStringRecord(provider.customHeaders) ? provider.customHeaders : {},
       healthStatus: "UNKNOWN",
+      ...systemRecordFields(provider),
     };
     const started = Date.now();
     let errorCode: string | undefined;
@@ -616,7 +619,7 @@ export class ProviderManagementService {
       if (!latestHealth?.available || Date.now() - latestHealth.checkedAt.getTime() > 5 * 60_000) {
         throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
       }
-      const freeVerified = (model.billingMode === "SELF_HOSTED" && !isLocalAggregatorProviderKey(model.provider.key)) ||
+      const freeVerified = (model.billingMode === "SELF_HOSTED" && resolveSystem(model.provider).selfHostedOffersAllowed) ||
         (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
       if (model.billingMode === "FREE_LIMITED" || model.freeTierStatus === "VERIFIED_LIMITED") {
         throw new Error("MODEL_QUOTA_ENFORCEMENT_UNAVAILABLE");

@@ -24,6 +24,7 @@ import { WorkflowEngineService } from "./modules/workflows/workflow-engine.servi
 import { WorkflowApprovalService } from "./modules/workflows/workflow-approval.service";
 import { RuntimeManagementService } from "./modules/execution/runtime-management.service";
 import { AuditService } from "./modules/audit/audit.service";
+import { EcosystemService, PrismaEcosystemReader } from "./modules/ecosystem";
 import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES } from "./modules/catalog";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
@@ -38,6 +39,7 @@ const modelRepository = new PrismaModelRepository();
 const modelSelection = providerRuntime.modelSelection;
 const providerRouter = providerRuntime.router;
 const authorization = new AuthorizationService();
+const ecosystem = new EcosystemService(new PrismaEcosystemReader(), authorization);
 const agentRepository = new PrismaAgentRepository();
 const agentRegistry = new AgentRegistryService(agentRepository);
 const agentEvaluation = new AgentEvaluationService(agentRepository);
@@ -91,6 +93,8 @@ const openApi = {
       post: { security: [{ bearerAuth: [] }], summary: "Create a project task", responses: { "201": { description: "Task created" } } },
     },
     "/api/v1/catalog/providers": { get: { security: [{ bearerAuth: [] }], summary: "Search the provider directory (directory only; no free-tier or identity verification implied)", responses: { "200": { description: "Catalog page with facets" } } } },
+    "/api/v1/ecosystem/systems": { get: { security: [{ bearerAuth: [] }], summary: "List connected external AI systems with verified connection state and cost basis", responses: { "200": { description: "Systems; no credentials are returned" } } } },
+    "/api/v1/ecosystem/systems/{systemId}": { get: { security: [{ bearerAuth: [] }], summary: "System detail with per-model cost source and free-route eligibility", responses: { "200": { description: "System and models" }, "404": { description: "Unknown system" } } } },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
     "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
@@ -773,6 +777,17 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const entry = catalog.get(catalogMatch[1]!);
     if (!entry) { send(response, 404, { code: "CATALOG_ENTRY_NOT_FOUND", message: "Catalog entry not found", requestId, retryable: false }, requestId); return; }
     send(response, 200, entry, requestId);
+    return;
+  }
+  if (path === "/api/v1/ecosystem/systems" && method === "GET") {
+    send(response, 200, await ecosystem.listSystems(actor), requestId);
+    return;
+  }
+  const ecosystemMatch = path.match(/^\/api\/v1\/ecosystem\/systems\/([a-zA-Z0-9_-]{1,64})$/);
+  if (ecosystemMatch && method === "GET") {
+    const system = await ecosystem.getSystem(actor, ecosystemMatch[1]!);
+    if (!system) { send(response, 404, { code: "ECOSYSTEM_SYSTEM_NOT_FOUND", message: "System not found", requestId, retryable: false }, requestId); return; }
+    send(response, 200, system, requestId);
     return;
   }
   const providerMatch = path.match(/^\/api\/v1\/providers$/);

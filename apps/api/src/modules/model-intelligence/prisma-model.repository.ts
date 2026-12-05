@@ -2,7 +2,7 @@ import type { ModelCapability, Prisma } from "@prisma/client";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
 import type { ModelRecord, ModelRepository } from "./model.types";
-import { isLocalAggregatorProviderKey } from "../providers/provider-ecosystem.schemas";
+import { resolveSystem } from "../providers/gateway-systems";
 
 const capabilitySet = new Set<string>([
   "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "VISION",
@@ -84,7 +84,7 @@ export class PrismaModelRepository implements ModelRepository {
 }
 
 export function isModelVisibleUnderPolicy(
-  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "providerKey">,
+  model: Pick<ModelRecord, "billingMode" | "freeTierStatus" | "selfHostedOffersAllowed">,
   policy: {
     freeModelsEnabled: boolean;
     paidModelsEnabled: boolean;
@@ -94,9 +94,7 @@ export function isModelVisibleUnderPolicy(
   },
 ): boolean {
   if (model.billingMode === "SELF_HOSTED") {
-    return !model.providerKey || !isLocalAggregatorProviderKey(model.providerKey)
-      ? policy.localModelsEnabled === true
-      : false;
+    return model.selfHostedOffersAllowed === true && policy.localModelsEnabled === true;
   }
   const free = model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE";
   const paid = ["PAID", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].includes(model.billingMode ?? "") || model.freeTierStatus === "PAID";
@@ -141,6 +139,7 @@ function mapModel(row: Prisma.ProviderModelGetPayload<{
         ? "UNAVAILABLE"
         : "UNKNOWN",
     providerKey: row.provider.key,
+    selfHostedOffersAllowed: resolveSystem({ key: row.provider.key, providerType: row.provider.providerType, metadata: row.provider.metadata }).selfHostedOffersAllowed,
     privacyApproved: row.privacyApproved,
     inputPricePerMillion: row.inputPricePerMillion == null ? null : Number(row.inputPricePerMillion),
     outputPricePerMillion: row.outputPricePerMillion == null ? null : Number(row.outputPricePerMillion),

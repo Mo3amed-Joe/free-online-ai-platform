@@ -20,7 +20,7 @@ database, model provider, or execution environment.
 10. Paid models and paid services are never part of the default or free-first route. They may be used only through a separate, explicitly enabled "Paid" section with its own opt-in, budget, agents and accounting (owner decision 2026-12-05). A free route must never silently fall back to paid.
 11. Verify current pricing and licensing before enabling any service.
 12. Every component needs technical specifications and explicit acceptance criteria.
-13. Run the available build, type, dependency, and security validations after each implementation task. The owner has removed automated test files and suites from the repository (2026-12-05); do not add them without approval, and report the resulting regression risk.
+13. Run the available build, type, dependency, security and test validations after each implementation task. The owner removed repository documentation and general test suites (2026-12-05) but requires security, permission and secret-leak tests for each new slice; keep those focused and run them.
 14. Report failures honestly.
 15. Record incomplete work and unresolved risks.
 16. Keep project contexts and files isolated.

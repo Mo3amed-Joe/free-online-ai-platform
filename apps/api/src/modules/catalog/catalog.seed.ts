@@ -31,8 +31,8 @@ const PRESET_BY_SLUG: Record<string, string> = {
   vllm: "vllm-local", sglang: "sglang-local", omniroute: "omniroute-local",
 };
 
-/** Owner-stated: these give model access themselves, even before the user adds any key. */
-const PLATFORM_ACCESS_OWNER_STATED = new Set(["opencode-zen", "freellmapi"]);
+/** Owner-stated: gives model access itself, possibly before the user adds any key. FreeLLMAPI is NOT here: its public release pools keys the operator adds. */
+const PLATFORM_ACCESS_OWNER_STATED = new Set(["opencode-zen"]);
 
 const ACCESS_BY_CATEGORY: Record<CatalogCategory, CatalogAccessModel> = {
   CODING_CLIENT: "CLIENT_TOOL",

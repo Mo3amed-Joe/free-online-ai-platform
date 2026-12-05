@@ -17,6 +17,13 @@ export interface ProviderRecord {
   authenticationType: "BEARER" | "NONE";
   customHeaders: Record<string, string>;
   healthStatus: "AVAILABLE" | "UNAVAILABLE" | "UNKNOWN";
+  /** Declared (or legacy preset) system flavor; null when the connection is not a recognised system. */
+  gatewayFlavor?: string | null | undefined;
+  aggregatorGateway?: boolean | undefined;
+  /** Fail closed: true only for a declared local runtime. */
+  selfHostedOffersAllowed?: boolean | undefined;
+  discoveryQuery?: Record<string, string> | undefined;
+  usageSnapshotSupported?: boolean | undefined;
 }
 
 export interface ProviderModelRecord {

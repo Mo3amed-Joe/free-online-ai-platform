@@ -26,6 +26,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       customHeaders?: Record<string, string>;
       allowLocal?: boolean;
       modelDiscoveryQuery?: Record<string, string>;
+      usageSnapshot?: boolean;
     } = {},
     private readonly resolveHost: (hostname: string) => Promise<string[]> = async (hostname) =>
       (await lookup(hostname, { all: true, verbatim: true })).map((entry) => entry.address),
@@ -123,8 +124,15 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
   }
 
   async getUsage(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot> {
-    if (this.providerKey !== "freellmapi") throw new Error("PROVIDER_USAGE_UNSUPPORTED");
-    const envelope = await this.request("usage", undefined, credential, signal, "GET");
+    if (this.options.usageSnapshot !== true) throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+    let envelope;
+    try {
+      envelope = await this.request("usage", undefined, credential, signal, "GET");
+    } catch (error) {
+      // Public FreeLLMAPI releases do not document this endpoint: a rejection means "not offered", not a failure.
+      if (error instanceof Error && error.message === "PROVIDER_REQUEST_REJECTED") throw new Error("PROVIDER_USAGE_UNSUPPORTED");
+      throw error;
+    }
     return parseFreeLLMAPIUsage(envelope.payload);
   }
 

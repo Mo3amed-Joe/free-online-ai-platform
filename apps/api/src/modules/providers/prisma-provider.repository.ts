@@ -1,5 +1,7 @@
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import type { ProviderConnection, ProviderHealth } from "@prisma/client";
+import { systemRecordFields } from "./gateway-systems";
+import { readProviderOfferMetadata } from "./provider-ecosystem.schemas";
 import type {
   ProviderRecord,
   ProviderRepository,
@@ -59,16 +61,21 @@ export class PrismaProviderRepository implements ProviderRepository {
         freeTierStatus: true,
         contextWindow: true,
         maxOutputTokens: true,
+        metadata: true,
       },
     }));
     if (!model) return null;
+    // A cost classification whose evidence has expired is no longer trusted: fail closed to UNKNOWN.
+    const offer = readProviderOfferMetadata(model.metadata);
+    const evidenceExpired = !!offer?.expiresAt && Date.parse(offer.expiresAt) <= Date.now();
+    const { metadata: _metadata, ...rest } = model;
     return {
-      ...model,
+      ...rest,
       capabilities: Array.isArray(model.capabilities)
         ? model.capabilities.filter((value): value is string => typeof value === "string")
         : [],
-      billingMode: model.billingMode as ProviderRecord["billingMode"],
-      freeTierStatus: model.freeTierStatus as ProviderRecord["freeTierStatus"],
+      billingMode: (evidenceExpired ? "UNKNOWN" : model.billingMode) as ProviderRecord["billingMode"],
+      freeTierStatus: (evidenceExpired ? "UNKNOWN" : model.freeTierStatus) as ProviderRecord["freeTierStatus"],
     };
   }
 }
@@ -94,6 +101,7 @@ function toProviderRecord(row: ProviderConnection & { healthChecks: ProviderHeal
     authenticationType: row.authenticationType as ProviderRecord["authenticationType"],
     customHeaders: isStringRecord(row.customHeaders) ? row.customHeaders : {},
     healthStatus,
+    ...systemRecordFields({ key: row.key, providerType: row.providerType, metadata: row.metadata }),
   };
 }
 

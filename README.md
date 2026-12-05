@@ -35,17 +35,17 @@ You create an account with the company and paste the key into the platform. Incl
 
 AI/ML API, AI21 Labs, Aleph Alpha, Alibaba Cloud, Amazon Bedrock, Anthropic, AssemblyAI, Atlas Cloud, Baidu AI, Baseten, Black Forest Labs, ByteDance, Cartesia, Cerebras ◆, Chutes, Cloudflare AI Gateway, Cloudflare Workers AI ◆, Cohere, CometAPI, Databricks, Deepgram, DeepInfra, DeepSeek ◆, DevPass †, DigitalOcean Gradient AI, Eden AI, ElevenLabs, fal.ai, Featherless AI, Fireworks AI ◆, FriendliAI, Google AI ◆, Google Vertex AI, Groq ◆, Helicone, Huawei Cloud ModelArts, Hugging Face Inference Providers, Hyperbolic, IBM watsonx, Ideogram, Inception Labs, Kling AI, Leonardo AI, Lepton AI, Liquid AI, Luma AI, Microsoft Azure AI Foundry, MiniMax, Mistral AI ◆, Modal, Moonshot AI, Murf AI, Naver AI, Nebius AI, Nexos.ai, Novita AI, NVIDIA NIM ◆, OpenAI ◆, OpenAI-compatible API, OpenRouter ◆, Oracle OCI Generative AI, OVHcloud AI, Parasail, Pika, PlayHT, Portkey, Recraft, Reka AI, Replicate, Requesty, RunPod, Runway, SambaNova, Sarvam AI, Scaleway AI, SiliconFlow, Snowflake Cortex, Speechmatics, Stability AI, Suno, Tencent AI, Together AI, Udio, Unify, Upstage, Vercel AI Gateway, WaveSpeedAI, Writer, xAI ◆, Xiaomi, Yandex Cloud AI Studio, Z.ai
 
-### Access platforms (model access without your own key) (2)
+### Access platforms (model access without your own key) (1)
 
 Platforms that expose models themselves, possibly before you add any key. Kept separate from key providers because their limits, terms and availability are set by the platform, not by a key you own.
 
-FreeLLMAPI, OpenCode Zen
+OpenCode Zen
 
-### Gateway software you run (41)
+### Gateway software you run (42)
 
 Self-hosted gateways/routers. You supply the upstream keys; the platform can sit in front of or behind them.
 
-9Router, agentgateway, AI Proxy, AI Suite, AISIX, APIPark, AxonHub, Bifrost ◆, Claude Code Router, CLIProxyAPI, CPA-Manager-Plus, GoModel, GPT-Load, Kaeso †, LiteLLM Cloud ◆, LLM Gateway, LLM-API-Key-Proxy, LLMIO, Manifest, MCPJungle, metapi, NadirClaw, New API, OmniRoute ◆, One API, opencodex, OpenGateLLM, OpenProxyAI, OptiLLM, Otari, Plano, Portkey Gateway, RelayPlane, Respan Gateway, Semantic Router, Shepherd Model Gateway, TensorZero, ThinkWatch, TokenHub, Traceloop Hub, YoloRouter
+9Router, agentgateway, AI Proxy, AI Suite, AISIX, APIPark, AxonHub, Bifrost ◆, Claude Code Router, CLIProxyAPI, CPA-Manager-Plus, FreeLLMAPI ◆, GoModel, GPT-Load, Kaeso †, LiteLLM Cloud ◆, LLM Gateway, LLM-API-Key-Proxy, LLMIO, Manifest, MCPJungle, metapi, NadirClaw, New API, OmniRoute ◆, One API, opencodex, OpenGateLLM, OpenProxyAI, OptiLLM, Otari, Plano, Portkey Gateway, RelayPlane, Respan Gateway, Semantic Router, Shepherd Model Gateway, TensorZero, ThinkWatch, TokenHub, Traceloop Hub, YoloRouter
 
 ### Local model servers (11)
 
@@ -129,6 +129,7 @@ Copy `.env.example` (local) or `.env.docker.example` (Compose). Provider API key
 | Encrypted provider keys with versioned key rotation | Implemented (re-encryption tool for existing rows not built) |
 | OpenAI-compatible gateway, free-only eligibility per model offer | Implemented; no streaming |
 | Provider directory (180 entries) with access-type separation and search API | Implemented; no web page yet, no vendor verification yet |
+| External-system connections (FreeLLMAPI, LiteLLM, OmniRoute, Bifrost, Ollama and other OpenAI-compatible gateways): declared identity, connection state, per-model cost source | Backend implemented and unit-tested; web screen not built; never run against a live FreeLLMAPI |
 | Agents, workflow runs, approvals | Constrained model-only steps; tool bridge and full autonomous project lifecycle not built |
 | Execution runtime (Bubblewrap) | Linux only |
 | Web console | Basic; no chat, no directory page, no quota dashboard |
@@ -140,7 +141,7 @@ Copy `.env.example` (local) or `.env.docker.example` (Compose). Provider API key
 | Automatic setup of agents, skills and environment variables | Not built |
 | Signed installers, npm publication, auto-update | Not done |
 
-There are no automated tests in this repository by owner decision, so changes are validated with type checks, builds, schema validation and dependency audit only.
+Automated tests exist only for the external-system slice (`pnpm test`: identity, permissions, secret redaction, cost eligibility, gateway policy). Everything else is validated with type checks, builds, schema validation and dependency audit only.
 
 ## Security
 

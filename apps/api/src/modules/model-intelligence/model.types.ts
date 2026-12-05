@@ -13,6 +13,8 @@ export interface ModelRecord {
   latencyScore: number;
   reliabilityScore: number;
   providerKey?: string;
+  /** True only when the serving connection is a declared local runtime. */
+  selfHostedOffersAllowed?: boolean;
   availability?: "AVAILABLE" | "DEGRADED" | "UNAVAILABLE" | "UNKNOWN";
   freeTierStatus?: "VERIFIED_FREE" | "VERIFIED_LIMITED" | "TRIAL" | "PAID" | "UNKNOWN";
   billingMode?: "FREE" | "FREE_LIMITED" | "FREE_TRIAL" | "CREDITS" | "PAY_PER_TOKEN" | "PAY_PER_REQUEST" | "SUBSCRIPTION" | "SELF_HOSTED" | "UNKNOWN";

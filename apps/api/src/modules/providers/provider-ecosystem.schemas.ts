@@ -242,15 +242,3 @@ export function toLegacyOfferPolicy(offer: ProviderOfferMetadata): {
       return { billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" };
   }
 }
-
-
-/** Local aggregator processes do not make their remote upstream models self-hosted. */
-export const LOCAL_AGGREGATOR_PROVIDER_KEYS = Object.freeze([
-  "freellmapi",
-  "litellm-local",
-  "bifrost-local",
-] as const);
-
-export function isLocalAggregatorProviderKey(key: string): boolean {
-  return (LOCAL_AGGREGATOR_PROVIDER_KEYS as readonly string[]).includes(key);
-}
