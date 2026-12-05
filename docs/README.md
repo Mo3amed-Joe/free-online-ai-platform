@@ -6,6 +6,11 @@ check [current status](STATUS.md) before relying on them.
 
 ## Getting started
 
+- [Complete English user guide](USER-GUIDE.md) — installation, first launch, provider connections, model routing, terminal commands, backups and troubleshooting.
+- [Installation path diagram](images/installation-paths.svg)
+- [AI ecosystem connection map](images/ecosystem-connection-map.svg)
+- [Provider and connector identity system](images/provider-icon-system.svg)
+- [Model routing lifecycle](images/model-routing-lifecycle.svg)
 - [System installation and free-ai command](getting-started/system-installation.md)
 - [Installation and first run](getting-started/installation.md)
 - [First-run owner setup](03-specifications/layer-01-platform-core/first-run-owner-setup.md)
