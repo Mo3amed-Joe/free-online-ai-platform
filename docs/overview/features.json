@@ -106,6 +106,14 @@
    "notes": "`pnpm acceptance:ecosystem` passed 49/49 checks against PostgreSQL 16 using a loopback mock upstream; no real FreeLLMAPI, LiteLLM or vendor connection is verified"
   },
   {
+   "id": "provider-connector-model-identity-marks",
+   "area": "Provider, connector and model identity marks",
+   "status": "IMPLEMENTED",
+   "verification": "UNIT_TESTED",
+   "realVerified": false,
+   "notes": "Colour-coded provider monograms and semantic category marks appear in AI Ecosystem cards, provider directory rows and model rows; they are not official logos or verification badges"
+  },
+  {
    "id": "per-model-cost-class",
    "area": "Per-model cost class",
    "status": "IMPLEMENTED",
