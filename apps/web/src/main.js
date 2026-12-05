@@ -66,7 +66,7 @@ function applyPreferences() {
   document.documentElement.lang = "en";
   document.documentElement.dir = "ltr";
   document.documentElement.dataset.theme = theme;
-  document.querySelectorAll(".brand-wordmark").forEach((logo) => { logo.src = `/assets/free-ai-platform-logo-${theme}.svg`; });
+  document.querySelectorAll(".brand-wordmark").forEach((logo) => { logo.src = "/assets/free-ai-platform-brand-logo.svg"; });
   document.querySelectorAll("[data-i18n]").forEach((element) => { element.textContent = t(element.dataset.i18n); });
   document.querySelector("#theme-toggle").textContent = theme === "dark" ? "☼" : "☾";
   document.querySelector("#theme-toggle").setAttribute("aria-label", t(theme === "dark" ? "light" : "dark"));
