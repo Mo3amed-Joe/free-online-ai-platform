@@ -26,4 +26,6 @@ Filter: `GET /api/v1/catalog/providers?systemType=GATEWAY&integrationStatus=...&
 
 Today only OpenAI-compatible endpoints work. 19 have presets (OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks AI, OpenAI, NVIDIA NIM, xAI, Google AI Studio's OpenAI-compatible endpoint, Cloudflare Workers AI, LiteLLM, Bifrost, FreeLLMAPI, OmniRoute, Ollama, LM Studio, vLLM, SGLang). A preset fills the base URL and documentation link; it does **not** imply a free tier. Pricing and free status are `UNKNOWN` until verified, so those models stay off the free route.
 
-Native connectors for Anthropic, Gemini, Cohere and Bedrock are planned, not built.
+Native adapters for Anthropic, Gemini, Cohere and Bedrock exist (provider types `ANTHROPIC`, `GEMINI`, `COHERE`, `BEDROCK`). They were written from public vendor documentation and tested with mock upstreams only; none is verified against a real account. Text chat only; Bedrock has no streaming and takes a JSON secret (`accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`).
+
+Declared limits per provider: `GET/PUT /api/v1/providers/{providerId}/quota` (requests or tokens per minute/day/month, UTC windows). Limits are what the operator states, not vendor-verified; requests over a limit are refused before any upstream call.

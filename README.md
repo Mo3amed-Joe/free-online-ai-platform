@@ -47,7 +47,11 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | --- | --- |
 | Owner bootstrap, sessions, roles, tenants, projects, audit | Implemented |
 | Encrypted provider keys with versioned key rotation | Implemented |
-| OpenAI-compatible gateway with free-only eligibility per model offer | Implemented (no streaming) |
+| OpenAI-compatible gateway with free-only eligibility per model offer | Implemented, including SSE streaming (mock-tested) |
+| Automatic model selection with fallback (`POST /api/v1/projects/{id}/ai/execute`) | Implemented; fallback only on retryable errors and before any output |
+| Native Anthropic, Gemini, Cohere, Bedrock adapters | Implemented; mock-tested only, never run against the real services |
+| `/v1/messages` and `/v1/responses` compatibility endpoints | Implemented; mock-tested only |
+| Operator-declared provider quota ledger | Implemented; migration `0016` never applied to a real database |
 | **AI Ecosystem** screen: add, test, discover models, enable, edit, rotate key, disconnect | Implemented; mock-tested |
 | Per-model cost class and routing decision record | Implemented |
 | Provider directory (180 entries) with access-type separation and search API | Implemented; directory only |
@@ -114,7 +118,7 @@ The directory classifies **180 services** into access types so a key-issuing pro
 
 ### Model routing
 
-Requests name an explicit provider and model; the gateway authenticates, checks the free-only policy and provider health, calls the adapter and records the decision. Details and diagram: [docs/architecture/routing.md](docs/architecture/routing.md). Automatic multi-provider routing and budgets are not built.
+Requests name an explicit provider and model; the gateway authenticates, checks the free-only policy and provider health, calls the adapter and records the decision. Details and diagram: [docs/architecture/routing.md](docs/architecture/routing.md). Automatic selection and fallback exist; budgets are not built.
 
 ### Gateways, local models, API keys
 
@@ -182,7 +186,7 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 | --- | --- |
 | Owner bootstrap, sessions, roles, tenants, projects, audit | Implemented |
 | Encrypted provider keys, key rotation | Implemented (no re-encryption tool for existing rows) |
-| OpenAI-compatible gateway, free-only eligibility | Implemented; no streaming |
+| OpenAI-compatible gateway, free-only eligibility | Implemented; streaming mock-tested |
 | Provider directory, integration records, cost classes | Implemented; no vendor verification |
 | AI Ecosystem screen, detection, routing decision record | Implemented; mock-tested only; never run against a real FreeLLMAPI, Ollama, etc. |
 | Agents, workflow runs, approvals | Constrained model-only steps |

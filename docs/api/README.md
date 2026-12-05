@@ -19,4 +19,4 @@ Conventions: JSON bodies; session cookie or bearer token; state-changing request
 | Runtime | `/api/v1/runtime/` `devices`, `enroll`, `heartbeat`, `jobs`, `logs`, `pairings`, `workspaces` |
 | Public site | `GET /api/v1/public/site` |
 
-Not available: `/v1/chat/completions`-style client endpoints for external tools, `/v1/messages`, `/v1/responses`, streaming.
+Compatibility endpoints under a project: `POST /p/{projectId}/v1/messages` (Anthropic style, `x-api-key` accepted) and `POST /p/{projectId}/v1/responses`, both with optional SSE streaming. Quota: `GET/PUT /api/v1/providers/{providerId}/quota`. All are mock-tested only. Not available: long-lived project API tokens.

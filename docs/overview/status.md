@@ -11,7 +11,11 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Owner bootstrap, sessions, CSRF, roles, tenants, projects | Implemented | One-time bootstrap token; forced first password change |
 | Tenant isolation | Implemented | PostgreSQL row-level security; checked by the optional acceptance run |
 | Encrypted provider keys | Implemented | AES-256-GCM, versioned keyring. A re-encryption tool for existing rows is not built |
-| Unified gateway (OpenAI-compatible) | Implemented | Free-only eligibility per model offer. No streaming |
+| Unified gateway (OpenAI-compatible) | Implemented | Free-only eligibility per model offer. SSE streaming, mock-tested |
+| Automatic routing and fallback | Implemented | Selection by route mode; fallback only on retryable errors before output; never to paid |
+| Native adapters (Anthropic, Gemini, Cohere, Bedrock) | Implemented | Written from public vendor docs; mock-tested only, not verified against real services. Bedrock has no streaming |
+| `/v1/messages`, `/v1/responses` | Implemented | Mock-tested only |
+| Provider quota ledger | Implemented | Limits are operator-declared; usage is measured. Migration `0016` not applied to a real DB yet |
 | Provider directory (180 entries) with search/filter API | Implemented | Directory only. No entry is verified against its vendor |
 | Connection presets | Partial | 19 presets for the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a verified free tier |
 | AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect) | Implemented | Verified with mock upstreams only; never run against a real FreeLLMAPI, LiteLLM, etc. |
