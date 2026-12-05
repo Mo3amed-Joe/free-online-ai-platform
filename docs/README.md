@@ -6,7 +6,7 @@ Everything here describes what exists in this repository today. Each page marks 
 
 | Start here | |
 | --- | --- |
-| [User guide](USER-GUIDE.md) | Install on Linux, macOS or Windows; connect sources, use models and operate the platform |\n| [What it is and current status](overview/status.md) | Honest feature matrix |
+| [User guide (English)](USER-GUIDE.md) · [دليل المستخدم (العربية)](USER-GUIDE.ar.md) | Install, connect sources, use models and operate the platform |\n| [What it is and current status](overview/status.md) | Honest feature matrix |
 | [Installation](installation/README.md) | Docker (terminal), desktop shell, from source |
 | [Configuration](configuration/README.md) | Environment variables and secrets |
 | [First use](getting-started/first-use.md) | Create the owner, connect a system, test, enable |
