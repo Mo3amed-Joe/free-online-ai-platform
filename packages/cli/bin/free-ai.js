@@ -32,6 +32,7 @@ Commands:
   config                Validate the Docker Compose configuration
   url                   Print the local web-console URL
   api-url               Print the local API base URL
+  chat <prompt>         Send one prompt through a running platform (free-only router)
   version               Show CLI and installed platform versions
   update                Update a Git-based installation only
   uninstall             Remove application files; preserve database volume
@@ -43,6 +44,11 @@ from a separately verified release archive and requires Docker Compose v2.
 Package: free-online-ai-platform
 Command: free-ai
 
+chat environment: FREE_AI_API_URL (default http://127.0.0.1:3000), FREE_AI_PROJECT_ID and
+FREE_AI_PROJECT_TOKEN (a project API token). Options: --model auto|<provider>/<model>.
+The token is read from the environment only and is never printed or sent over plain
+HTTP to a non-loopback host.
+
 No stable release is published yet. Until one is published, 'install' will
 stop safely instead of downloading an unpinned main branch.
 `);
@@ -52,6 +58,31 @@ function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: "inherit", windowsHide: true, ...options });
   if (result.error) throw new Error(`Could not start ${command}: ${result.error.message}`);
   if (result.status !== 0) throw new Error(`${command} exited with status ${result.status ?? "unknown"}`);
+}
+
+async function chat(args) {
+  let model = "auto"; const words = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--model") { model = args[++i] ?? ""; continue; }
+    words.push(args[i]);
+  }
+  const prompt = words.join(" ").trim();
+  if (!prompt) throw new Error("Usage: free-ai chat <prompt> [--model auto|<provider>/<model>]");
+  const base = new URL(process.env.FREE_AI_API_URL || "http://127.0.0.1:3000");
+  const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname);
+  if (base.protocol !== "https:" && !(base.protocol === "http:" && loopback)) throw new Error("FREE_AI_API_URL must be https, or http on a loopback host.");
+  const project = process.env.FREE_AI_PROJECT_ID || "";
+  const token = process.env.FREE_AI_PROJECT_TOKEN || "";
+  if (!/^[a-zA-Z0-9_-]+$/.test(project) || !token) throw new Error("Set FREE_AI_PROJECT_ID and FREE_AI_PROJECT_TOKEN (create a project API token in the platform).");
+  const response = await fetch(new URL(`/p/${project}/v1/messages`, base), {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(120_000),
+    headers: { "content-type": "application/json", "x-api-key": token, "user-agent": USER_AGENT },
+    body: JSON.stringify({ model, max_tokens: 1024, messages: [{ role: "user", content: prompt }] }),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(`The platform refused the request (HTTP ${response.status}${body?.error?.message ? `: ${String(body.error.message).slice(0, 80)}` : ""}).`);
+  const text = (body?.content ?? []).filter(part => part?.type === "text").map(part => part.text).join("");
+  process.stdout.write(`${text}\n`);
 }
 
 function commandExists(name) {
@@ -269,6 +300,7 @@ async function main() {
     }
     return;
   }
+  if (command === "chat") return chat(args);
   if (command === "version") {
     process.stdout.write(`${APP_NAME} CLI ${cliManifest.version}\n`);
     try {
