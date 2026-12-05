@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="220" viewBox="0 0 1120 220" role="img" aria-labelledby="title desc">
+  <title id="title">Free Online AI Platform</title>
+  <desc id="desc">Free Online AI Platform wordmark with a connected intelligence mark.</desc>
+  <defs>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#42D6FF"/><stop offset=".48" stop-color="#7B83FF"/><stop offset="1" stop-color="#B58CFF"/></linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#36D9D0"/><stop offset=".55" stop-color="#668CFF"/><stop offset="1" stop-color="#A879FF"/></linearGradient>
+  </defs>
+  <rect x="18" y="18" width="184" height="184" rx="48" fill="#101827"/>
+  <path d="M58 74h104M58 110h78M58 146h52" fill="none" stroke="url(#mark)" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="158" cy="146" r="14" fill="#42D6FF"/>
+  <text x="246" y="112" fill="url(#word)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="78" font-weight="800" letter-spacing="-3">FREE ONLINE AI</text>
+  <text x="252" y="172" fill="#9AA8BD" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="34" font-weight="600" letter-spacing="12">PLATFORM</text>
+</svg>
