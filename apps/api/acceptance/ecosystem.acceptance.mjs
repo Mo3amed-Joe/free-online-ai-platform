@@ -78,7 +78,8 @@ async function cleanup() {
   mock.close();
   if (!verifiedEmpty) { await admin.$disconnect(); return; } // never delete from a database not proven empty
   try {
-    await admin.$executeRawUnsafe("DELETE FROM tenants");
+    // audit_logs rejects row DELETE (immutable); TRUNCATE is the sanctioned reset of a database proven empty above.
+    await admin.$executeRawUnsafe("TRUNCATE TABLE tenants CASCADE");
     await admin.$executeRawUnsafe("UPDATE platform_setup_state SET completed = false WHERE id = 1");
     await admin.$executeRawUnsafe("UPDATE global_model_policy SET custom_providers_enabled = false, local_models_enabled = false WHERE id = 1");
     const left = await admin.$queryRawUnsafe("SELECT count(*)::int AS n FROM tenants");
@@ -177,13 +178,13 @@ async function main() {
   r = await B.call("POST", `/api/v1/providers/${idB}/test-connection`, {}); check("B: own system verifies with its own key", r.json.available === true, r.text);
   r = await B.call("GET", "/api/v1/ecosystem/systems");
   check("isolation: B lists only its own system", r.json.items?.length === 1 && r.json.items[0].id === idB && !r.text.includes(idA) && !r.text.includes("Gateway A"), r.text);
-  const beforeA = (await admin.$queryRawUnsafe(`SELECT name, enabled, "credentialId", metadata FROM provider_connections WHERE id = '${idA}'`))[0];
+  const beforeA = (await admin.$queryRawUnsafe(`SELECT "displayName", enabled, "credentialId", metadata FROM provider_connections WHERE id = '${idA}'`))[0];
   r = await B.call("GET", `/api/v1/ecosystem/systems/${idA}`); check("isolation: B cannot read A's system detail", r.status === 404, `${r.status} ${r.text}`);
   r = await B.call("GET", `/api/v1/providers/${idA}/models`); check("isolation: B cannot list A's models", r.status >= 400 || (r.json.items ?? []).length === 0, `${r.status} ${r.text}`);
   for (const [name, path, body, method] of [["edit", `/api/v1/providers/${idA}`, { name: "pwned" }, "PATCH"], ["test", `/api/v1/providers/${idA}/test-connection`, {}, "POST"], ["enable", `/api/v1/providers/${idA}/enable`, {}, "POST"], ["disable", `/api/v1/providers/${idA}/disable`, {}, "POST"], ["rotate key", `/api/v1/providers/${idA}/rotate-key`, { apiKey: "attacker-key" }, "POST"], ["disconnect", `/api/v1/providers/${idA}/revoke-key`, {}, "POST"]]) {
     r = await B.call(method, path, body); check(`isolation: B cannot ${name} A's system`, r.status >= 400, `${r.status} ${r.text}`);
   }
-  const afterA = (await admin.$queryRawUnsafe(`SELECT name, enabled, "credentialId", metadata FROM provider_connections WHERE id = '${idA}'`))[0];
+  const afterA = (await admin.$queryRawUnsafe(`SELECT "displayName", enabled, "credentialId", metadata FROM provider_connections WHERE id = '${idA}'`))[0];
   check("isolation: A's record is byte-for-byte unchanged after B's attempts", JSON.stringify(beforeA) === JSON.stringify(afterA) && afterA.credentialId, `${JSON.stringify(beforeA)} vs ${JSON.stringify(afterA)}`);
   r = await A.call("GET", "/api/v1/ecosystem/systems"); check("isolation: A does not see B's system", r.json.items.length === 1 && !r.text.includes("Gateway B"), r.text);
 
