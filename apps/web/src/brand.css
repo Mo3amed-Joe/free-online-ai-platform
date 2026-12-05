@@ -136,3 +136,11 @@ html[data-theme=light] .stat-symbol{color:#4f57e0}
 .provider-title-row strong{overflow-wrap:anywhere}
 .provider-title-row small{color:var(--muted);font-size:11px;margin-top:3px}
 @media(max-width:650px){.provider-title-row .provider-identity-mark{width:36px;height:36px}}
+
+.eco-directory-identity,.eco-model-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.eco-directory-identity strong,.eco-model-identity strong{overflow-wrap:anywhere}
+.eco-directory-identity .provider-identity-mark,.eco-model-identity .provider-identity-mark{width:32px;height:32px;border-radius:9px;font-size:10px}
+.eco-model-identity>div{display:grid;gap:3px;min-width:0}
+.eco-model-identity small{display:block}
+.eco-directory-row{align-items:center}
+@media(max-width:650px){.eco-directory-identity,.eco-model-identity{gap:8px}}
