@@ -1019,7 +1019,16 @@ if (require.main === module) {
   const host = process.env.API_HOST ?? "127.0.0.1";
   const server = createApiServer();
   server.listen(port, host, () => process.stdout.write(`Free Online AI Platform API listening on http://${host}:${port}\n`));
-  const shutdown = () => server.close(async () => { await disconnectDatabase(); process.exit(0); });
+  let stopping = false;
+  const shutdown = () => {
+    if (stopping) return;
+    stopping = true;
+    // Stop accepting work, drop idle keep-alive sockets, and never hang on a long stream past the container grace period.
+    const force = setTimeout(() => process.exit(1), 25_000);
+    force.unref();
+    server.close(async () => { await disconnectDatabase().catch(() => undefined); process.exit(0); });
+    server.closeIdleConnections();
+  };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 }

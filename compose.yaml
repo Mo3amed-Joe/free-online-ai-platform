@@ -4,6 +4,13 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    mem_limit: ${FREE_AI_DB_MEMORY:-1g}
+    shm_size: 256mb
     environment:
       POSTGRES_DB: free_ai_platform
       POSTGRES_USER: postgres
@@ -18,6 +25,7 @@ services:
       timeout: 5s
       retries: 20
     networks: [platform]
+    # No published port: only the api service on the private network can reach the database.
 
   api:
     build:
@@ -25,7 +33,16 @@ services:
       dockerfile: Dockerfile
     image: free-ai-platform:local
     restart: unless-stopped
-    command: ["sh", "-lc", "pnpm prisma:migrate:deploy && pnpm api:start"]
+    init: true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    mem_limit: ${FREE_AI_API_MEMORY:-1g}
+    pids_limit: 512
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["sh", "-lc", "pnpm prisma:migrate:deploy && exec pnpm api:start"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
@@ -53,6 +70,15 @@ services:
   web:
     image: free-ai-platform:local
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    mem_limit: ${FREE_AI_WEB_MEMORY:-512m}
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     command: ["pnpm", "web:start"]
     environment:
       NODE_ENV: production
