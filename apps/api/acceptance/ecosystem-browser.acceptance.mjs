@@ -86,7 +86,14 @@ async function main() {
   if (!(await waitFor(`${apiOrigin}/health`)) || !(await waitFor(`${webOrigin}/`))) throw new Error("API or web server did not start (run `pnpm api:build && pnpm web:build` first)");
 
   browser = await chromium.launch();
-  const page = await (await browser.newContext()).newPage();
+  const shotDir = process.env.ACCEPTANCE_SCREENSHOT_DIR ?? "";
+  const context = await browser.newContext(shotDir ? { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 } : {});
+  const page = await context.newPage();
+  // Optional: ACCEPTANCE_SCREENSHOT_DIR=<dir> also writes real-state screenshots of the screens this run reaches.
+  // Data on them is the run's own throwaway data (mock upstream, generated key, auto-removed tenant): label it as such.
+  const { mkdirSync } = await import("node:fs");
+  if (shotDir) mkdirSync(shotDir, { recursive: true });
+  const shot = async (name) => { if (!shotDir) return; await page.waitForTimeout(500); await page.screenshot({ path: `${shotDir}/${name}.png` }); };
   const errors = []; const serverErrors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("dialog", (d) => d.accept());
@@ -124,12 +131,15 @@ async function main() {
   await page.goto(`${webOrigin}/#dashboard`); await page.waitForSelector(".status-panel .service-state", { timeout: 15000 });
   await page.waitForFunction(() => [...document.querySelectorAll(".status-panel .service-state")].slice(0, 2).every((e) => e.textContent === "Connected"), null, { timeout: 15000 }).catch(() => {});
   const states = await page.$$eval(".status-panel .service-state", (els) => els.map((e) => e.textContent.trim()));
+  await shot("dashboard");
   check("overview: API and Database read Connected; Providers reads None configured", states[0] === "Connected" && states[1] === "Connected" && states[2] === "None configured", JSON.stringify(states));
 
   // ---- AI Ecosystem ----
   await page.goto(`${webOrigin}/#ecosystem`); await page.waitForSelector("#eco-create-form", { timeout: 15000 });
+  await shot("ecosystem-empty");
   check("empty state before any system", (await text(".section-status")).includes("No systems connected"));
   await page.waitForSelector(".eco-directory-row");
+  await shot("ecosystem-directory");
   check("directory loads from the API with integration status", (await page.$$(".eco-directory-row")).length > 100);
   await page.selectOption("#eco-dir-type", "LOCAL_RUNTIME"); await page.waitForTimeout(700);
   const filtered = (await page.$$(".eco-directory-row")).length;
@@ -150,6 +160,7 @@ async function main() {
   await page.click(".eco-test"); await page.waitForSelector(".eco-model", { timeout: 15000 });
   check("test passes and reports the discovered models", (await text("[id^=eco-error-]")).includes("2 model(s) discovered"));
   check("state reads Verified", (await text(".eco-state")).startsWith("Verified"));
+  await shot("ecosystem-verified-models");
   const model = await text(".eco-model");
   check("models show UNKNOWN_COST and free-route blockers; none eligible", model.includes("UNKNOWN_COST") && model.includes("Blocked from the free route") && !model.includes("Eligible for the free route"), model.slice(0, 200));
   await page.click(".eco-toggle"); await page.waitForFunction(() => document.querySelector(".eco-toggle")?.textContent.trim() === "Disable");
@@ -168,6 +179,12 @@ async function main() {
   await page.click(".eco-disconnect"); await page.waitForFunction(() => document.querySelector(".ecosystem-card")?.textContent.includes("credential: none"));
   check("disconnect removes the key and disables; the card and its models remain", (await text(".ecosystem-card")).includes("credential: none") && (await text(".eco-toggle")).trim() === "Enable");
 
+  if (shotDir) {
+    for (const [route, name] of [["models", "model-catalog"], ["providers", "providers"], ["devices", "local-runtimes-devices"], ["agents", "agents"], ["routing", "smart-routing"], ["settings", "settings"]]) {
+      await page.goto(`${webOrigin}/#${route}`); await page.waitForTimeout(900); await shot(name);
+    }
+    await page.goto(`${webOrigin}/#ecosystem`); await page.waitForTimeout(600);
+  }
   const html = await page.content();
   const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
   check("no key material in the page or browser storage", ![KEY, "wrong-key"].some((secret) => html.includes(secret) || storage.includes(secret)));

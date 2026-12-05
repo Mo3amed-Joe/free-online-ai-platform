@@ -46,3 +46,35 @@ These values are for the repository settings page; they cannot be changed from t
 - **Topics:** `artificial-intelligence`, `ai-platform`, `llm`, `llm-gateway`, `model-routing`, `self-hosted`, `open-source`, `ai-agents`, `ollama`, `api-gateway`, `mcp`, `developer-tools`
 - **Social preview:** upload [`assets/brand/social-preview.png`](../../assets/brand/social-preview.png) (1280×640) under Settings → Social preview.
 - **License:** Apache-2.0 ([`LICENSE`](../../LICENSE)).
+
+## Repository settings that need the GitHub settings page
+
+None of these can be applied from the repository contents. Each is a one-time change by a repository admin.
+
+| Setting (Settings →) | Recommended value | Why |
+| --- | --- | --- |
+| General → Description, Topics | Values above | Search and first impression |
+| General → Social preview | `assets/brand/social-preview.png` | Link cards |
+| General → Website | Leave empty | No real site exists |
+| General → Features | Issues on; Discussions optional | Issue templates already exist in `.github/ISSUE_TEMPLATE` |
+| General → Pull Requests | Allow squash merge; delete head branches after merge | Keeps history linear |
+| Branches → Branch protection for `main` | Require pull request; require the `CI` workflow checks (`build-and-static-validation`, `source-security`, `windows-installer-syntax`, `desktop-package`); no force pushes | Matches `.github/workflows/ci.yml` |
+| Code security → Private vulnerability reporting | Enable | [`SECURITY.md`](../../SECURITY.md) asks for private reports |
+| Code security → Dependabot alerts and updates | Enable | `.github/dependabot.yml` already exists |
+| Code security → Secret scanning and push protection | Enable | Keys are the main sensitive data in this project |
+| Code security → Code scanning | Keep default setup off; `codeql.yml` already runs | Avoids duplicate scans |
+| Actions → General | Read-only default token permissions | Least privilege |
+| Releases | Create only when a real release exists | The README states there is no release yet |
+
+## Capturing workspace screenshots
+
+Workspace screens (overview, AI Ecosystem, models, providers, devices, agents, routing, settings) need a running API and PostgreSQL, so they are not committed yet. When an authorized test environment exists:
+
+```bash
+pnpm api:build && pnpm web:build
+ACCEPTANCE_DATABASE_URL=postgresql://user:pw@127.0.0.1:5432/free_ai_acceptance \
+ACCEPTANCE_SCREENSHOT_DIR=/tmp/ecosystem-shots \
+  pnpm acceptance:ecosystem-browser
+```
+
+The run writes `dashboard`, `ecosystem-empty`, `ecosystem-directory`, `ecosystem-verified-models`, `model-catalog`, `providers`, `local-runtimes-devices`, `agents`, `smart-routing` and `settings` as 1280×800 @2x PNGs. The data in them comes from a throwaway tenant, a loopback mock upstream and a generated key; label them "demonstration data, mock upstream" wherever they are published. Copy the ones you keep into `docs/images/` and reference them with descriptive alt text.
