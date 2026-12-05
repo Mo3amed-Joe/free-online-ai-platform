@@ -1,3 +1,4 @@
+import { providerMark } from "./provider-identity.js";
 // Pure renderers for the AI Ecosystem screen. They only turn API read-model
 // objects into escaped HTML; they never receive, build or echo credentials.
 export const SYSTEM_CHOICES = Object.freeze([
@@ -88,7 +89,7 @@ export function renderSystemCard(system) {
   const assumptions = system.assumptions.map((code) => `<li>${escapeHtml(label(ASSUMPTION_LABELS, code))}</li>`).join("");
   return `<article class="provider-card ecosystem-card" data-system-id="${id}">
     <div class="provider-heading">
-      <div class="task-row provider-title-row"><span class="task-marker">${system.enabled ? "●" : "○"}</span><span><strong>${escapeHtml(system.name)}</strong><small>${escapeHtml(system.flavorLabel || "Undeclared")} · ${escapeHtml(label(KIND_LABELS, system.systemKind))}</small></span></div>
+      <div class="task-row provider-title-row">${providerMark(system.flavor || system.systemKind, system.name)}<span class="task-marker">${system.enabled ? "●" : "○"}</span><span><strong>${escapeHtml(system.name)}</strong><small>${escapeHtml(system.flavorLabel || "Undeclared")} · ${escapeHtml(label(KIND_LABELS, system.systemKind))}</small></span></div>
       <div class="provider-actions">
         <button class="text-button eco-test" data-id="${id}">Test connection</button>
         <button class="text-button eco-toggle" data-id="${id}" data-enabled="${system.enabled}">${system.enabled ? "Disable" : "Enable"}</button>
