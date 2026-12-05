@@ -8,6 +8,8 @@
 - Back up with `./scripts/free-ai backup` and keep `.env` (it holds the encryption key) with the backup. Restore scripts live in `scripts/`.
 - `free-ai update` pulls the selected Git ref and rebuilds. Release-archive upgrades are intentionally disabled until a transactional migration/rollback flow exists.
 
+See [Release, signing and update architecture](release-and-update.md) for the pipeline and its gaps.
+
 ## Not supported / not built
 
 Kubernetes manifests, managed cloud templates, multi-node or HA setups, published container images, signed installers, auto-update.

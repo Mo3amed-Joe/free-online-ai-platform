@@ -23,6 +23,7 @@ Everything here describes what exists in this repository today. Each page marks 
 | [Security](security/README.md) | Tenants, keys, sessions, audit, sandbox |
 | [API](api/README.md) | Routes and conventions |
 | [Deployment](deployment/README.md) | Docker Compose and what is not supported |
+| [Release and update](deployment/release-and-update.md) | Release pipeline, signing and update gaps |
 | [Troubleshooting](troubleshooting/README.md) | Common errors and fixes |
 | [Development](development/README.md) · [Contributing](contributing/README.md) | Build, test, acceptance runs |
 | [Brand and design system](branding/README.md) | Logo, colours, tokens, components |
