@@ -59,3 +59,9 @@ test("the machine-readable feature registry agrees with the status table and nev
   });
   assert.equal(new Set(registry.features.map((f) => f.id)).size, registry.features.length, "ids are unique");
 });
+
+test("every file the desktop package lists exists and is tracked by git (the icon was once git-ignored)", () => {
+  const pkg = JSON.parse(read("apps/desktop/package.json"));
+  const tracked = new Set(execFileSync("git", ["ls-files", "apps/desktop"], { cwd: root, encoding: "utf8" }).split("\n"));
+  for (const file of pkg.build.files.filter((f) => !f.startsWith("!") && !f.includes("*"))) assert.ok(tracked.has(`apps/desktop/${file}`), `${file} must be tracked`);
+});
