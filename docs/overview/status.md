@@ -17,7 +17,7 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Automatic routing and fallback | Implemented | Selection by route mode; fallback only on retryable errors before output; never to paid |
 | Native adapters (Anthropic, Gemini, Cohere, Bedrock) | Implemented | Written from public vendor docs; mock-tested only, not verified against real services. Bedrock has no streaming |
 | `/v1/messages`, `/v1/responses` | Implemented | Mock-tested only |
-| Provider quota counters | Implemented and PostgreSQL 16 acceptance-tested | Migration `0016` applied. Limits are operator-declared and usage is measured locally; provider-native quota synchronization is not implemented. Reservation lifecycle limitations are listed above |
+| Provider quota counters | Implemented | Migration `0016` applied. Limits are operator-declared and usage is measured locally; provider-native quota synchronization is not implemented. Reservation lifecycle limitations are listed above |
 | Provider directory (180 entries) with search/filter API | Implemented | Directory only. No entry is verified against its vendor |
 | Connection presets | Partial | 19 presets for the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a verified free tier |
 | AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect) | Implemented | `pnpm acceptance:ecosystem` passed 49/49 checks against PostgreSQL 16 using a loopback mock upstream; no real FreeLLMAPI, LiteLLM or vendor connection is verified |
