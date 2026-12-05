@@ -17,10 +17,10 @@ database, model provider, or execution environment.
 7. Never allow agents to bypass permissions or user instructions.
 8. Never connect agents directly to model providers.
 9. All provider communication must pass through the approved gateway.
-10. Paid models and paid services must not be routed or exposed.
+10. Paid models and paid services are never part of the default or free-first route. They may be used only through a separate, explicitly enabled "Paid" section with its own opt-in, budget, agents and accounting (owner decision 2026-12-05, see docs/implementation/DECISION-LOG.md). A free route must never silently fall back to paid.
 11. Verify current pricing and licensing before enabling any service.
 12. Every component needs technical specifications and explicit acceptance criteria.
-13. Run the available build, type, dependency, and security validations after each implementation task. The owner has explicitly removed automated test files and suites; do not recreate them without approval, and document the resulting regression risk.
+13. Run the available build, type, dependency, and security validations after each implementation task. Automated tests are authorized (owner decision 2026-12-05, docs/CLAUDE-CODE-MASTER-EXECUTION.md); keep them meaningful and run them.
 14. Report failures honestly.
 15. Record incomplete work and unresolved risks.
 16. Keep project contexts and files isolated.
