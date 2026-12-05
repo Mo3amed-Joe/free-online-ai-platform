@@ -23,6 +23,7 @@ export type AdapterFamily =
   | "OPENAI_COMPATIBLE_CONNECTION"   // generic OpenAI-compatible adapter (health, discovery, free-only execution)
   | "LOCAL_RUNTIME_DETECTOR"          // loopback probe + connect through the generic adapter
   | "CODING_AGENT_DETECTOR"           // PATH detection only; no execution
+  | "NATIVE_PROVIDER_ADAPTER"         // vendor-specific adapter (Anthropic, Gemini, Cohere, Bedrock); mock-tested only
   | "NONE";
 
 export type BlockedOn = "AWAITING_USER_CREDENTIALS" | "AWAITING_RUNTIME_APPROVAL" | "ADAPTER_NOT_IMPLEMENTED" | "IDENTITY_RESEARCH_REQUIRED" | null;
@@ -72,6 +73,9 @@ function keyRequirementOf(type: SystemType, entry: CatalogEntry): KeyRequirement
   }
 }
 
+/** Catalog ids that have a native adapter in providers/native-adapters.ts. */
+const NATIVE_ADAPTER_ENTRIES: ReadonlySet<string> = new Set(["anthropic", "google-ai", "cohere", "amazon-bedrock"]);
+
 /** Derived from what the repository really contains, never from the directory text. */
 export function integrationRecordOf(entry: CatalogEntry): IntegrationRecord {
   const systemType = systemTypeOf(entry);
@@ -80,6 +84,7 @@ export function integrationRecordOf(entry: CatalogEntry): IntegrationRecord {
   const detectableRuntime = systemType === "LOCAL_RUNTIME" && DETECTABLE_RUNTIMES.has(entry.id);
   const detectableAgent = systemType === "CODING_AGENT" && DETECTABLE_AGENTS.has(entry.id);
   const openAiCompatible = entry.presetKey !== null || flavor;
+  const nativeAdapter = NATIVE_ADAPTER_ENTRIES.has(entry.id);
 
   let adapterFamily: AdapterFamily = "NONE";
   let status: IntegrationStatus = "DISCOVERED";
@@ -87,7 +92,11 @@ export function integrationRecordOf(entry: CatalogEntry): IntegrationRecord {
   let mockTested = false;
   let blockedOn: BlockedOn = "ADAPTER_NOT_IMPLEMENTED";
 
-  if (detectableRuntime) {
+  if (nativeAdapter) {
+    adapterFamily = "NATIVE_PROVIDER_ADAPTER"; status = "UNIT_TESTED"; mockTested = true;
+    statusBasis = "A vendor-specific adapter (text chat, streaming where the API offers it) is implemented from public vendor documentation and tested against mock upstreams only; never run against the real service.";
+    blockedOn = "AWAITING_USER_CREDENTIALS";
+  } else if (detectableRuntime) {
     adapterFamily = "LOCAL_RUNTIME_DETECTOR"; status = "UNIT_TESTED"; mockTested = true;
     statusBasis = "Loopback detection and the generic OpenAI-compatible connection are implemented and tested against mock servers only; never run against this software.";
     blockedOn = "AWAITING_RUNTIME_APPROVAL";
