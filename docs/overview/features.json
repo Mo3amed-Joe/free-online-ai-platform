@@ -170,6 +170,14 @@
    "notes": "Overview, Projects, Providers, AI Ecosystem, Models policy, Settings, admin pages. Several sections show an honest \"not available\" state"
   },
   {
+   "id": "interface-localization-rtl",
+   "area": "Interface localization and RTL",
+   "status": "PLANNED",
+   "verification": "NONE",
+   "realVerified": false,
+   "notes": "Current web UI defaults to English LTR; Arabic user documentation is available, but a language switcher and verified RTL layout are not implemented"
+  },
+  {
    "id": "desktop-shell",
    "area": "Desktop shell",
    "status": "PARTIAL",
