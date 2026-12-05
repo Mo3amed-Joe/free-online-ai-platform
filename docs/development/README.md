@@ -32,3 +32,7 @@ Both need a dedicated, **empty** loopback PostgreSQL database whose name ends in
 - Do not show a state the API did not report.
 
 - [Branch reconciliation](branch-reconciliation.md): how the audit branch and PR #54 overlap and conflict.
+
+## PostgreSQL acceptance runs
+
+`pnpm acceptance:rls` (row-level security as the runtime role) and `pnpm acceptance:quota` (concurrent reservation, crash, rollover) need a throw-away loopback database named `*_acceptance`, already migrated; see [migrations](migrations.md) for the exact setup. They are not part of `pnpm test`.

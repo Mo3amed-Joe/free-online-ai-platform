@@ -189,7 +189,7 @@ pnpm typecheck && pnpm web:typecheck && pnpm runtime:typecheck
 pnpm test                        # focused security, permission, secret-leak and integration tests (mock based)
 ```
 
-Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnpm acceptance:ecosystem` and `pnpm acceptance:ecosystem-browser` (needs `playwright`). Both use a loopback mock upstream only. See [Development](docs/development/README.md).
+Optional PostgreSQL runs (also `pnpm acceptance:rls`, `pnpm acceptance:quota`; see [migrations](docs/development/migrations.md)) against a dedicated empty `*_acceptance` PostgreSQL database: `pnpm acceptance:ecosystem` and `pnpm acceptance:ecosystem-browser` (needs `playwright`). Both use a loopback mock upstream only. See [Development](docs/development/README.md).
 
 ## Status
 

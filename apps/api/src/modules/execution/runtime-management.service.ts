@@ -16,6 +16,15 @@ const PAIRING_TTL_MS = 10 * 60_000;
 const DEVICE_TOKEN_TTL_MS = 30 * 24 * 60 * 60_000;
 const ONLINE_WINDOW_MS = 30_000;
 
+/** Pre-tenant lookup of a row by the SHA-256 of a presented secret; RLS admits exactly that row for this transaction only. */
+function lookupByHash<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>, hash: string): Promise<T> {
+  if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("RUNTIME_DEVICE_UNAUTHORIZED");
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('app.lookup_hash', ${hash}, true)`;
+    return operation(tx);
+  }, { maxWait: 5000, timeout: 15000 });
+}
+
 export interface RuntimeActor {
   tenantId: string;
   userId: string;
@@ -36,7 +45,7 @@ export class RuntimeManagementService {
   async enroll(raw: unknown) {
     const input = EnrollRuntimeSchema.parse(raw);
     const codeHash = hashToken(input.pairingCode);
-    const pairing = await prisma.devicePairing.findUnique({ where: { codeHash } });
+    const pairing = await lookupByHash((tx) => tx.devicePairing.findUnique({ where: { codeHash } }), codeHash);
     const now = new Date();
     if (!pairing || pairing.consumedAt || pairing.expiresAt <= now) throw new Error("RUNTIME_PAIRING_CODE_INVALID");
 
@@ -313,7 +322,8 @@ export class RuntimeManagementService {
 
   private async authenticateDevice(token: string) {
     if (token.length < 40 || token.length > 200) throw new Error("RUNTIME_DEVICE_UNAUTHORIZED");
-    const device = await prisma.runtimeDevice.findUnique({ where: { tokenHash: hashToken(token) } });
+    const tokenHash = hashToken(token);
+    const device = await lookupByHash((tx) => tx.runtimeDevice.findUnique({ where: { tokenHash } }), tokenHash);
     if (!device || device.status !== "PAIRED" || device.revokedAt || device.tokenExpiresAt <= new Date()) {
       throw new Error("RUNTIME_DEVICE_UNAUTHORIZED");
     }

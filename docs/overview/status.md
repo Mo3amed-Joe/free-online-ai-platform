@@ -9,7 +9,9 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Area | Status | Notes |
 | --- | --- | --- |
 | Owner bootstrap, sessions, CSRF, roles, tenants, projects | Implemented | One-time bootstrap token; forced first password change |
-| Tenant isolation | Implemented | PostgreSQL row-level security; checked by the optional acceptance run |
+| Tenant isolation | Implemented | PostgreSQL row-level security on every tenant table; `pnpm acceptance:rls` passed 27 checks as a non-superuser role on PostgreSQL 16 (2026-12-05); migration `0020` closed a gap on six runtime tables. See [migrations](../development/migrations.md) |
+| Quota reservation on PostgreSQL | Implemented | `pnpm acceptance:quota` passed 11 checks: 4 processes, limit never exceeded, SIGKILL between reserve and settle bounded by the window. Reservations are counters, not rows (no expiry, no per-reservation id) |
+| Backup and restore | Partial | A `pg_dump`/`pg_restore` round trip into a second database kept data, 50 forced-RLS tables and all policies; the shipped backup scripts and the Docker volume path were not run, and there is no scheduled backup |
 | Encrypted provider keys | Implemented | AES-256-GCM, versioned keyring. A re-encryption tool for existing rows is not built |
 | Unified gateway (OpenAI-compatible) | Implemented | Free-only eligibility per model offer. SSE streaming, mock-tested |
 | Automatic routing and fallback | Implemented | Selection by route mode; fallback only on retryable errors before output; never to paid |
