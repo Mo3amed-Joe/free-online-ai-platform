@@ -20,7 +20,8 @@
     "runtime:typecheck": "pnpm --filter @free-ai/shared build && pnpm --filter @free-ai/ai-runtime typecheck",
     "prisma:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
-    "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma"
+    "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "acceptance:ecosystem": "pnpm api:build && node apps/api/acceptance/ecosystem.acceptance.mjs"
   },
   "pnpm": {
     "overrides": {
