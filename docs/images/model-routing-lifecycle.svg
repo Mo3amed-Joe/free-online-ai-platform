@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="t d">
+<title id="t">Model request routing lifecycle</title><desc id="d">A model request passes identity, policy, model cost, connection health, quota and routing checks before upstream execution and audit.</desc>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#42d6ff"/><stop offset=".55" stop-color="#7b83ff"/><stop offset="1" stop-color="#b58cff"/></linearGradient><style>.bg{fill:#0b0f1a}.box{fill:#111827;stroke:#33415c;stroke-width:1.5}.h{fill:#eef2f9;font:700 16px system-ui}.p{fill:#b6c0d2;font:13px system-ui}.s{fill:#8b97ad;font:12px system-ui}.ln{stroke:url(#g);stroke-width:3;fill:none;stroke-linecap:round}</style></defs>
+<rect class="bg" width="1200" height="430" rx="24"/><text x="48" y="56" fill="#eef2f9" font-family="system-ui" font-size="25" font-weight="700">Every request follows a visible policy path</text>
+<g transform="translate(40 120)"><rect class="box" width="165" height="150" rx="15"/><text class="h" x="18" y="37">01 · Identity</text><text class="p" x="18" y="70">Tenant + project</text><text class="p" x="18" y="94">User / API token</text><text class="s" x="18" y="126">Permission check</text></g>
+<path class="ln" d="M205 195h22"/>
+<g transform="translate(227 120)"><rect class="box" width="165" height="150" rx="15"/><text class="h" x="18" y="37">02 · Policy</text><text class="p" x="18" y="70">Allowed provider</text><text class="p" x="18" y="94">Allowed operation</text><text class="s" x="18" y="126">No silent paid fallback</text></g>
+<path class="ln" d="M392 195h22"/>
+<g transform="translate(414 120)"><rect class="box" width="165" height="150" rx="15"/><text class="h" x="18" y="37">03 · Model</text><text class="p" x="18" y="70">Capability match</text><text class="p" x="18" y="94">Cost evidence</text><text class="s" x="18" y="126">Unknown = blocked</text></g>
+<path class="ln" d="M579 195h22"/>
+<g transform="translate(601 120)"><rect class="box" width="165" height="150" rx="15"/><text class="h" x="18" y="37">04 · Capacity</text><text class="p" x="18" y="70">Connection health</text><text class="p" x="18" y="94">Declared quota</text><text class="s" x="18" y="126">Atomic reservation</text></g>
+<path class="ln" d="M766 195h22"/>
+<g transform="translate(788 120)"><rect class="box" width="165" height="150" rx="15"/><text class="h" x="18" y="37">05 · Execute</text><text class="p" x="18" y="70">Selected adapter</text><text class="p" x="18" y="94">Upstream request</text><text class="s" x="18" y="126">Retry before output only</text></g>
+<path class="ln" d="M953 195h22"/>
+<g transform="translate(975 120)"><rect class="box" width="185" height="150" rx="15"/><text class="h" x="18" y="37">06 · Record</text><text class="p" x="18" y="70">Actual model + source</text><text class="p" x="18" y="94">Usage + decision reason</text><text class="s" x="18" y="126">Audit trail</text></g>
+<rect x="40" y="310" width="1120" height="64" rx="12" fill="#14251f" stroke="#326c55"/><text x="64" y="348" fill="#75dfb2" font-family="system-ui" font-size="15" font-weight="700">Free-first guarantee:</text><text x="220" y="348" fill="#c1d7cd" font-family="system-ui" font-size="14">unknown cost, expired evidence, disabled systems or exhausted limits are blocked — never silently rerouted to paid.</text>
+</svg>
