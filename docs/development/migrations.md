@@ -24,9 +24,10 @@ PR #54 (open, not merged) ships a different `0016`–`0022`. The two sets cannot
 | Upgrade `0019` → `0020` on an already-migrated database | `prisma migrate deploy` | applied |
 | RLS as the runtime role (`NOSUPERUSER NOBYPASSRLS`), cross-tenant reads, writes, updates, deletes, project isolation, audit immutability, rollback | `pnpm acceptance:rls` | 27 checks passed |
 | Quota reservation: 100 attempts from 4 OS processes against a limit of 40, release, settle, SIGKILL between reserve and settle, window rollover | `pnpm acceptance:quota` | 11 checks passed |
+| Full HTTP API on PostgreSQL as the runtime role: add/test/edit/rotate/disconnect providers, two-tenant isolation, permission denials, no key material in audit or metadata (upstream is a loopback mock) | `pnpm acceptance:ecosystem` | 49/49 passed |
 | Backup and restore: `pg_dump -Fc`, `pg_restore` into a second database, then count tables, forced-RLS tables, policies and migration rows, and read as the runtime role | manual `pg_dump`/`pg_restore` | 1 tenant restored, 50 forced-RLS tables, 53 policies (same as source), 20 migration rows, runtime role sees 0 rows without a tenant context |
 
-Not covered: pooled connections (PgBouncer), failover, upgrade from a database that already holds production-sized data, the HTTP layer on top of PostgreSQL (the older `acceptance:ecosystem` script covers part of it), and the `docker compose` stack, which was never started.
+Not covered: pooled connections (PgBouncer), failover, upgrade from a database that already holds production-sized data, the HTTP layer on top of PostgreSQL and the `docker compose` stack, which was never started.
 
 ## Findings
 
