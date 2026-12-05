@@ -172,3 +172,6 @@ button:disabled {
 
 /* Phone layout: the sidebar is off-canvas below 650px, so the content area must not keep its desktop offset. */
 @media(max-width:650px){.main-area{margin-left:0;height:auto;padding:0}}
+
+/* Live connection status: readable online state (the generic .online rule paints the whole pill green) */
+.status-pill.online{background:transparent!important;box-shadow:none!important;border-color:#2c5c4b;color:var(--green)}.status-pill.online i{background:var(--green);box-shadow:0 0 10px #58d6a366}.service-state.ok{color:var(--green)}

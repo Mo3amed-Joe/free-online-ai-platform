@@ -59,6 +59,8 @@ try { sessionStorage.removeItem("freeai-session"); } catch { /* storage may be u
 let activeProjectId = null;
 let authMode = "login";
 let apiHealth = false;
+let dbHealth = false;
+let healthChecked = false;
 let bootstrapTenantId = "";
 
 function applyPreferences() {
@@ -283,6 +285,9 @@ function renderDashboard() {
     <article class="panel status-panel"><div class="panel-heading"><div><div class="eyebrow">${escapeHtml(t("platform"))}</div><h2>${escapeHtml(t("liveConnection"))}</h2></div><span class="status-dot large"></span></div><div class="service-row"><span class="service-mark">◉</span><span class="service-label">${"API"}</span><span class="service-state">${escapeHtml(t("unavailableShort"))}</span></div><div class="service-row"><span class="service-mark">▤</span><span class="service-label">${"Database"}</span><span class="service-state">${escapeHtml(t("unavailableShort"))}</span></div><div class="service-row"><span class="service-mark">⌘</span><span class="service-label">${escapeHtml(t("providers"))}</span><span class="service-state">${escapeHtml(t("unavailableShort"))}</span></div><div class="status-note"><span>ⓘ</span>${escapeHtml(t("apiBoundaryText"))}</div></article></section>
     <section class="panel pipeline-panel"><div class="panel-heading"><div><div class="eyebrow">${escapeHtml(t("pipeline"))}</div><h2>${escapeHtml(t("flowTitle"))}</h2></div><span class="panel-menu">···</span></div><p class="panel-description">${escapeHtml(t("flowText"))}</p><div class="pipeline">${["intake", "planning", "execution", "delivery"].map((key, i) => `<div class="pipeline-step"><span class="pipeline-icon">${["⌕", "☷", "▷", "✧"][i]}</span><span>${escapeHtml(t(key))}</span></div>${i < 3 ? '<span class="pipeline-line"></span>' : ""}`).join("")}</div></section>`;
   bindRouteButtons();
+  applyServiceStates();
+  setServiceState(2, authState ? t("loading") : t("signInRequired"), false);
+  void checkApiHealth();
   void refreshDashboardMetrics();
 }
 
@@ -435,19 +440,33 @@ function showForcedPasswordChange() {
   if (!authDialog.open) authDialog.showModal();
 }
 
+function setServiceState(index, text, ok) {
+  const row = document.querySelectorAll(".status-panel .service-state")[index];
+  if (!row) return;
+  row.textContent = text;
+  row.classList.toggle("ok", ok === true);
+}
+
+/** Paints the cached /health result into a freshly rendered "Live connection status" panel. */
+function applyServiceStates() {
+  setServiceState(0, healthChecked ? t(apiHealth ? "connected" : "unavailableShort") : t("loading"), healthChecked && apiHealth);
+  setServiceState(1, healthChecked ? t(dbHealth ? "connected" : "unavailableShort") : t("loading"), healthChecked && dbHealth);
+  document.querySelector(".status-panel .status-dot")?.classList.toggle("online", healthChecked && apiHealth && dbHealth);
+}
+
 async function checkApiHealth() {
   const label = document.querySelector(".api-status span");
   const indicator = document.querySelector(".api-status i");
   try {
     const response = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(2500) });
     const status = await response.json();
-    apiHealth = response.ok && status.checks?.database === true;
-  } catch { apiHealth = false; }
-  if (label) label.textContent = t(apiHealth ? "apiOnline" : "apiOffline");
-  if (indicator) { indicator.classList.toggle("online", apiHealth); }
-  const serviceStates = document.querySelectorAll(".status-panel .service-state");
-  if (serviceStates[0]) serviceStates[0].textContent = t(apiHealth ? "connected" : "unavailableShort");
-  if (serviceStates[1]) serviceStates[1].textContent = t(apiHealth ? "connected" : "unavailableShort");
+    apiHealth = response.ok && status.checks?.api === true;
+    dbHealth = status.checks?.database === true;
+  } catch { apiHealth = false; dbHealth = false; }
+  healthChecked = true;
+  if (label) label.textContent = t(apiHealth && dbHealth ? "apiOnline" : "apiOffline");
+  if (indicator) { indicator.classList.toggle("online", apiHealth && dbHealth); }
+  applyServiceStates();
 }
 
 async function restoreSession() {
@@ -497,6 +516,10 @@ async function refreshDashboardMetrics() {
   status.classList.toggle("offline", !apiConnected);
   status.classList.toggle("online", apiConnected);
   status.innerHTML = `<i></i>${escapeHtml(t(apiConnected ? "apiOnline" : "apiOffline"))}`;
+  const providerResult = results[2];
+  setServiceState(2, providerResult?.status === "fulfilled" && Array.isArray(providerResult.value.items)
+    ? (providerResult.value.items.length ? `${providerResult.value.items.length} configured` : "None configured")
+    : t("metricUnavailable"), providerResult?.status === "fulfilled" && Array.isArray(providerResult.value.items) && providerResult.value.items.length > 0);
   results.forEach((result, index) => {
     const [key] = metrics[index];
     const target = document.querySelector(`#${key}-total`);
