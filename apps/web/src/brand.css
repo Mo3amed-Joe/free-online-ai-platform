@@ -115,3 +115,24 @@ html[data-theme=light] .stat-symbol{color:#4f57e0}
 .chat-form{display:grid;gap:8px}.chat-form textarea,.chat-form input{width:100%;box-sizing:border-box}
 .chat-actions{display:flex;gap:8px}.chat-error{color:#ff8a8a;min-height:1.2em;margin:0}.chat-empty{opacity:.75}
 @media (max-width:820px){.chat-layout{grid-template-columns:1fr}.chat-main{grid-template-rows:minmax(240px,50vh) auto}}
+
+/* Provider / connector identity --------------------------------------------------- */
+.provider-identity-mark{
+  --provider-mark-color:var(--brand-cyan);
+  display:inline-grid;place-items:center;flex:none;
+  width:36px;height:36px;border-radius:11px;
+  border:1px solid color-mix(in srgb,var(--provider-mark-color) 48%,var(--line));
+  background:color-mix(in srgb,var(--provider-mark-color) 13%,var(--panel));
+  color:var(--provider-mark-color);
+  font:800 11px/1 "DM Sans",system-ui,sans-serif;
+  letter-spacing:-.04em;
+  box-shadow:inset 0 1px 0 #ffffff12;
+}
+.provider-identity-mark>span{display:block;max-width:30px;overflow:hidden;text-overflow:clip}
+.provider-title-row{align-items:center;gap:10px}
+.provider-title-row .provider-identity-mark{width:40px;height:40px;border-radius:12px;font-size:12px}
+.provider-title-row>span:not(.provider-identity-mark){min-width:0}
+.provider-title-row strong,.provider-title-row small{display:block}
+.provider-title-row strong{overflow-wrap:anywhere}
+.provider-title-row small{color:var(--muted);font-size:11px;margin-top:3px}
+@media(max-width:650px){.provider-title-row .provider-identity-mark{width:36px;height:36px}}
