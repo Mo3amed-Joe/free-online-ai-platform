@@ -16,7 +16,7 @@ test("every asset referenced by the web shell exists", () => {
 });
 
 test("brand and diagram SVGs are well formed and carry a title", () => {
-  for (const dir of ["assets/brand", "docs/diagrams", "apps/web/assets"]) {
+  for (const dir of ["assets/brand", "docs/diagrams", "docs/images", "apps/web/assets"]) {
     for (const file of readdirSync(`${root}${dir}`).filter((f) => f.endsWith(".svg"))) {
       const svg = read(`${dir}/${file}`);
       assert.match(svg, /^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, `${dir}/${file}`);
