@@ -45,3 +45,17 @@ test("documentation does not present unbuilt capabilities as implemented", () =>
   }
   assert.doesNotMatch(read("README.md"), /sk-[A-Za-z0-9]{16,}/, "README must not contain key-shaped strings");
 });
+
+test("the machine-readable feature registry agrees with the status table and never claims real verification", () => {
+  const registry = JSON.parse(read("docs/overview/features.json"));
+  const rows = read("docs/overview/status.md").split("\n").filter((l) => l.startsWith("| ") && !l.startsWith("| Area") && !l.startsWith("| ---")).map((l) => l.split("|").map((c) => c.trim()).slice(1, -1));
+  assert.equal(registry.features.length, rows.length, "every table row has a registry entry and vice versa");
+  const map = { Implemented: "IMPLEMENTED", Partial: "PARTIAL", Planned: "PLANNED", "Not published": "PLANNED" };
+  rows.forEach(([area, status, notes], index) => {
+    const f = registry.features[index];
+    assert.equal(f.area, area); assert.equal(f.status, map[status], `${area}: status differs`); assert.equal(f.notes, notes ?? "");
+    assert.equal(f.realVerified, false, `${area}: nothing may be marked verified against a real service`);
+    assert.ok(!["VERIFIED"].includes(f.status));
+  });
+  assert.equal(new Set(registry.features.map((f) => f.id)).size, registry.features.length, "ids are unique");
+});
