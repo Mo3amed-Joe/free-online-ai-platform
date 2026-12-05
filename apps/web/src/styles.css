@@ -239,3 +239,6 @@ html[data-theme=light] .ecosystem-status.is-partial{color:#8c641b;background:#ff
 @media(max-width:650px){.public-header .brand-hero-logo{width:190px;height:37px}}
 
 .category-developer-workflow{--mark:#7da8ff}.category-local-ai{--mark:#52c99b}
+
+.ecosystem-commercial-state{margin-top:7px;padding-top:6px;border-top:1px solid var(--line);font-size:9px;line-height:1.5;color:var(--soft);overflow-wrap:anywhere}
+.ecosystem-commercial-state span{color:var(--muted)}
