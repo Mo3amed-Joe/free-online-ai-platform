@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { SYSTEM_CHOICES, renderSystemCard, renderModelRow, renderModelList, connectionLine } from "../../web/src/ecosystem-view.js";
+
+const require = createRequire(import.meta.url);
+const { SYSTEM_FLAVORS } = require("../dist/apps/api/src/modules/providers/gateway-systems.js");
+
+const system = (over = {}) => ({
+  id: "p1", key: "gw", name: "GW", baseUrl: "http://localhost:3001/v1", systemKind: "GATEWAY_SOFTWARE",
+  flavor: "freellmapi", flavorLabel: "FreeLLMAPI", identity: { basis: "DECLARED", verified: false },
+  enabled: false, hasCredential: true,
+  connection: { state: "NEVER_TESTED", checkedAt: null, latencyMs: null, errorCode: null },
+  discovery: { modelCount: 0, lastModelSync: null },
+  cost: { freeRouteEligible: 0, enabled: 0, unverified: 0, total: 0 }, assumptions: [], ...over,
+});
+
+test("UI system choices match the server's accepted flavors exactly", () => {
+  assert.deepEqual(SYSTEM_CHOICES.map((c) => c.id).sort(), [...SYSTEM_FLAVORS.keys()].sort());
+  for (const c of SYSTEM_CHOICES) assert.equal(SYSTEM_FLAVORS.get(c.id).systemKind, c.kind);
+});
+
+test("untrusted names, URLs and error codes are escaped", () => {
+  const evil = '<img src=x onerror=alert(1)>"\'';
+  const html = renderSystemCard(system({ name: evil, baseUrl: `http://x/${evil}`, connection: { state: "FAILED", checkedAt: null, latencyMs: null, errorCode: evil } }));
+  assert.ok(!html.includes("<img"));
+  assert.ok(html.includes("&lt;img"));
+  assert.ok(!renderModelRow({ modelId: evil, displayName: evil, enabled: true, billingMode: evil, freeTierStatus: evil, cost: { basis: evil, provenance: evil, upstreamProviderId: evil, officialEvidenceCount: 0, verifiedAt: null, expiresAt: null }, freeRoute: { eligible: false, blockedBy: [evil] } }).includes("<img"));
+});
+
+test("secrets never reach the markup even if the API object carried them", () => {
+  const html = renderSystemCard(system({ apiKey: "sk-LEAK-123", credential: "sk-LEAK-123", metadata: { token: "sk-LEAK-123" }, customHeaders: { authorization: "sk-LEAK-123" } }));
+  assert.ok(!html.includes("sk-LEAK-123"));
+  assert.match(html, /credential: stored encrypted \(never shown\)/);
+  const keyInputs = html.match(/<input[^>]*type="password"[^>]*>/g) ?? [];
+  assert.equal(keyInputs.length, 1);
+  assert.ok(!/value=/.test(keyInputs[0]));
+  assert.ok(/autocomplete="new-password"/.test(keyInputs[0]));
+});
+
+test("only a fresh successful check reads as verified", () => {
+  for (const state of ["NEVER_TESTED", "STALE", "FAILED"]) {
+    const line = connectionLine(system({ connection: { state, checkedAt: null, latencyMs: null, errorCode: null } }));
+    assert.ok(!/^Verified/.test(line), state);
+  }
+  assert.match(connectionLine(system({ connection: { state: "VERIFIED", checkedAt: new Date().toISOString(), latencyMs: 12, errorCode: null } })), /^Verified/);
+});
+
+test("blocked models show their reasons and are never labelled eligible", () => {
+  const html = renderModelList([{ modelId: "m", displayName: "m", enabled: false, billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN",
+    cost: { basis: "UNVERIFIED", provenance: null, upstreamProviderId: null, officialEvidenceCount: 0, verifiedAt: null, expiresAt: null },
+    freeRoute: { eligible: false, blockedBy: ["COST_NOT_VERIFIED_FREE", "CONNECTION_NOT_VERIFIED"] } }]);
+  assert.match(html, /Blocked from the free route/);
+  assert.match(html, /Cost not verified as free/);
+  assert.ok(!/Eligible for the free route/.test(html));
+});
+
+test("web screen never persists keys and uses CSRF-protected API helper only", () => {
+  const main = readFileSync(new URL("../../web/src/main.js", import.meta.url), "utf8");
+  const start = main.indexOf("const ecoNotices");
+  const block = main.slice(start, main.indexOf("async function renderModels()"));
+  assert.ok(block.length > 500);
+  assert.ok(!/localStorage|sessionStorage|console\./.test(block));
+  assert.ok(!/fetch\(/.test(block));
+  assert.ok(/apiRequest\("\/api\/v1\/ecosystem\/systems"\)/.test(block));
+});

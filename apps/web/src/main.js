@@ -1,7 +1,8 @@
 import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
+import { renderSystemCard, renderModelList, systemChoiceOptions } from "./ecosystem-view.js";
 
-const pages = ["dashboard", "projects", "agents", "models", "providers", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
+const pages = ["dashboard", "projects", "agents", "models", "providers", "ecosystem", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
   home: { title: "Free Online AI Platform", description: "A self-hosted control plane for AI projects, providers, models, agents, workflows, and local execution.", eyebrow: "SELF-HOSTED AI OPERATIONS", heading: "Build your AI workspace on your terms.", body: "Free Online AI Platform brings project coordination, model policy, provider connections, agent definitions, workflow orchestration, and runtime operations into one self-hosted workspace.", cards: [["Projects and tasks", "Organize requests, tasks, decisions, and deliverables within project boundaries."], ["Models and providers", "Review connection health, capabilities, privacy, and pricing policy before use."], ["Agents and workflows", "Manage versioned agents and workflow runs with explicit permissions and approvals."], ["Local runtime", "Connect runtime devices for isolated execution paths managed by platform policy."]] },
   about: { title: "About", description: "Learn about the architecture and goals of Free Online AI Platform.", eyebrow: "ABOUT THE PLATFORM", heading: "A control plane for AI work", body: "Free Online AI Platform is a self-hosted, general-purpose AI operations platform. It is designed around a modular control plane and a separately bounded execution plane, with project isolation and centralized provider access." },
@@ -29,7 +30,7 @@ const copy = {
 };
 
 const pageMeta = {
-  dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
+  dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], ecosystem: ["ecosystemTitle", "⌬"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
 };
 
 const extraCopy = {
@@ -39,6 +40,7 @@ Object.assign(extraCopy.en, { addModelMetadata: "Add model metadata", modelId: "
 Object.assign(extraCopy.en, { enableFreeModels: "Enable Free Models", enablePaidModels: "Enable Paid Models", paidSpendBlocked: "Paid visibility does not authorize spending. Paid execution remains disabled by platform policy.", modelPolicySaved: "Model visibility policy saved.", save: "Save" });
 Object.assign(extraCopy.en, { firstRunSetup: "Install Free Online AI Platform", bootstrapToken: "One-time installer token", bootstrapCreated: "Installation completed", bootstrapTokenInvalid: "The installer token is invalid or setup has already completed.", storeCredentials: "Store these generated credentials securely. They are shown once and cannot be recovered.", loginLink: "Continue to sign in", generatedPassword: "Generated owner password" });
 Object.assign(extraCopy.en, { testConnection: "Test connection and discover", enable: "Enable", disable: "Disable", loadModels: "Load models", connectionTestPassed: "Connection succeeded; discovered models", providerEnabled: "Provider enabled", providerDisabled: "Provider disabled", modelEnabled: "Model enabled", modelDisabled: "Model disabled", noModelsDiscovered: "No models discovered yet.", capabilitiesUnverified: "Capabilities unverified", inputPrice: "Input price / 1M tokens", outputPrice: "Output price / 1M tokens", contextWindow: "Context window", maxOutputTokens: "Max output tokens", documentationUrl: "Pricing/capability documentation URL", privacyReviewed: "I reviewed this model's privacy and data handling." });
+Object.assign(extraCopy.en, { ecosystem: "AI Ecosystem", ecosystemTitle: "AI Ecosystem", ecosystemDesc: "Connect existing gateways and local runtimes. A connection or model is shown as available only after a real, successful check." });
 Object.assign(extraCopy.en, { platformPolicy: "Platform-wide policy", workspacePolicy: "Workspace policy", localModelsEnabled: "Enable local models", customProvidersEnabled: "Allow custom providers", automaticDiscovery: "Allow automatic discovery", automaticRefresh: "Allow automatic refresh", monthlyCostLimit: "Monthly cost limit (USD)", platformPolicySaved: "Platform policy saved." });
 Object.assign(extraCopy.en, { hide: "Hide", show: "Show", modelHidden: "Model hidden from selectors", modelShown: "Model shown in selectors" });
 Object.assign(extraCopy.en, { devices: "Connected devices", workspaces: "Workspaces", pairDevice: "Pair a device", pairingCode: "One-time pairing code", expires: "Expires", revoke: "Revoke", noDevices: "No devices paired.", noWorkspaces: "No workspace records.", workspaceBindingLimit: "To bind real files, configure FREEAI_WORKSPACE_BINDINGS_FILE on the paired Linux runtime with a private local alias-to-path file. Host paths remain local; this screen manages server-side permissions.", runtimeNeedsSignIn: "Sign in to manage local runtimes.", online: "Online", offline: "Offline", revoked: "Revoked", project: "Project", device: "Device", permissions: "Permissions", created: "Created", refresh: "Refresh" });
@@ -93,7 +95,7 @@ function render() {
   document.querySelectorAll(".nav a[data-page]").forEach((link) => link.classList.toggle("active", link.dataset.page === page));
   document.querySelector("#breadcrumb-current").textContent = title;
   document.title = `${title} — Free Online AI Platform`;
-  if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
+  if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "ecosystem") void renderEcosystem(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
   updateAccountButton();
 }
 
@@ -787,6 +789,134 @@ async function toggleProviderModelVisibility(providerId, modelId, visible) {
     showToast(t(visible ? "modelHidden" : "modelShown"));
     await loadProviderModels(providerId);
   } catch (error) { showToast(error.message); }
+}
+
+const ecoNotices = new Map();
+
+function ecoConnectorType(baseUrl) {
+  try {
+    const host = new URL(baseUrl).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    const local = host === "localhost" || host.endsWith(".localhost") || host === "::1" || host === "host.docker.internal" || /^127\.\d+\.\d+\.\d+$/.test(host);
+    return local ? "LOCAL_OPENAI_COMPATIBLE" : "OPENAI_COMPATIBLE";
+  } catch { return "OPENAI_COMPATIBLE"; }
+}
+
+function ecoShowNotice(id, message, ok) {
+  const output = document.querySelector(`#eco-error-${CSS.escape(id)}`);
+  if (!output) return;
+  output.textContent = message;
+  output.classList.toggle("hidden", !message);
+  output.style.color = ok ? "var(--green)" : "";
+}
+
+async function renderEcosystem() {
+  renderSection("ecosystem", t("ecosystemTitle"), "⌬");
+  const section = content.querySelector(".section-status");
+  if (!authState) { section.insertAdjacentHTML("beforeend", `<button class="primary-button" id="ecosystem-sign-in">${escapeHtml(t("signIn"))}</button>`); document.querySelector("#ecosystem-sign-in").addEventListener("click", () => openAuth("login")); return; }
+  try {
+    const result = await apiRequest("/api/v1/ecosystem/systems");
+    if (!section.isConnected) return;
+    section.innerHTML = `<h2>${escapeHtml(result.items.length)} connected systems</h2><p>Connect a gateway or local runtime that already runs somewhere you control. The platform does not install or start it. A connection test only lists models; it never runs inference. Being listed by a gateway does not make a model free.</p>
+      <form class="provider-create-form" id="eco-create-form"><h2>Add a system</h2>
+        <label>System type<select name="flavor" required><option value="" disabled selected>Choose what is behind the URL</option>${systemChoiceOptions()}</select></label>
+        <input name="name" required minlength="2" maxlength="160" placeholder="Display name" aria-label="Display name"/>
+        <input name="key" required pattern="[a-z0-9][a-z0-9._-]{1,99}" placeholder="Connection label (lowercase, e.g. my-gateway)" aria-label="Connection label"/>
+        <input name="baseUrl" type="url" required placeholder="Endpoint URL, e.g. http://localhost:3001/v1" aria-label="Endpoint URL"/>
+        <input name="apiKey" type="password" autocomplete="new-password" placeholder="Connection key (optional; encrypted, never shown again)" aria-label="Connection key"/>
+        <small>The type is your declaration; the platform cannot confirm what software answers at the URL. The connection starts disabled until a test succeeds.</small>
+        <button class="primary-button" type="submit">Add system</button></form>
+      ${result.items.length ? `<div class="provider-list">${result.items.map(renderSystemCard).join("")}</div>` : `<div class="empty-illustration">⌬</div><h2>No systems connected</h2><p>Add a gateway or local runtime above, then test the connection.</p>`}`;
+    const createForm = section.querySelector("#eco-create-form");
+    createForm.elements.flavor.addEventListener("change", () => {
+      const choice = SYSTEM_CHOICES.find((item) => item.id === createForm.elements.flavor.value);
+      if (choice && !createForm.elements.name.value) createForm.elements.name.value = choice.label;
+      if (choice && !createForm.elements.key.value) createForm.elements.key.value = `${choice.id}-1`;
+    });
+    createForm.addEventListener("submit", ecoCreateSystem);
+    section.querySelectorAll(".eco-test").forEach((button) => button.addEventListener("click", () => ecoTest(button.dataset.id)));
+    section.querySelectorAll(".eco-toggle").forEach((button) => button.addEventListener("click", () => ecoToggle(button.dataset.id, button.dataset.enabled === "true")));
+    section.querySelectorAll(".eco-disconnect").forEach((button) => button.addEventListener("click", () => ecoDisconnect(button.dataset.id)));
+    section.querySelectorAll(".eco-load-models").forEach((button) => button.addEventListener("click", () => ecoLoadModels(button.dataset.id)));
+    section.querySelectorAll(".eco-edit-form").forEach((form) => {
+      if (form.dataset.flavor) form.elements.flavor.value = form.dataset.flavor;
+      form.addEventListener("submit", ecoSaveSystem);
+    });
+    for (const [id, notice] of ecoNotices) { ecoShowNotice(id, notice.message, notice.ok); }
+    ecoNotices.clear();
+  } catch (error) { if (section.isConnected) section.insertAdjacentHTML("beforeend", `<p class="error-state">${escapeHtml(error.message)}</p>`); }
+}
+
+async function ecoCreateSystem(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
+  const body = {
+    key: values.key, name: values.name, baseUrl: values.baseUrl,
+    providerType: ecoConnectorType(values.baseUrl),
+    authenticationType: values.apiKey ? "BEARER" : "NONE",
+    billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN", timeoutMs: 15000, maxRetries: 1,
+    customHeaders: {}, metadata: { gatewayFlavor: values.flavor }, pricingMetadata: {}, privacyMetadata: {},
+    ...(values.apiKey ? { apiKey: values.apiKey } : {}),
+  };
+  try {
+    await apiRequest("/api/v1/providers", { method: "POST", body });
+    form.elements.apiKey.value = "";
+    showToast("System added (disabled). Run a connection test next.");
+    await renderEcosystem();
+  } catch (error) { form.elements.apiKey.value = ""; showToast(error.message); }
+}
+
+async function ecoTest(id) {
+  try {
+    const result = await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}/test-connection`, { method: "POST", body: {} });
+    ecoNotices.set(id, result.available
+      ? { ok: true, message: `Connection check passed: ${result.discoveredModels} model(s) discovered in ${result.latencyMs} ms. No model is free-route eligible until its cost is verified.` }
+      : { ok: false, message: `Connection check failed: ${result.errorCode || "PROVIDER_CONNECTION_FAILED"}` });
+  } catch (error) { ecoNotices.set(id, { ok: false, message: error.message }); }
+  await renderEcosystem();
+  const details = document.querySelector(`.eco-models[data-id="${CSS.escape(id)}"]`);
+  if (details && !document.querySelector(`#eco-error-${CSS.escape(id)}`)?.textContent.includes("failed")) { details.open = true; await ecoLoadModels(id); }
+}
+
+async function ecoToggle(id, enabled) {
+  try {
+    await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}/${enabled ? "disable" : "enable"}`, { method: "POST", body: {} });
+    await renderEcosystem();
+  } catch (error) { ecoShowNotice(id, error.message === "PROVIDER_HEALTH_CHECK_REQUIRED" ? "Enabling needs a successful connection test within the last 5 minutes. Run Test connection first." : error.message, false); }
+}
+
+async function ecoDisconnect(id) {
+  if (!window.confirm("Disconnect this system? Its stored key is deleted and the connection is disabled. Usage records and logs are kept.")) return;
+  try {
+    await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}/revoke-key`, { method: "POST", body: {} });
+    ecoNotices.set(id, { ok: true, message: "Disconnected: key removed, connection disabled. Records are kept." });
+    await renderEcosystem();
+  } catch (error) { ecoShowNotice(id, error.message, false); }
+}
+
+async function ecoSaveSystem(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const id = form.dataset.id;
+  const values = Object.fromEntries(new FormData(form));
+  const body = { name: values.name, baseUrl: values.baseUrl, providerType: ecoConnectorType(values.baseUrl), ...(values.flavor && values.flavor !== form.dataset.flavor ? { metadata: { gatewayFlavor: values.flavor } } : {}) };
+  try {
+    await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}`, { method: "PATCH", body });
+    if (values.apiKey) await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}/rotate-key`, { method: "POST", body: { apiKey: values.apiKey } });
+    form.elements.apiKey.value = "";
+    ecoNotices.set(id, { ok: true, message: "Settings saved. The connection is disabled until you run a new connection test." });
+    await renderEcosystem();
+  } catch (error) { form.elements.apiKey.value = ""; ecoShowNotice(id, error.message, false); }
+}
+
+async function ecoLoadModels(id) {
+  const holder = document.querySelector(`#eco-models-${CSS.escape(id)}`);
+  if (!holder) return;
+  holder.textContent = t("loading");
+  try {
+    const system = await apiRequest(`/api/v1/ecosystem/systems/${encodeURIComponent(id)}`);
+    if (holder.isConnected) holder.innerHTML = renderModelList(system.models);
+  } catch (error) { if (holder.isConnected) holder.textContent = error.message; }
 }
 
 async function renderModels() {
