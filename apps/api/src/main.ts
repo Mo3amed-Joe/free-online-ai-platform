@@ -25,7 +25,7 @@ import { WorkflowApprovalService } from "./modules/workflows/workflow-approval.s
 import { RuntimeManagementService } from "./modules/execution/runtime-management.service";
 import { AuditService } from "./modules/audit/audit.service";
 import { EcosystemService, PrismaEcosystemReader } from "./modules/ecosystem";
-import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES } from "./modules/catalog";
+import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES, SYSTEM_TYPES, INTEGRATION_STATUSES, KEY_REQUIREMENTS } from "./modules/catalog";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
 const identity = new IdentityService();
@@ -93,6 +93,8 @@ const openApi = {
       post: { security: [{ bearerAuth: [] }], summary: "Create a project task", responses: { "201": { description: "Task created" } } },
     },
     "/api/v1/catalog/providers": { get: { security: [{ bearerAuth: [] }], summary: "Search the provider directory (directory only; no free-tier or identity verification implied)", responses: { "200": { description: "Catalog page with facets" } } } },
+    "/api/v1/ecosystem/detect/local-runtimes": { post: { security: [{ bearerAuth: [] }], summary: "Detect already-running local model servers on the API host loopback (read-only; identity unverified)", responses: { "200": { description: "Detected servers" } } } },
+    "/api/v1/ecosystem/detect/coding-agents": { post: { security: [{ bearerAuth: [] }], summary: "Detect coding-agent executables on the API host PATH (never runs a task)", responses: { "200": { description: "Detected agents" } } } },
     "/api/v1/ecosystem/systems": { get: { security: [{ bearerAuth: [] }], summary: "List connected external AI systems with verified connection state and cost basis", responses: { "200": { description: "Systems; no credentials are returned" } } } },
     "/api/v1/ecosystem/systems/{systemId}": { get: { security: [{ bearerAuth: [] }], summary: "System detail with per-model cost source and free-route eligibility", responses: { "200": { description: "System and models" }, "404": { description: "Unknown system" } } } },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
@@ -766,6 +768,9 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       category: z.enum(CATALOG_CATEGORIES).optional(),
       accessModel: z.enum(ACCESS_MODELS).optional(),
       connectorState: z.enum(CONNECTOR_STATES).optional(),
+      systemType: z.enum(SYSTEM_TYPES).optional(),
+      integrationStatus: z.enum(INTEGRATION_STATUSES).optional(),
+      keyRequirement: z.enum(KEY_REQUIREMENTS).optional(),
       limit: z.coerce.number().int().min(1).max(200).optional(),
       offset: z.coerce.number().int().min(0).optional(),
     }).strict().parse(Object.fromEntries(url.searchParams));
@@ -777,6 +782,16 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const entry = catalog.get(catalogMatch[1]!);
     if (!entry) { send(response, 404, { code: "CATALOG_ENTRY_NOT_FOUND", message: "Catalog entry not found", requestId, retryable: false }, requestId); return; }
     send(response, 200, entry, requestId);
+    return;
+  }
+  if (path === "/api/v1/ecosystem/detect/local-runtimes" && method === "POST") {
+    requireActorCsrf(request, actor);
+    send(response, 200, await ecosystem.detectRuntimes(actor), requestId);
+    return;
+  }
+  if (path === "/api/v1/ecosystem/detect/coding-agents" && method === "POST") {
+    requireActorCsrf(request, actor);
+    send(response, 200, await ecosystem.detectAgents(actor), requestId);
     return;
   }
   if (path === "/api/v1/ecosystem/systems" && method === "GET") {

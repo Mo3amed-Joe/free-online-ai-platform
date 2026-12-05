@@ -1,5 +1,8 @@
 import { resolveSystem, type SystemKind } from "../providers/gateway-systems";
 import { readProviderOfferMetadata } from "../providers/provider-ecosystem.schemas";
+import { classifyCost, type CostClass } from "../providers/cost-class";
+import { detectCodingAgents, type DetectedAgent } from "./coding-agent-detector";
+import { detectLocalRuntimes, type DetectedRuntime } from "./local-runtime-detector";
 
 /** Same freshness window the gateway uses before it will route to a provider. */
 export const HEALTH_FRESHNESS_MS = 5 * 60_000;
@@ -45,7 +48,10 @@ export interface EcosystemAuthorizer { assertPermission(tenantId: string, userId
 
 export type ConnectionState = "NEVER_TESTED" | "VERIFIED" | "STALE" | "FAILED";
 
+export { COST_CLASSES, classifyCost, type CostClass } from "../providers/cost-class";
+
 export interface ModelCostView {
+  costClass: CostClass;
   modelId: string;
   displayName: string;
   enabled: boolean;
@@ -168,6 +174,7 @@ export class EcosystemService {
         blockedBy.push(expired ? "COST_EVIDENCE_EXPIRED" : "COST_EVIDENCE_MISSING");
       }
       return {
+        costClass: classifyCost({ billingMode: model.billingMode, freeTierStatus: model.freeTierStatus, evidenceVerified: verified, selfHostedAllowed: system.selfHostedOffersAllowed }),
         modelId: model.modelId,
         displayName: model.displayName,
         enabled: model.enabled,
@@ -184,6 +191,18 @@ export class EcosystemService {
         freeRoute: { eligible: blockedBy.length === 0, blockedBy },
       };
     });
+  }
+
+  /** Loopback probe on the API host. Read-only; starts and installs nothing. */
+  async detectRuntimes(actor: EcosystemActor, options: Parameters<typeof detectLocalRuntimes>[0] = {}): Promise<{ items: DetectedRuntime[]; scope: "API_HOST_LOOPBACK" }> {
+    await this.authorize(actor);
+    return { items: await detectLocalRuntimes(options), scope: "API_HOST_LOOPBACK" };
+  }
+
+  /** PATH scan on the API host. Never launches an agent on a task. */
+  async detectAgents(actor: EcosystemActor, options: Parameters<typeof detectCodingAgents>[0] = {}): Promise<{ items: DetectedAgent[]; scope: "API_HOST_PATH" }> {
+    await this.authorize(actor);
+    return { items: await detectCodingAgents(options), scope: "API_HOST_PATH" };
   }
 
   private async authorize(actor: EcosystemActor) {

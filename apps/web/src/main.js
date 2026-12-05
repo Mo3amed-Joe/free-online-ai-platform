@@ -1,6 +1,6 @@
 import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
-import { renderSystemCard, renderModelList, systemChoiceOptions } from "./ecosystem-view.js";
+import { renderSystemCard, renderModelList, systemChoiceOptions, SYSTEM_CHOICES, explainError, renderDirectoryRows, renderDetectedRuntimes, renderDetectedAgents } from "./ecosystem-view.js";
 
 const pages = ["dashboard", "projects", "agents", "models", "providers", "ecosystem", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
@@ -825,7 +825,9 @@ async function renderEcosystem() {
         <input name="apiKey" type="password" autocomplete="new-password" placeholder="Connection key (optional; encrypted, never shown again)" aria-label="Connection key"/>
         <small>The type is your declaration; the platform cannot confirm what software answers at the URL. The connection starts disabled until a test succeeds.</small>
         <button class="primary-button" type="submit">Add system</button></form>
-      ${result.items.length ? `<div class="provider-list">${result.items.map(renderSystemCard).join("")}</div>` : `<div class="empty-illustration">⌬</div><h2>No systems connected</h2><p>Add a gateway or local runtime above, then test the connection.</p>`}`;
+      ${result.items.length ? `<div class="provider-list">${result.items.map(renderSystemCard).join("")}</div>` : `<div class="empty-illustration">⌬</div><h2>No systems connected</h2><p>Add a gateway or local runtime above, then test the connection.</p>`}
+      <div class="provider-create-form" id="eco-detect"><h2>Detect what is already installed</h2><small>Looks only at the API host: loopback ports for running model servers, and PATH for coding-agent executables. Nothing is started, installed or run.</small><div class="provider-actions"><button class="text-button" id="eco-detect-runtimes">Detect local model servers</button><button class="text-button" id="eco-detect-agents">Detect coding agents</button></div><div id="eco-detect-output"></div></div>
+      <div class="provider-create-form" id="eco-directory"><h2>Platform directory and integration status</h2><small>The directory is an inventory. A listing is not an integration, and nothing here has been verified against the real service.</small><div class="provider-actions"><input id="eco-dir-q" placeholder="Search" aria-label="Search directory"/><select id="eco-dir-type" aria-label="System type"><option value="">All types</option>${["GATEWAY_SOFTWARE", "HOSTED_GATEWAY", "DIRECT_PROVIDER", "INFERENCE_PROVIDER", "LOCAL_RUNTIME", "CLOUD_AI_PLATFORM", "CODING_AGENT", "MEDIA_PROVIDER", "API_INFRASTRUCTURE", "MCP_SERVER", "CLIENT_TOOL"].map((v) => `<option value="${v}">${v}</option>`).join("")}</select><select id="eco-dir-key" aria-label="Key requirement"><option value="">Any key requirement</option><option value="NO_KEY_POSSIBLE">May need no key</option><option value="CUSTOMER_KEY">Your own key</option><option value="DEPENDS_ON_UPSTREAM">Depends on upstreams</option></select><select id="eco-dir-status" aria-label="Integration status"><option value="">Any status</option>${["DISCOVERED", "UNDER_REVIEW", "IMPLEMENTED", "UNIT_TESTED"].map((v) => `<option value="${v}">${v}</option>`).join("")}</select></div><div id="eco-dir-output"></div></div>`;
     const createForm = section.querySelector("#eco-create-form");
     createForm.elements.flavor.addEventListener("change", () => {
       const choice = SYSTEM_CHOICES.find((item) => item.id === createForm.elements.flavor.value);
@@ -833,6 +835,10 @@ async function renderEcosystem() {
       if (choice && !createForm.elements.key.value) createForm.elements.key.value = `${choice.id}-1`;
     });
     createForm.addEventListener("submit", ecoCreateSystem);
+    section.querySelector("#eco-detect-runtimes").addEventListener("click", () => ecoDetect("local-runtimes", createForm));
+    section.querySelector("#eco-detect-agents").addEventListener("click", () => ecoDetect("coding-agents", createForm));
+    for (const id of ["#eco-dir-q", "#eco-dir-type", "#eco-dir-key", "#eco-dir-status"]) section.querySelector(id).addEventListener(id === "#eco-dir-q" ? "input" : "change", () => ecoLoadDirectory());
+    void ecoLoadDirectory();
     section.querySelectorAll(".eco-test").forEach((button) => button.addEventListener("click", () => ecoTest(button.dataset.id)));
     section.querySelectorAll(".eco-toggle").forEach((button) => button.addEventListener("click", () => ecoToggle(button.dataset.id, button.dataset.enabled === "true")));
     section.querySelectorAll(".eco-disconnect").forEach((button) => button.addEventListener("click", () => ecoDisconnect(button.dataset.id)));
@@ -844,6 +850,34 @@ async function renderEcosystem() {
     for (const [id, notice] of ecoNotices) { ecoShowNotice(id, notice.message, notice.ok); }
     ecoNotices.clear();
   } catch (error) { if (section.isConnected) section.insertAdjacentHTML("beforeend", `<p class="error-state">${escapeHtml(error.message)}</p>`); }
+}
+
+let ecoDirectoryTimer;
+function ecoLoadDirectory() {
+  clearTimeout(ecoDirectoryTimer);
+  ecoDirectoryTimer = setTimeout(async () => {
+    const output = document.querySelector("#eco-dir-output");
+    if (!output) return;
+    const params = new URLSearchParams({ limit: "200" });
+    for (const [id, name] of [["#eco-dir-q", "q"], ["#eco-dir-type", "systemType"], ["#eco-dir-key", "keyRequirement"], ["#eco-dir-status", "integrationStatus"]]) { const value = document.querySelector(id)?.value.trim(); if (value) params.set(name, value); }
+    try { const page = await apiRequest(`/api/v1/catalog/providers?${params}`); if (output.isConnected) output.innerHTML = `<small>${escapeHtml(page.total)} match(es)${page.total > page.items.length ? `, showing ${escapeHtml(page.items.length)}` : ""}</small>${renderDirectoryRows(page.items)}`; }
+    catch (error) { if (output.isConnected) output.textContent = explainError(error.message); }
+  }, 200);
+}
+
+async function ecoDetect(kind, createForm) {
+  const output = document.querySelector("#eco-detect-output");
+  output.textContent = t("loading");
+  try {
+    const result = await apiRequest(`/api/v1/ecosystem/detect/${kind}`, { method: "POST", body: {} });
+    output.innerHTML = kind === "local-runtimes" ? renderDetectedRuntimes(result.items) : renderDetectedAgents(result.items);
+    output.querySelectorAll(".eco-use-detected").forEach((button) => button.addEventListener("click", () => {
+      createForm.elements.baseUrl.value = button.dataset.baseUrl;
+      if (button.dataset.flavor) { createForm.elements.flavor.value = button.dataset.flavor; createForm.elements.flavor.dispatchEvent(new Event("change")); }
+      createForm.scrollIntoView({ behavior: "smooth" });
+      showToast("Endpoint filled in. Choose the system type if it is not preselected, then add it.");
+    }));
+  } catch (error) { output.textContent = explainError(error.message); }
 }
 
 async function ecoCreateSystem(event) {

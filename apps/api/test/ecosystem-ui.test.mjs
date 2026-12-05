@@ -72,3 +72,30 @@ test("known API error codes get readable text; unknown ones pass through escaped
   assert.equal(explainError("SOMETHING_ELSE"), "SOMETHING_ELSE");
   assert.equal(explainError("__proto__"), "__proto__");
 });
+
+test("directory and detection renderers escape hostile data and never imply verification", async () => {
+  const { renderDirectoryRows, renderDetectedRuntimes, renderDetectedAgents } = await import("../../web/src/ecosystem-view.js");
+  const evil = '<img src=x onerror=alert(1)>';
+  const rows = renderDirectoryRows([{ name: evil, integration: { systemType: evil, keyRequirement: "CUSTOMER_KEY", status: "IMPLEMENTED", statusBasis: evil, blockedOn: "AWAITING_USER_CREDENTIALS", verification: { mockTested: true, realVerified: false } } }]);
+  assert.ok(!rows.includes("<img"));
+  assert.match(rows, /not verified against the real service/);
+  assert.match(rows, /tested with mocks only/);
+  const runtimes = renderDetectedRuntimes([{ endpoint: evil, baseUrl: evil, candidates: [evil], modelCount: 1, models: [evil] }]);
+  assert.ok(!runtimes.includes("<img"));
+  assert.match(runtimes, /identity not verified/);
+  assert.match(renderDetectedRuntimes([]), /Nothing was started or installed/);
+  const agents = renderDetectedAgents([{ name: evil, installed: true, command: evil, version: evil }]);
+  assert.ok(!agents.includes("<img"));
+  assert.match(agents, /Running tasks is not available yet/);
+});
+
+test("every ecosystem-view export that main.js uses is imported (undefined identifiers only fail at runtime)", async () => {
+  const view = await import("../../web/src/ecosystem-view.js");
+  const main = readFileSync(new URL("../../web/src/main.js", import.meta.url), "utf8");
+  const importLine = main.split("\n").find((line) => line.includes('from "./ecosystem-view.js"')) ?? "";
+  const body = main.replace(importLine, "");
+  for (const name of Object.keys(view)) {
+    const definedLocally = new RegExp(`(?:function|const|let)\\s+${name}\\b`).test(body);
+    if (!definedLocally && new RegExp(`\\b${name}\\b`).test(body)) assert.ok(importLine.includes(name), `${name} is used in main.js but not imported`);
+  }
+});

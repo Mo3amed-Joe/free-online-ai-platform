@@ -7,6 +7,19 @@ import type {
   ProviderRequestScope,
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
+import { classifyCost } from "./cost-class";
+
+export interface RoutingDecision {
+  requestedModel: string;
+  resolvedModel: string;
+  gateway: string | null;
+  providerKey: string;
+  accessMode: "LOCAL_RUNTIME" | "GATEWAY" | "REMOTE_PROVIDER";
+  billingSource: string;
+  costClass: string;
+  policy: "FREE_ONLY";
+  routingReason: "EXPLICIT_PROVIDER_AND_MODEL";
+}
 
 export interface GatewayUsageRecorder {
   record(input: {
@@ -21,6 +34,8 @@ export interface GatewayUsageRecorder {
     durationMs: number;
     usage?: ProviderExecutionResult["usage"];
     routing?: ProviderExecutionResult["routing"];
+    /** What was asked for, what policy resolved it to, and why. Never contains credentials. */
+    decision?: RoutingDecision;
     errorCode?: string;
   }): Promise<void>;
 }
@@ -87,6 +102,17 @@ export class UnifiedGatewayService {
     }
 
     const credential = await this.credentials.resolve(provider.secretReference, scope);
+    const decision: RoutingDecision = {
+      requestedModel: input.modelKey,
+      resolvedModel: input.modelKey,
+      gateway: provider.aggregatorGateway === true ? provider.gatewayFlavor ?? "UNDECLARED" : null,
+      providerKey: provider.key,
+      accessMode: provider.selfHostedOffersAllowed === true ? "LOCAL_RUNTIME" : provider.aggregatorGateway === true ? "GATEWAY" : "REMOTE_PROVIDER",
+      billingSource: model.billingMode,
+      costClass: classifyCost({ billingMode: model.billingMode, freeTierStatus: model.freeTierStatus, evidenceVerified: true, selfHostedAllowed: provider.selfHostedOffersAllowed === true }),
+      policy: "FREE_ONLY",
+      routingReason: "EXPLICIT_PROVIDER_AND_MODEL",
+    };
 
     const request: ProviderExecutionRequest = {
       model: input.modelKey,
@@ -128,6 +154,7 @@ export class UnifiedGatewayService {
         operation: input.operation,
         ...(scope.taskId ? { taskId: scope.taskId } : {}),
         success: false,
+        decision,
         durationMs: Date.now() - started,
         errorCode: normalizedError instanceof Error
           ? normalizedError.message
@@ -147,6 +174,7 @@ export class UnifiedGatewayService {
       operation: input.operation,
       ...(scope.taskId ? { taskId: scope.taskId } : {}),
       success: true,
+      decision,
       durationMs: Date.now() - started,
       ...(result.usage ? { usage: result.usage } : {}),
       ...(result.routing ? { routing: result.routing } : {}),

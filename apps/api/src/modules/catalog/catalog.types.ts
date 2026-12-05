@@ -64,6 +64,9 @@ export interface CatalogQuery {
   category?: CatalogCategory | undefined;
   accessModel?: CatalogAccessModel | undefined;
   connectorState?: CatalogConnectorState | undefined;
+  systemType?: string | undefined;
+  integrationStatus?: string | undefined;
+  keyRequirement?: string | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
 }

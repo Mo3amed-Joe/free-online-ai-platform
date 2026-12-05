@@ -10,6 +10,10 @@ export const SYSTEM_CHOICES = Object.freeze([
   { id: "vllm", label: "vLLM", kind: "LOCAL_RUNTIME" },
   { id: "sglang", label: "SGLang", kind: "LOCAL_RUNTIME" },
   { id: "llama-cpp", label: "llama.cpp", kind: "LOCAL_RUNTIME" },
+  { id: "localai", label: "LocalAI", kind: "LOCAL_RUNTIME" },
+  { id: "jan", label: "Jan", kind: "LOCAL_RUNTIME" },
+  { id: "koboldcpp", label: "KoboldCpp", kind: "LOCAL_RUNTIME" },
+  { id: "text-generation-inference", label: "Text Generation Inference", kind: "LOCAL_RUNTIME" },
 ]);
 
 const KIND_LABELS = {
@@ -122,7 +126,7 @@ export function renderModelRow(model) {
     cost.verifiedAt ? `verified ${formatTime(cost.verifiedAt)}` : null,
     cost.expiresAt ? `expires ${formatTime(cost.expiresAt)}` : null,
   ].filter(Boolean).join(" · ");
-  return `<article class="provider-model eco-model"><div><strong>${escapeHtml(model.displayName)}</strong><small>${escapeHtml(model.modelId)} · ${escapeHtml(model.billingMode)} · ${escapeHtml(model.freeTierStatus)} · ${model.enabled ? "enabled" : "not enabled"}</small><small>${escapeHtml(detail)}</small><small>${model.freeRoute.eligible ? "Eligible for the free route" : "Blocked from the free route:"}</small>${blockers ? `<ul class="eco-blockers">${blockers}</ul>` : ""}</div></article>`;
+  return `<article class="provider-model eco-model"><div><strong>${escapeHtml(model.displayName)}</strong><small>Cost class: ${escapeHtml(model.costClass || "UNKNOWN_COST")}</small><small>${escapeHtml(model.modelId)} · ${escapeHtml(model.billingMode)} · ${escapeHtml(model.freeTierStatus)} · ${model.enabled ? "enabled" : "not enabled"}</small><small>${escapeHtml(detail)}</small><small>${model.freeRoute.eligible ? "Eligible for the free route" : "Blocked from the free route:"}</small>${blockers ? `<ul class="eco-blockers">${blockers}</ul>` : ""}</div></article>`;
 }
 
 export function renderModelList(models) {
@@ -140,4 +144,24 @@ const ERROR_LABELS = {
 
 export function explainError(message) {
   return Object.hasOwn(ERROR_LABELS, message) ? ERROR_LABELS[message] : message;
+}
+
+const KEY_LABELS = { NO_KEY_POSSIBLE: "May need no key (local)", CUSTOMER_KEY: "Your own key/account", DEPENDS_ON_UPSTREAM: "Depends on the upstreams you attach", NOT_APPLICABLE: "Not a model source", UNKNOWN: "Unknown" };
+const BLOCK_ON_LABELS = { AWAITING_USER_CREDENTIALS: "Waiting for your credentials", AWAITING_RUNTIME_APPROVAL: "Needs the software running / your approval", ADAPTER_NOT_IMPLEMENTED: "No adapter yet", IDENTITY_RESEARCH_REQUIRED: "Identity needs research" };
+
+export function renderDirectoryRows(items) {
+  if (!items.length) return "<p>No directory entries match.</p>";
+  return `<div class="model-table">${items.map((entry) => {
+    const i = entry.integration;
+    return `<article class="model-row eco-directory-row"><strong>${escapeHtml(entry.name)}</strong><span>${escapeHtml(i.systemType)} · ${escapeHtml(label(KEY_LABELS, i.keyRequirement))}</span><small>Integration: ${escapeHtml(i.status)}${i.verification.mockTested ? " (tested with mocks only)" : ""} · not verified against the real service</small><small>${escapeHtml(i.statusBasis)}</small>${i.blockedOn ? `<small>${escapeHtml(label(BLOCK_ON_LABELS, i.blockedOn))}</small>` : ""}</article>`;
+  }).join("")}</div>`;
+}
+
+export function renderDetectedRuntimes(items) {
+  if (!items.length) return "<p>No local model server answered on the API host's loopback ports. Nothing was started or installed.</p>";
+  return items.map((item) => `<article class="provider-model"><div><strong>${escapeHtml(item.endpoint)}</strong><small>Possible: ${escapeHtml(item.candidates.join(", "))} (identity not verified; you declare the type)</small><small>${escapeHtml(item.modelCount)} model(s)${item.models.length ? `: ${escapeHtml(item.models.slice(0, 5).join(", "))}` : ""}</small></div><button class="text-button eco-use-detected" data-base-url="${escapeHtml(item.baseUrl)}" data-flavor="${escapeHtml(item.candidates.length === 1 ? item.candidates[0] : "")}">Use in the form</button></article>`).join("");
+}
+
+export function renderDetectedAgents(items) {
+  return items.map((item) => `<article class="provider-model"><div><strong>${escapeHtml(item.name)}</strong><small>${item.installed ? `Found on the API host PATH as "${escapeHtml(item.command)}"` : "Not found on the API host PATH"}${item.version ? ` · ${escapeHtml(item.version)}` : ""}</small><small>Authentication and headless support unknown. Running tasks is not available yet.</small></div></article>`).join("");
 }

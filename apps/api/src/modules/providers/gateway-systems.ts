@@ -31,6 +31,10 @@ const FLAVOR_LIST: readonly FlavorDefinition[] = [
   { id: "vllm", label: "vLLM", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
   { id: "sglang", label: "SGLang", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
   { id: "llama-cpp", label: "llama.cpp", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
+  { id: "localai", label: "LocalAI", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
+  { id: "jan", label: "Jan", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
+  { id: "koboldcpp", label: "KoboldCpp", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
+  { id: "text-generation-inference", label: "Text Generation Inference", systemKind: "LOCAL_RUNTIME", aggregator: false, selfHostedOffers: true },
 ];
 
 export const SYSTEM_FLAVORS: ReadonlyMap<string, FlavorDefinition> = new Map(FLAVOR_LIST.map((flavor) => [flavor.id, flavor]));
