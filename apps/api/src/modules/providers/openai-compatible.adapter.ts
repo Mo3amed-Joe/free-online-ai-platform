@@ -13,7 +13,7 @@ import type { FetchLike } from "./safe-http";
 
 export class OpenAICompatibleAdapter implements ProviderAdapter {
   readonly providerKey: string;
-  private readonly operations = new Set(["CHAT", "STRUCTURED", "EMBEDDINGS", "CHAT_STREAM"]);
+  private readonly operations = new Set(["CHAT", "STRUCTURED", "EMBEDDINGS", "CHAT_STREAM", "IMAGE"]);
   private readonly baseUrl: URL;
 
   constructor(
@@ -81,6 +81,22 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
         ...(normalizedUsage ? { usage: normalizedUsage } : {}),
         ...(routing ? { routing } : {}),
       };
+    }
+
+    if (request.operation === "IMAGE") {
+      if (typeof request.input !== "string" || !request.input.trim() || request.input.length > 4000) throw new Error("PROVIDER_INPUT_REQUIRED");
+      const body: Record<string, unknown> = { model: request.model, prompt: request.input };
+      const p = request.parameters;
+      for (const key of Object.keys(p)) if (!["n", "size", "response_format", "quality", "style"].includes(key)) throw new Error("PROVIDER_PARAMETER_UNSUPPORTED");
+      if (p.n !== undefined) { if (typeof p.n !== "number" || !Number.isInteger(p.n) || p.n < 1 || p.n > 4) throw new Error("PROVIDER_PARAMETER_UNSUPPORTED"); body.n = p.n; }
+      if (p.size !== undefined) { if (typeof p.size !== "string" || !/^\d{2,4}x\d{2,4}$/.test(p.size)) throw new Error("PROVIDER_PARAMETER_UNSUPPORTED"); body.size = p.size; }
+      if (p.response_format !== undefined) { if (p.response_format !== "url" && p.response_format !== "b64_json") throw new Error("PROVIDER_PARAMETER_UNSUPPORTED"); body.response_format = p.response_format; }
+      for (const key of ["quality", "style"]) if (p[key] !== undefined) { if (typeof p[key] !== "string" || !/^[a-z0-9_-]{1,30}$/i.test(p[key] as string)) throw new Error("PROVIDER_PARAMETER_UNSUPPORTED"); body[key] = p[key]; }
+      const envelope = await this.request("images/generations", body, credential, request.signal);
+      const images = array(envelope.payload.data).map((item) => { const o = object(item); return typeof o.b64_json === "string" ? { b64_json: o.b64_json } : typeof o.url === "string" ? { url: o.url } : null; }).filter(Boolean);
+      if (!images.length) throw new Error("PROVIDER_RESPONSE_INVALID");
+      const routing = normalizeRoutingMetadata(envelope.headers);
+      return { output: images, ...(routing ? { routing } : {}) };
     }
 
     if (request.operation === "EMBEDDINGS") {

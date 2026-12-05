@@ -171,3 +171,24 @@ test("openai-compatible streaming yields deltas, stops at [DONE] and reports usa
   assert.deepEqual(events.at(-1), { type: "done", finishReason: "stop", providerRequestId: "o1", usage: { inputTokens: 3, outputTokens: 2, totalTokens: 5 } });
   const body = JSON.parse(f.calls[0].init.body); assert.equal(body.stream, true); assert.equal(f.calls[0].init.headers.authorization, `Bearer ${SECRET}`);
 });
+
+// ---------------- Image generation (OpenAI-compatible /images/generations) ----------------
+test("image: strict parameters, header auth, normalized output, no unknown fields forwarded", async () => {
+  const f = fake(() => ({ json: { data: [{ url: "https://img.example/a.png", revised_prompt: "ignored" }, { b64_json: "QUJD" }, { nothing: 1 }] } }));
+  const a = new OpenAICompatibleAdapter("gw", "https://gw.example.com/v1", f.fetcher, {}, PUBLIC);
+  assert.equal(a.supports("IMAGE"), true);
+  const r = await a.execute({ model: "img1", operation: "IMAGE", input: "a red cube", parameters: { n: 2, size: "512x512", response_format: "url" }, requestId: "r" }, SECRET);
+  assert.deepEqual(r.output, [{ url: "https://img.example/a.png" }, { b64_json: "QUJD" }]);
+  assert.equal(f.calls[0].url, "https://gw.example.com/v1/images/generations");
+  assert.deepEqual(JSON.parse(f.calls[0].init.body), { model: "img1", prompt: "a red cube", n: 2, size: "512x512", response_format: "url" });
+  assert.ok(!f.calls[0].url.includes(SECRET) && !f.calls[0].init.body.includes(SECRET));
+});
+test("image: rejects bad prompts and parameters before any request, and empty results", async () => {
+  const f = fake(() => ({ json: { data: [] } }));
+  const a = new OpenAICompatibleAdapter("gw", "https://gw.example.com/v1", f.fetcher, {}, PUBLIC);
+  const run = (input, parameters = {}) => a.execute({ model: "m", operation: "IMAGE", input, parameters, requestId: "r" }, SECRET);
+  for (const input of [undefined, "", "   ", 5, "x".repeat(4001)]) await assert.rejects(run(input), /PROVIDER_INPUT_REQUIRED/);
+  for (const p of [{ n: 0 }, { n: 5 }, { n: 1.5 }, { size: "big" }, { size: "1x1" }, { response_format: "file" }, { quality: "a b" }, { user: "u" }, { callback_url: "http://x" }]) await assert.rejects(run("ok", p), /PROVIDER_PARAMETER_UNSUPPORTED/);
+  assert.equal(f.calls.length, 0);
+  await assert.rejects(run("ok"), /PROVIDER_RESPONSE_INVALID/);
+});

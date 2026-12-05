@@ -29,7 +29,8 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Desktop shell | Partial | Electron shell configured; installers not built, unsigned |
 | npm CLI package | Not published | `free-ai` runs from the repository today |
 | Key/quota dashboard | Planned | The quota ledger API exists; no screen yet |
-| Image, audio, video providers | Planned | |
+| Image generation (OpenAI-compatible) | Implemented | Adapter operation `IMAGE` via `/images/generations`, routed under the free-only policy; mock-tested only; no console screen |
+| Audio, transcription and video providers | Planned | |
 | MCP server | Implemented | `POST /p/{projectId}/v1/mcp`, one `chat` tool via the free-only router; unit-tested only |
 | MCP client, tool discovery and tool permissions | Planned | |
 | Coding-agent task execution | Planned | Detection exists, execution does not |

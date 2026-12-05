@@ -68,7 +68,8 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | Sandboxed execution runtime | Partial (Linux, Bubblewrap) |
 | Desktop shell (Electron) | Partial (unsigned, not published) |
 | MCP server (`POST /p/{projectId}/v1/mcp`, one `chat` tool through the free-only router) | Implemented; unit-tested only |
-| Image / audio / video, coding-agent execution, quota dashboard, paid section | **Not built** |
+| Image generation through OpenAI-compatible endpoints (adapter operation `IMAGE`) | Implemented; mock-tested only; no console screen |
+| Audio, transcription, video, coding-agent execution, quota dashboard, paid section | **Not built** |
 
 Full matrix with notes: [docs/overview/status.md](docs/overview/status.md).
 
@@ -202,7 +203,7 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 | Execution runtime (Bubblewrap) | Linux only |
 | Web console | Partial; no chat, no quota dashboard |
 | Quota dashboard (the ledger API exists) | Not built |
-| Image/audio/video | Not built |
+| Audio, transcription, video | Not built |
 | MCP client and tool permissions (server-side `chat` tool only exists) | Not built |
 | `free-ai chat` one-shot prompt through a running platform with a project API token | Implemented; tested against a mock server |
 | Chat window in the console and desktop, interactive terminal chat (the durable conversation API exists) | Not built |
