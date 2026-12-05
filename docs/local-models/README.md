@@ -22,4 +22,4 @@ When the platform runs in Docker, `127.0.0.1` is the container, not your host; u
 
 ## Connect
 
-Add a connection with a local runtime type and the runtime's OpenAI-compatible `/v1` URL. A key is optional for most. Test, discover models and enable as in [First use](../getting-started/first-use.md). Models served locally get cost class `LOCAL`, which is eligible for the free route.
+Add a connection with a local runtime type and the runtime's OpenAI-compatible `/v1` URL. A key is optional for most. Test, discover models and enable as in [First use](../getting-started/first-use.md). A local runtime may be classified as self-hosted/local after its type and endpoint are declared and the connection is tested. Detection alone does not prove identity or route eligibility; review the model's recorded cost class and blockers in the UI.
