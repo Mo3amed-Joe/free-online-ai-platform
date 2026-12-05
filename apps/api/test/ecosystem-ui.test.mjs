@@ -99,3 +99,12 @@ test("every ecosystem-view export that main.js uses is imported (undefined ident
     if (!definedLocally && new RegExp(`\\b${name}\\b`).test(body)) assert.ok(importLine.includes(name), `${name} is used in main.js but not imported`);
   }
 });
+
+test("model rows offer a per-model enable/disable control that is escaped and only shown for a known system", () => {
+  const evil = '"><img src=x onerror=alert(1)>';
+  const model = { modelId: evil, displayName: "m", enabled: false, billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN", cost: { basis: "UNKNOWN", provenance: null, upstreamProviderId: null, officialEvidenceCount: 0, verifiedAt: null, expiresAt: null }, freeRoute: { eligible: false, blockedBy: [] } };
+  const withSystem = renderModelRow(model, "sys-1");
+  assert.ok(withSystem.includes("Enable model") && withSystem.includes('data-enabled="false"') && !withSystem.includes("<img"));
+  assert.ok(renderModelRow({ ...model, enabled: true }, "sys-1").includes("Disable model"));
+  assert.ok(!renderModelRow(model).includes("eco-model-toggle"));
+});

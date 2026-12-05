@@ -115,7 +115,7 @@ export function renderSystemCard(system) {
   </article>`;
 }
 
-export function renderModelRow(model) {
+export function renderModelRow(model, systemId) {
   const blockers = model.freeRoute.blockedBy.map((code) => `<li>${escapeHtml(label(BLOCK_LABELS, code))}</li>`).join("");
   const cost = model.cost;
   const detail = [
@@ -126,11 +126,11 @@ export function renderModelRow(model) {
     cost.verifiedAt ? `verified ${formatTime(cost.verifiedAt)}` : null,
     cost.expiresAt ? `expires ${formatTime(cost.expiresAt)}` : null,
   ].filter(Boolean).join(" · ");
-  return `<article class="provider-model eco-model"><div><strong>${escapeHtml(model.displayName)}</strong><small>Cost class: ${escapeHtml(model.costClass || "UNKNOWN_COST")}</small><small>${escapeHtml(model.modelId)} · ${escapeHtml(model.billingMode)} · ${escapeHtml(model.freeTierStatus)} · ${model.enabled ? "enabled" : "not enabled"}</small><small>${escapeHtml(detail)}</small><small>${model.freeRoute.eligible ? "Eligible for the free route" : "Blocked from the free route:"}</small>${blockers ? `<ul class="eco-blockers">${blockers}</ul>` : ""}</div></article>`;
+  return `<article class="provider-model eco-model"><div><strong>${escapeHtml(model.displayName)}</strong><small>Cost class: ${escapeHtml(model.costClass || "UNKNOWN_COST")}</small><small>${escapeHtml(model.modelId)} · ${escapeHtml(model.billingMode)} · ${escapeHtml(model.freeTierStatus)} · ${model.enabled ? "enabled" : "not enabled"}</small><small>${escapeHtml(detail)}</small><small>${model.freeRoute.eligible ? "Eligible for the free route" : "Blocked from the free route:"}</small>${blockers ? `<ul class="eco-blockers">${blockers}</ul>` : ""}${systemId ? `<small class="eco-model-error" role="status"></small>` : ""}</div>${systemId ? `<button class="text-button eco-model-toggle" data-system="${escapeHtml(systemId)}" data-model="${escapeHtml(model.modelId)}" data-enabled="${model.enabled ? "true" : "false"}">${model.enabled ? "Disable model" : "Enable model"}</button>` : ""}</article>`;
 }
 
-export function renderModelList(models) {
-  return models.length ? models.map(renderModelRow).join("") : "<p>No models discovered. Run a connection test to discover them.</p>";
+export function renderModelList(models, systemId) {
+  return models.length ? models.map((model) => renderModelRow(model, systemId)).join("") : "<p>No models discovered. Run a connection test to discover them.</p>";
 }
 
 const ERROR_LABELS = {

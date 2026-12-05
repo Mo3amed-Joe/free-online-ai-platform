@@ -980,7 +980,15 @@ async function ecoLoadModels(id) {
   holder.textContent = t("loading");
   try {
     const system = await apiRequest(`/api/v1/ecosystem/systems/${encodeURIComponent(id)}`);
-    if (holder.isConnected) holder.innerHTML = renderModelList(system.models);
+    if (!holder.isConnected) return;
+    holder.innerHTML = renderModelList(system.models, id);
+    holder.querySelectorAll(".eco-model-toggle").forEach((button) => button.addEventListener("click", async () => {
+      const note = button.parentElement.querySelector(".eco-model-error");
+      try {
+        await apiRequest(`/api/v1/providers/${encodeURIComponent(button.dataset.system)}/models/${encodeURIComponent(button.dataset.model)}/${button.dataset.enabled === "true" ? "disable" : "enable"}`, { method: "POST", body: {} });
+        await ecoLoadModels(id);
+      } catch (error) { if (note) note.textContent = explainError(error.message); }
+    }));
   } catch (error) { if (holder.isConnected) holder.textContent = error.message; }
 }
 
