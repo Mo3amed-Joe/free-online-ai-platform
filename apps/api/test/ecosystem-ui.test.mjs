@@ -108,3 +108,14 @@ test("model rows offer a per-model enable/disable control that is escaped and on
   assert.ok(renderModelRow({ ...model, enabled: true }, "sys-1").includes("Disable model"));
   assert.ok(!renderModelRow(model).includes("eco-model-toggle"));
 });
+
+test("quota panel escapes values, states that limits are declared, and builds a replacement body", async () => {
+  const { renderQuotaPanel, quotaLimitsBody } = await import("../../web/src/ecosystem-view.js");
+  const evil = '"><img src=x onerror=alert(1)>';
+  const status = { limits: [{ modelKey: evil, metric: "REQUESTS", period: "DAY", limitValue: 10, used: 4, remaining: 6, windowStart: "2026-12-05T00:00:00.000Z", resetsAt: "2026-12-06T00:00:00.000Z", source: "USER_DECLARED" }, { modelKey: null, metric: "TOKENS", period: "MONTH", limitValue: 1000, used: 0, remaining: 1000, windowStart: "2026-12-01T00:00:00.000Z", resetsAt: "2027-01-01T00:00:00.000Z", source: "USER_DECLARED" }], usage: { MINUTE: { requests: 0, tokens: 0 }, DAY: { requests: 4, tokens: 9 }, MONTH: { requests: 4, tokens: 9 } } };
+  const html = renderQuotaPanel(status, evil);
+  assert.ok(!html.includes("<img") && html.includes("declared by you") && html.includes("4 / 10 (6 left)") && html.includes("4 requests, 9 tokens"));
+  assert.deepEqual(quotaLimitsBody(status, { remove: 0 }).limits, [{ metric: "TOKENS", period: "MONTH", limitValue: 1000 }]);
+  assert.deepEqual(quotaLimitsBody(status, { add: { metric: "REQUESTS", period: "MINUTE", limitValue: 5 } }).limits.at(-1), { metric: "REQUESTS", period: "MINUTE", limitValue: 5 });
+  assert.equal(quotaLimitsBody(status, { add: { metric: "REQUESTS", period: "MINUTE", limitValue: 5 } }).limits[0].modelKey, evil);
+});

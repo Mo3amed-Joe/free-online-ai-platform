@@ -112,6 +112,7 @@ export function renderSystemCard(system) {
       </form>
     </details>
     <details class="eco-models" data-id="${id}"><summary>Models and cost source</summary><div class="provider-model-list" id="eco-models-${id}"><button class="text-button eco-load-models" data-id="${id}">Load models</button></div></details>
+    <details class="eco-quota" data-id="${id}"><summary>Declared limits and measured usage</summary><div id="eco-quota-${id}"><button class="text-button eco-load-quota" data-id="${id}">Load limits</button></div></details>
   </article>`;
 }
 
@@ -164,4 +165,27 @@ export function renderDetectedRuntimes(items) {
 
 export function renderDetectedAgents(items) {
   return items.map((item) => `<article class="provider-model"><div><strong>${escapeHtml(item.name)}</strong><small>${item.installed ? `Found on the API host PATH as "${escapeHtml(item.command)}"` : "Not found on the API host PATH"}${item.version ? ` · ${escapeHtml(item.version)}` : ""}</small><small>Authentication and headless support unknown. Running tasks is not available yet.</small></div></article>`).join("");
+}
+
+const QUOTA_PERIOD_LABELS = Object.freeze({ MINUTE: "per minute", DAY: "per day", MONTH: "per month" });
+const QUOTA_METRIC_LABELS = Object.freeze({ REQUESTS: "requests", TOKENS: "tokens" });
+
+/** Limits are what the operator declared, not vendor-verified; usage is what this platform measured. */
+export function renderQuotaPanel(status, systemId) {
+  const id = escapeHtml(systemId);
+  const rows = status.limits.map((limit, index) => `<tr><td>${limit.modelKey ? escapeHtml(limit.modelKey) : "all models"}</td><td>${escapeHtml(label(QUOTA_METRIC_LABELS, limit.metric))} ${escapeHtml(label(QUOTA_PERIOD_LABELS, limit.period))}</td><td>${Number(limit.used)} / ${Number(limit.limitValue)} (${Number(limit.remaining)} left)</td><td>resets ${escapeHtml(formatTime(limit.resetsAt))}</td><td><button class="text-button eco-quota-remove" data-id="${id}" data-index="${index}">Remove</button></td></tr>`).join("");
+  const usage = ["MINUTE", "DAY", "MONTH"].map((period) => `${escapeHtml(label(QUOTA_PERIOD_LABELS, period))}: ${Number(status.usage[period]?.requests ?? 0)} requests, ${Number(status.usage[period]?.tokens ?? 0)} tokens`).join(" · ");
+  return `<p><small>Limits are declared by you, not verified with the provider. Usage is measured by this platform only. A request over a limit is refused before it is sent.</small></p>
+    <p><small>Measured: ${usage}</small></p>
+    ${rows ? `<table class="eco-quota-table"><tbody>${rows}</tbody></table>` : "<p>No limits declared.</p>"}
+    <form class="eco-quota-form" data-id="${id}"><label>Metric<select name="metric"><option value="REQUESTS">requests</option><option value="TOKENS">tokens</option></select></label><label>Period<select name="period"><option value="MINUTE">per minute</option><option value="DAY" selected>per day</option><option value="MONTH">per month</option></select></label><label>Limit<input name="limitValue" type="number" min="1" step="1" required/></label><label>Model (optional)<input name="modelKey" maxlength="200" placeholder="all models"/></label><button class="primary-button" type="submit">Add limit</button></form>
+    <small class="eco-quota-error" role="status"></small>`;
+}
+
+/** The PUT body that replaces the declared limits after adding or removing one row. */
+export function quotaLimitsBody(status, change) {
+  const limits = status.limits.map((l) => ({ metric: l.metric, period: l.period, limitValue: l.limitValue, ...(l.modelKey ? { modelKey: l.modelKey } : {}) }));
+  if (change.remove !== undefined) limits.splice(change.remove, 1);
+  if (change.add) limits.push(change.add);
+  return { limits };
 }

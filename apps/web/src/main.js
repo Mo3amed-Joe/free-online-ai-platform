@@ -1,7 +1,7 @@
 import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
 import { iconSvg } from "./icons.js";
-import { renderSystemCard, renderModelList, systemChoiceOptions, SYSTEM_CHOICES, explainError, renderDirectoryRows, renderDetectedRuntimes, renderDetectedAgents } from "./ecosystem-view.js";
+import { renderSystemCard, renderModelList, systemChoiceOptions, SYSTEM_CHOICES, explainError, renderQuotaPanel, quotaLimitsBody, renderDirectoryRows, renderDetectedRuntimes, renderDetectedAgents } from "./ecosystem-view.js";
 
 const pages = ["dashboard", "projects", "agents", "models", "providers", "ecosystem", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
@@ -873,6 +873,7 @@ async function renderEcosystem() {
     section.querySelectorAll(".eco-test").forEach((button) => button.addEventListener("click", () => ecoTest(button.dataset.id)));
     section.querySelectorAll(".eco-toggle").forEach((button) => button.addEventListener("click", () => ecoToggle(button.dataset.id, button.dataset.enabled === "true")));
     section.querySelectorAll(".eco-disconnect").forEach((button) => button.addEventListener("click", () => ecoDisconnect(button.dataset.id)));
+    section.querySelectorAll(".eco-load-quota").forEach((button) => button.addEventListener("click", () => ecoLoadQuota(button.dataset.id)));
     section.querySelectorAll(".eco-load-models").forEach((button) => button.addEventListener("click", () => ecoLoadModels(button.dataset.id)));
     section.querySelectorAll(".eco-edit-form").forEach((form) => {
       if (form.dataset.flavor) form.elements.flavor.value = form.dataset.flavor;
@@ -972,6 +973,28 @@ async function ecoSaveSystem(event) {
     ecoNotices.set(id, { ok: true, message: "Settings saved. The connection is disabled until you run a new connection test." });
     await renderEcosystem();
   } catch (error) { form.elements.apiKey.value = ""; ecoShowNotice(id, explainError(error.message), false); }
+}
+
+async function ecoLoadQuota(id) {
+  const holder = document.querySelector(`#eco-quota-${CSS.escape(id)}`);
+  if (!holder) return;
+  const url = `/api/v1/providers/${encodeURIComponent(id)}/quota`;
+  try {
+    const status = await apiRequest(url);
+    if (!holder.isConnected) return;
+    holder.innerHTML = renderQuotaPanel(status, id);
+    const note = holder.querySelector(".eco-quota-error");
+    const save = async (change) => {
+      try { await apiRequest(url, { method: "PUT", body: quotaLimitsBody(status, change) }); await ecoLoadQuota(id); }
+      catch (error) { note.textContent = explainError(error.message); }
+    };
+    holder.querySelectorAll(".eco-quota-remove").forEach((button) => button.addEventListener("click", () => save({ remove: Number(button.dataset.index) })));
+    holder.querySelector(".eco-quota-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget.elements; const modelKey = form.modelKey.value.trim();
+      void save({ add: { metric: form.metric.value, period: form.period.value, limitValue: Number(form.limitValue.value), ...(modelKey ? { modelKey } : {}) } });
+    });
+  } catch (error) { if (holder.isConnected) holder.textContent = explainError(error.message); }
 }
 
 async function ecoLoadModels(id) {

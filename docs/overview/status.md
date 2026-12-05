@@ -28,7 +28,7 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Web console | Partial | Overview, Projects, Providers, AI Ecosystem, Models policy, Settings, admin pages. Several sections show an honest "not available" state |
 | Desktop shell | Partial | Electron shell configured; installers not built, unsigned |
 | npm CLI package | Not published | `free-ai` runs from the repository today |
-| Key/quota dashboard | Planned | The quota ledger API exists; no screen yet |
+| Declared limits and usage view | Implemented | In each AI Ecosystem card; limits are operator-declared, usage is measured here. Provider-reported remaining quota is not read |
 | Image generation (OpenAI-compatible) | Implemented | Adapter operation `IMAGE` via `/images/generations`, routed under the free-only policy; mock-tested only; no console screen |
 | Audio, transcription and video providers | Planned | |
 | MCP server | Implemented | `POST /p/{projectId}/v1/mcp`, one `chat` tool via the free-only router; unit-tested only |
