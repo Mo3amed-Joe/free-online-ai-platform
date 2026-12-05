@@ -24,6 +24,7 @@ import { WorkflowEngineService } from "./modules/workflows/workflow-engine.servi
 import { WorkflowApprovalService } from "./modules/workflows/workflow-approval.service";
 import { RuntimeManagementService } from "./modules/execution/runtime-management.service";
 import { AuditService } from "./modules/audit/audit.service";
+import { CatalogService, CATALOG_CATEGORIES, CONNECTOR_STATES } from "./modules/catalog";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
 const identity = new IdentityService();
@@ -32,6 +33,7 @@ const projects = new ProjectService();
 const tasks = new TasksService();
 const providerRuntime = createProviderRuntime();
 const providers = providerRuntime.management;
+const catalog = new CatalogService();
 const modelRepository = new PrismaModelRepository();
 const modelSelection = providerRuntime.modelSelection;
 const providerRouter = providerRuntime.router;
@@ -88,6 +90,7 @@ const openApi = {
       get: { security: [{ bearerAuth: [] }], summary: "List project tasks", responses: { "200": { description: "Task list" } } },
       post: { security: [{ bearerAuth: [] }], summary: "Create a project task", responses: { "201": { description: "Task created" } } },
     },
+    "/api/v1/catalog/providers": { get: { security: [{ bearerAuth: [] }], summary: "Search the provider directory (directory only; no free-tier or identity verification implied)", responses: { "200": { description: "Catalog page with facets" } } } },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
     "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
@@ -751,6 +754,24 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   }
   if (taskMatch && method === "POST") {
     send(response, 201, await tasks.create(actor, taskMatch[1]!, await readJson(request)), requestId);
+    return;
+  }
+  if (path === "/api/v1/catalog/providers" && method === "GET") {
+    const params = z.object({
+      q: z.string().max(100).optional(),
+      category: z.enum(CATALOG_CATEGORIES).optional(),
+      connectorState: z.enum(CONNECTOR_STATES).optional(),
+      limit: z.coerce.number().int().min(1).max(200).optional(),
+      offset: z.coerce.number().int().min(0).optional(),
+    }).strict().parse(Object.fromEntries(url.searchParams));
+    send(response, 200, catalog.list(params), requestId);
+    return;
+  }
+  const catalogMatch = path.match(/^\/api\/v1\/catalog\/providers\/([a-z0-9-]{1,80})$/);
+  if (catalogMatch && method === "GET") {
+    const entry = catalog.get(catalogMatch[1]!);
+    if (!entry) { send(response, 404, { code: "CATALOG_ENTRY_NOT_FOUND", message: "Catalog entry not found", requestId, retryable: false }, requestId); return; }
+    send(response, 200, entry, requestId);
     return;
   }
   const providerMatch = path.match(/^\/api\/v1\/providers$/);

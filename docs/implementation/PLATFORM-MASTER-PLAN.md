@@ -14,7 +14,7 @@ Date: 2026-12-05. Companion to `PRODUCTION-GAP-REPORT.md`. Statements below mark
 
 ## 2. Target architecture (reuses existing modular monolith; no new microservices)
 
-1. **Catalog layer (data):** Provider, Category, Endpoint, Connector, Model, ModelOffer, FreeTierEvidence, PricingEvidence, QuotaPolicy, Terms/Retention, Compatibility. ~230 supplied names loaded as DIRECTORY_ONLY seeds with source URL and `verifiedAt`; names you flagged uncertain stay UNVERIFIED.
+1. **Catalog layer (data):** Provider, Category, Endpoint, Connector, Model, ModelOffer, FreeTierEvidence, PricingEvidence, QuotaPolicy, Terms/Retention, Compatibility. 180 supplied names loaded as DIRECTORY_ONLY seeds with source URL and `verifiedAt`; names you flagged uncertain stay UNVERIFIED.
 2. **Connector layer:** one adapter per protocol family behind `ProviderAdapterRegistry` — OpenAI Chat, OpenAI Responses, Anthropic Messages, Gemini, Cohere, Bedrock/Vertex/Azure auth, media (image/video/audio), local servers. States: CATALOG_ONLY → CONFIGURABLE → DISCOVERY_VERIFIED → INFERENCE_VERIFIED → STREAMING_VERIFIED → PRODUCTION_SUPPORTED.
 3. **Gateway + ledger:** `UnifiedGatewayService` with atomic reservation/settlement, idempotency, streaming, circuit breaker. Two billing planes: **FREE** (default, strict) and **PAID** (opt-in).
 4. **Paid section:** separate tenant setting, per-user budget ceiling, explicit per-request/route confirmation policy, own agents ("billing-aware coordinators"), separate ledger and reports. Never reached by free-first routing.
@@ -28,7 +28,7 @@ Date: 2026-12-05. Companion to `PRODUCTION-GAP-REPORT.md`. Statements below mark
 | Phase | Content | Depends on | External need |
 |---|---|---|---|
 | P0 | Cleanup, baseline, CI fix, PR triage | — | owner merges / permits merges |
-| P1 | Catalog schema + import of ~230 names + search UI (T2) | P0 | none |
+| P1 | Catalog schema + import of 180 names + search UI (T2) | P0 | none |
 | P2 | Quota ledger: rebase PR #52, wire gateway, streaming (T4) | P0 | none |
 | P3 | Free-tier evidence pipeline: official-page verification per provider (T2/T3) | P1 | web access to vendor docs |
 | P4 | Native connectors: Anthropic, Gemini, Responses, Cohere first; then generic-OpenAI compatibility tests (T3) | P1,P2 | user API keys for live smoke tests |

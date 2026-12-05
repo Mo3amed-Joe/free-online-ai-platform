@@ -9,8 +9,8 @@ Source: live GitHub state (`origin/main` = `86a5509`, 11 open PRs) plus a local 
 | Prisma models / migrations | 47 / 15 | `schema.prisma`, `migrations/` |
 | REST routes in `apps/api/src/main.ts` | ~34 under `/api/v1` (auth, admin, projects, agents, providers, models, runtime) | grep of route strings |
 | Provider presets in the web app | **19** (OpenRouter, Groq, DeepSeek, Cerebras, Mistral, Fireworks, OpenAI, NVIDIA NIM, xAI, Google AI Studio, Cloudflare Workers AI, FreeLLMAPI, + local LiteLLM/Bifrost/OmniRoute/Ollama/LM Studio/vLLM/SGLang) | `provider-presets.js`; all have `freeTierStatus: UNKNOWN` |
-| Catalog names you supplied | ~230 unique entries across 10 categories | your lists |
-| Preset coverage of that catalog | ~19 of ~230 (about 8%), directory-only coverage 0 beyond presets | computed |
+| Catalog names you supplied | **180 unique entries** (after merging duplicates across lists) in 10 categories; earlier "~230" counted duplicates | `catalog.seed.ts`, measured |
+| Preset coverage of that catalog | 19 of 180 (about 11%); the other 161 are now directory-only entries (P1) | computed |
 | Upstream protocols implemented | OpenAI-compatible Chat/Structured/Embeddings only (`openai-compatible.adapter.ts`, 413 lines); **no streaming code** | grep |
 | Client-facing endpoints `/v1/messages`, `/v1/responses` | **absent** | route grep |
 | Chat/Conversation models | **absent** (no Conversation/Message in 47 models) | schema |
@@ -29,7 +29,7 @@ Done this session (branch only, not on main): versioned encryption keyring + 5 t
 
 ### A. Provider ecosystem (critical)
 1. Directory model: entities Provider, Category, Endpoint, Connector, Model, ModelOffer, Pricing/FreeTier evidence, QuotaPolicy, Terms, Compatibility, with search/filter UI. Currently only presets exist.
-2. Import the ~230 catalog entries as DIRECTORY ONLY with source and verification date; mark uncertain names (NaraRouter, NavyAI, Agnes AI, Routeway, BazaarLink, AINative Studio, DevPass, Kaeso, etc.) UNVERIFIED rather than inventing URLs.
+2. (DONE in P1 for the 180 unique entries, IMPLEMENTED-NOT-VERIFIED over HTTP) Import the catalog entries as DIRECTORY ONLY with source and verification date; mark uncertain names (NaraRouter, NavyAI, Agnes AI, Routeway, BazaarLink, AINative Studio, DevPass, Kaeso, etc.) UNVERIFIED rather than inventing URLs.
 3. Free-tier evidence per offer from official pages with expiry; your own warning applies (GitHub Models, Together AI, Mistral free status changed) — no offer is FREE until verified.
 4. Native adapters: Anthropic Messages, OpenAI Responses, Gemini, Cohere, Bedrock/Vertex/Azure auth schemes; media adapters (image/video/audio); local protocols beyond OpenAI-compatible.
 5. Per-provider contract tests; opt-in live smoke tests. BLOCKED-EXTERNAL: needs your API keys.
@@ -72,4 +72,4 @@ Done this session (branch only, not on main): versioned encryption keyring + 5 t
 
 ## 5. Readiness verdict
 
-PRE-RELEASE. No completion percentage is stated because behavioural verification exists only for the keyring slice. Estimated proportion of the supplied provider/client catalog represented in code today is about 8% (presets only), and none of it is verified against a live provider.
+PRE-RELEASE. No completion percentage is stated because behavioural verification exists only for the keyring slice. Estimated proportion of the supplied provider/client catalog represented in code today is about 11% (presets only), and none of it is verified against a live provider.
