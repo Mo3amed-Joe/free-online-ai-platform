@@ -96,7 +96,7 @@ test("gateway counts usage, enforces declared limits before sending, and never b
   await assert.rejects(g.execute(req, scopeA), /PROVIDER_QUOTA_EXCEEDED/);
   await assert.rejects((async () => { for await (const _ of g.stream(req, scopeA)) { /* */ } })(), /PROVIDER_QUOTA_EXCEEDED/);
   assert.equal(sent(), 2, "nothing was sent once the limit was reached");
-  const broken = { assertWithinLimits: async () => {}, record: async () => { throw new Error("db down"); } };
+  const broken = { reserve: async () => ({ providerId: "p1", modelKey: "m1", reservedTokens: 0, entries: [] }), settle: async () => { throw new Error("db down"); }, release: async () => {} };
   assert.equal((await gateway(broken).g.execute(req, scopeA)).output, "ok");
 });
 test("a failed upstream attempt still counts as a request", async () => {
@@ -110,4 +110,54 @@ test("router falls back to another provider when one is over its declared quota"
   const gateway = { execute: async (r) => { if (r.providerKey === "a") throw new Error("PROVIDER_QUOTA_EXCEEDED"); return { output: "from-b" }; } };
   const out = await new SmartModelRouterService(selection, gateway).execute({ selection: {}, operation: "CHAT", messages: [{ role: "user", content: "x" }], requestId: "r", maxFallbacks: 1 }, scopeA);
   assert.equal(out.providerKey, "b"); assert.equal(out.fallbackCount, 1);
+});
+
+test("router maps IMAGE to the IMAGE_GENERATION capability and rejects AUDIO at validation", async () => {
+  const seenCaps = []; const selection = { select: async (raw) => { seenCaps.push(raw.capabilities); return { model: { key: "img", providerKey: "gw" }, score: 1, reasons: [] }; } };
+  const gateway = { execute: async (r) => ({ output: [{ url: "https://x/y.png" }], op: r.operation }) };
+  const router = new SmartModelRouterService(selection, gateway);
+  const ok = await router.execute({ selection: {}, operation: "IMAGE", input: "a cube", requestId: "r" }, scopeA);
+  assert.deepEqual(seenCaps[0], ["IMAGE_GENERATION"]); assert.equal(ok.result.op, "IMAGE");
+  await assert.rejects(router.execute({ selection: {}, operation: "AUDIO", input: "x", requestId: "r" }, scopeA));
+  assert.equal(seenCaps.length, 1, "AUDIO never reached model selection");
+});
+
+test("concurrent reservations can never overshoot a declared limit", async () => {
+  const q = svc(); await q.setLimits(scopeA, "p1", { limits: [{ metric: "REQUESTS", period: "DAY", limitValue: 5 }, { metric: "TOKENS", period: "DAY", limitValue: 1000 }] });
+  const results = await Promise.allSettled(Array.from({ length: 40 }, () => q.reserve(scopeA, { providerId: "p1", modelKey: "m", estimatedTokens: 100 })));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 5, "only five fit under the request limit");
+  assert.ok(results.filter((r) => r.status === "rejected").every((r) => /PROVIDER_QUOTA_EXCEEDED/.test(r.reason.message)));
+  const s = await q.status(scopeA, "p1");
+  assert.deepEqual(s.usage.DAY, { requests: 5, tokens: 500 });
+});
+
+test("a refused reservation counts nothing in any bucket; the token cap is enforced atomically too", async () => {
+  const q = svc(); await q.setLimits(scopeA, "p1", { limits: [{ metric: "TOKENS", period: "MINUTE", limitValue: 150 }] });
+  await q.reserve(scopeA, { providerId: "p1", modelKey: "m", estimatedTokens: 100 });
+  await assert.rejects(q.reserve(scopeA, { providerId: "p1", modelKey: "m", estimatedTokens: 100 }), /PROVIDER_QUOTA_EXCEEDED/);
+  assert.deepEqual((await q.status(scopeA, "p1")).usage, { MINUTE: { requests: 1, tokens: 100 }, DAY: { requests: 1, tokens: 100 }, MONTH: { requests: 1, tokens: 100 } });
+});
+
+test("settle replaces the estimate with the reported figure, drops it when none was reported, and release gives everything back", async () => {
+  const q = svc();
+  const a = await q.reserve(scopeA, { providerId: "p1", modelKey: "m", estimatedTokens: 200 }); await q.settle(scopeA, a, 37);
+  const b = await q.reserve(scopeA, { providerId: "p1", modelKey: "m", estimatedTokens: 200 }); await q.settle(scopeA, b, undefined);
+  assert.deepEqual((await q.status(scopeA, "p1")).usage.DAY, { requests: 2, tokens: 37 }, "reported tokens only; the unreported estimate is not counted as measured");
+  const c = await q.reserve(scopeA, { providerId: "p1", modelKey: "m", estimatedTokens: 50 }); await q.release(scopeA, c);
+  assert.deepEqual((await q.status(scopeA, "p1")).usage.DAY, { requests: 2, tokens: 37 });
+});
+
+test("the gateway releases the reservation when the credential cannot be resolved, so nothing is counted", async () => {
+  const q = svc(); await q.setLimits(scopeA, "p1", { limits: [{ metric: "REQUESTS", period: "DAY", limitValue: 1 }] });
+  const g = new UnifiedGatewayService({ findByKey: async () => provider, listActive: async () => [provider], findModel: async () => model }, { get: () => ({ supports: () => true, execute: async () => ({ output: "ok" }) }) }, { resolve: async () => { throw new Error("SECRET_UNAVAILABLE"); } }, { record: async () => {} }, undefined, q);
+  await assert.rejects(g.execute(req, scopeA), /SECRET_UNAVAILABLE/);
+  assert.deepEqual((await q.status(scopeA, "p1")).usage.DAY, { requests: 0, tokens: 0 });
+  await assert.rejects(g.execute(req, scopeA), /SECRET_UNAVAILABLE/, "the single allowed request was not burned");
+});
+
+test("the Prisma repository reserves with one conditional UPDATE per bucket inside a single transaction", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/modules/providers/prisma-quota-ledger.repository.ts", import.meta.url), "utf8");
+  assert.match(src, /async reserve\(/); assert.match(src, /UPDATE "provider_quota_usage"[\s\S]*"requests" \+ .*<=/); assert.match(src, /throw refused/); assert.match(src, /GREATEST\(0/);
+  assert.equal((src.match(/withTenantTransaction\(/g) ?? []).length >= 5, true);
 });

@@ -5,7 +5,8 @@ import { ModelSelectionService } from "./model-selection.service";
 
 const SmartRequestSchema = z.object({
   selection: z.record(z.string(), z.unknown()),
-  operation: z.enum(["CHAT", "EMBEDDINGS", "IMAGE", "AUDIO", "STRUCTURED"]),
+  // AUDIO is intentionally absent: no adapter can execute it yet, so it is rejected at validation instead of failing at runtime.
+  operation: z.enum(["CHAT", "EMBEDDINGS", "IMAGE", "STRUCTURED"]),
   messages: z.array(z.object({ role: z.enum(["system", "user", "assistant", "tool"]), content: z.unknown() })).optional(),
   input: z.unknown().optional(),
   parameters: z.record(z.string(), z.unknown()).default({}),
@@ -42,6 +43,7 @@ export class SmartModelRouterService {
       CHAT: "TEXT_GENERATION",
       STRUCTURED: "STRUCTURED_OUTPUT",
       EMBEDDINGS: "EMBEDDINGS",
+      IMAGE: "IMAGE_GENERATION",
     };
     const requiredCapability = operationCapability[input.operation];
     if (!requiredCapability) throw new Error("MODEL_OPERATION_UNSUPPORTED");

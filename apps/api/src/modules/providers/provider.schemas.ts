@@ -111,7 +111,7 @@ export const GatewayRequestSchema = z.object({
   providerKey: z.string().min(1),
   modelKey: z.string().min(1),
   operation: z.enum([
-    "CHAT", "EMBEDDINGS", "IMAGE", "AUDIO", "STRUCTURED",
+    "CHAT", "EMBEDDINGS", "IMAGE", "STRUCTURED",
   ]),
   messages: z.array(z.object({
     role: z.enum(["system", "user", "assistant", "tool"]),

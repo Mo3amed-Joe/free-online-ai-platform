@@ -5,8 +5,12 @@ import type { ProviderRequestScope } from "./provider.types";
  * Quota ledger. Counts what this platform sent to each provider connection and enforces limits that the
  * OPERATOR declared. The platform never invents a provider's free quota: with no declared limit nothing is
  * enforced, and the ledger only reports measured usage. Windows are UTC calendar windows, which may differ
- * from the provider's own reset boundary; enforcement is a local guard, not the provider's truth. Concurrent
- * requests can overshoot a limit slightly (check-then-send is not atomic across processes).
+ * from the provider's own reset boundary; enforcement is a local guard, not the provider's truth.
+ *
+ * Enforcement is reservation based: reserve() atomically increments the counters only if every declared limit
+ * still holds (one conditional UPDATE per bucket inside one transaction), so concurrent requests cannot overshoot.
+ * Tokens reserved up front are the caller's own bound (max_tokens); settle() replaces that estimate with the
+ * provider-reported figure, or releases it when none was reported. An estimate is never recorded as measured.
  */
 
 export const QUOTA_METRICS = ["REQUESTS", "TOKENS"] as const;
@@ -37,7 +41,13 @@ export interface QuotaLedgerRepository {
   replaceLimits(scope: ProviderRequestScope, providerId: string, limits: QuotaLimit[]): Promise<void>;
   readBucket(scope: ProviderRequestScope, providerId: string, modelScope: string, period: QuotaPeriod, windowStart: Date): Promise<QuotaBucket>;
   addToBuckets(scope: ProviderRequestScope, providerId: string, entries: Array<{ modelScope: string; period: QuotaPeriod; windowStart: Date }>, delta: QuotaBucket): Promise<void>;
+  /** Atomic: applies `delta` to every entry only if no entry's cap would be exceeded; returns false (changing nothing) otherwise. */
+  reserve(scope: ProviderRequestScope, providerId: string, entries: QuotaReserveEntry[], delta: QuotaBucket): Promise<boolean>;
+  /** Signed adjustment; counters never go below zero. */
+  adjust(scope: ProviderRequestScope, providerId: string, entries: Array<{ modelScope: string; period: QuotaPeriod; windowStart: Date }>, delta: QuotaBucket): Promise<void>;
 }
+export interface QuotaReserveEntry { modelScope: string; period: QuotaPeriod; windowStart: Date; requestCap: number | null; tokenCap: number | null }
+export interface QuotaReservation { providerId: string; modelKey: string; reservedTokens: number; entries: Array<{ modelScope: string; period: QuotaPeriod; windowStart: Date }> }
 
 export function windowStart(period: QuotaPeriod, now: Date): Date {
   const d = new Date(now.getTime());
@@ -74,6 +84,30 @@ export class QuotaLedgerService {
     }
   }
 
+  /** Atomically reserve one request (and `estimatedTokens`) against every declared limit. Throws PROVIDER_QUOTA_EXCEEDED, changing nothing. */
+  async reserve(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; estimatedTokens?: number }): Promise<QuotaReservation> {
+    const limits = (await this.repository.listLimits(scope, input.providerId)).filter((l) => l.modelScope === "_" || l.modelScope === input.modelKey);
+    const now = this.clock();
+    const reservedTokens = Math.max(0, Math.trunc(input.estimatedTokens ?? 0));
+    const entries: QuotaReserveEntry[] = QUOTA_PERIODS.flatMap((period) => ["_", input.modelKey].map((modelScope) => {
+      const cap = (metric: QuotaMetric) => limits.find((l) => l.modelScope === modelScope && l.period === period && l.metric === metric)?.limitValue ?? null;
+      return { modelScope, period, windowStart: windowStart(period, now), requestCap: cap("REQUESTS"), tokenCap: cap("TOKENS") };
+    }));
+    if (!(await this.repository.reserve(scope, input.providerId, entries, { requests: 1, tokens: reservedTokens }))) throw new Error("PROVIDER_QUOTA_EXCEEDED");
+    return { providerId: input.providerId, modelKey: input.modelKey, reservedTokens, entries: entries.map(({ modelScope, period, windowStart: start }) => ({ modelScope, period, windowStart: start })) };
+  }
+
+  /** The request stays counted; the token estimate is replaced by what the provider reported (or removed when it reported nothing). */
+  async settle(scope: ProviderRequestScope, reservation: QuotaReservation, actualTokens?: number): Promise<void> {
+    const delta = Math.max(0, Math.trunc(actualTokens ?? 0)) - reservation.reservedTokens;
+    if (delta !== 0) await this.repository.adjust(scope, reservation.providerId, reservation.entries, { requests: 0, tokens: delta });
+  }
+
+  /** Nothing reached the provider (for example the credential could not be resolved): give the reservation back. */
+  async release(scope: ProviderRequestScope, reservation: QuotaReservation): Promise<void> {
+    await this.repository.adjust(scope, reservation.providerId, reservation.entries, { requests: -1, tokens: -reservation.reservedTokens });
+  }
+
   /** Called after every upstream attempt (success or failure counts as a request; tokens only when reported). */
   async record(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; tokens?: number }): Promise<void> {
     const now = this.clock();
@@ -103,6 +137,24 @@ export class QuotaLedgerService {
 }
 
 export class InMemoryQuotaLedgerRepository implements QuotaLedgerRepository {
+  async reserve(scope: ProviderRequestScope, providerId: string, entries: QuotaReserveEntry[], delta: QuotaBucket): Promise<boolean> {
+    // No await between the check and the write: atomic within the single-threaded process.
+    const keyOf = (e: { modelScope: string; period: QuotaPeriod; windowStart: Date }) => `${this.key(scope, providerId)}|${e.modelScope}|${e.period}|${e.windowStart.toISOString()}`;
+    for (const e of entries) {
+      const cur = this.buckets.get(keyOf(e)) ?? { requests: 0, tokens: 0 };
+      if (e.requestCap !== null && cur.requests + delta.requests > e.requestCap) return false;
+      if (e.tokenCap !== null && cur.tokens + delta.tokens > e.tokenCap) return false;
+    }
+    for (const e of entries) { const cur = this.buckets.get(keyOf(e)) ?? { requests: 0, tokens: 0 }; this.buckets.set(keyOf(e), { requests: cur.requests + delta.requests, tokens: cur.tokens + delta.tokens }); }
+    return true;
+  }
+  async adjust(scope: ProviderRequestScope, providerId: string, entries: Array<{ modelScope: string; period: QuotaPeriod; windowStart: Date }>, delta: QuotaBucket): Promise<void> {
+    for (const e of entries) {
+      const k = `${this.key(scope, providerId)}|${e.modelScope}|${e.period}|${e.windowStart.toISOString()}`;
+      const cur = this.buckets.get(k) ?? { requests: 0, tokens: 0 };
+      this.buckets.set(k, { requests: Math.max(0, cur.requests + delta.requests), tokens: Math.max(0, cur.tokens + delta.tokens) });
+    }
+  }
   private limits = new Map<string, QuotaLimit[]>();
   private buckets = new Map<string, QuotaBucket>();
   private key = (s: ProviderRequestScope, p: string) => `${s.tenantId}|${p}`;

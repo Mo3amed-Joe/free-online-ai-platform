@@ -46,8 +46,10 @@ export interface ProviderCostPolicy {
 
 /** Optional local quota guard (see quota-ledger.ts). Absent = no limits enforced and no usage counted. */
 export interface QuotaGuard {
-  assertWithinLimits(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; estimatedTokens?: number }): Promise<void>;
-  record(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; tokens?: number }): Promise<void>;
+  /** Atomic: throws PROVIDER_QUOTA_EXCEEDED (counting nothing) or returns a reservation that must be settled or released. */
+  reserve(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; estimatedTokens?: number }): Promise<import("./quota-ledger").QuotaReservation>;
+  settle(scope: ProviderRequestScope, reservation: import("./quota-ledger").QuotaReservation, actualTokens?: number): Promise<void>;
+  release(scope: ProviderRequestScope, reservation: import("./quota-ledger").QuotaReservation): Promise<void>;
 }
 
 export class FreeOnlyProviderPolicy implements ProviderCostPolicy {
@@ -70,9 +72,9 @@ export class UnifiedGatewayService {
     private readonly quota?: QuotaGuard,
   ) {}
 
-  private async countUsage(scope: ProviderRequestScope, providerId: string, modelKey: string, tokens?: number) {
+  private async countUsage(scope: ProviderRequestScope, reservation: import("./quota-ledger").QuotaReservation | undefined, tokens?: number) {
     // Accounting must never break or delay an answer that was already produced.
-    await this.quota?.record(scope, { providerId, modelKey, ...(tokens !== undefined ? { tokens } : {}) }).catch(() => undefined);
+    if (reservation) await this.quota?.settle(scope, reservation, tokens).catch(() => undefined);
   }
 
   /** Every pre-flight check, shared by execute() and stream(). Nothing is sent upstream here. */
@@ -116,9 +118,11 @@ export class UnifiedGatewayService {
     }
 
     const estimated = typeof input.parameters.max_tokens === "number" ? input.parameters.max_tokens : typeof input.parameters.max_completion_tokens === "number" ? input.parameters.max_completion_tokens : undefined;
-    await this.quota?.assertWithinLimits(scope, { providerId: provider.id, modelKey: input.modelKey, ...(estimated !== undefined ? { estimatedTokens: estimated } : {}) });
+    const reservation = await this.quota?.reserve(scope, { providerId: provider.id, modelKey: input.modelKey, ...(estimated !== undefined ? { estimatedTokens: estimated } : {}) });
 
-    const credential = await this.credentials.resolve(provider.secretReference, scope);
+    let credential: string;
+    try { credential = await this.credentials.resolve(provider.secretReference, scope); }
+    catch (error) { if (reservation) await this.quota?.release(scope, reservation).catch(() => undefined); throw error; }
     const decision: RoutingDecision = {
       requestedModel: input.modelKey,
       resolvedModel: input.modelKey,
@@ -145,11 +149,11 @@ export class UnifiedGatewayService {
       requestId: input.requestId,
     };
 
-    return { input, provider, adapter, credential, decision, request, started };
+    return { input, provider, adapter, credential, decision, request, started, reservation };
   }
 
   async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
-    const { input, provider, adapter, credential, decision, request, started } = await this.prepare(raw, scope, false);
+    const { input, provider, adapter, credential, decision, request, started, reservation } = await this.prepare(raw, scope, false);
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
@@ -167,7 +171,7 @@ export class UnifiedGatewayService {
         : controller.signal.aborted
           ? new Error("PROVIDER_TIMEOUT")
           : error;
-      await this.countUsage(scope, provider.id, input.modelKey);
+      await this.countUsage(scope, reservation);
       await this.usage.record({
         scope,
         requestId: input.requestId,
@@ -188,7 +192,7 @@ export class UnifiedGatewayService {
       clearTimeout(timeout);
       externalSignal?.removeEventListener("abort", abortFromCaller);
     }
-    await this.countUsage(scope, provider.id, input.modelKey, result.usage?.totalTokens ?? ((result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0) || undefined));
+    await this.countUsage(scope, reservation, result.usage?.totalTokens ?? ((result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0) || undefined));
     await this.usage.record({
       scope,
       requestId: input.requestId,
@@ -211,7 +215,7 @@ export class UnifiedGatewayService {
    * when the stream ends, is cancelled or fails. Chunks are never stored.
    */
   async *stream(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): AsyncGenerator<import("./provider.types").ProviderStreamEvent> {
-    const { input, provider, adapter, credential, decision, request, started } = await this.prepare(raw, scope, true);
+    const { input, provider, adapter, credential, decision, request, started, reservation } = await this.prepare(raw, scope, true);
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort(); else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -231,7 +235,7 @@ export class UnifiedGatewayService {
     } finally {
       clearTimeout(timeout);
       externalSignal?.removeEventListener("abort", abortFromCaller);
-      await this.countUsage(scope, provider.id, input.modelKey, usage?.totalTokens ?? ((usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0) || undefined));
+      await this.countUsage(scope, reservation, usage?.totalTokens ?? ((usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0) || undefined));
       await this.usage.record({
         scope, requestId: input.requestId, providerId: provider.id, providerKey: provider.key, modelKey: input.modelKey,
         operation: "CHAT_STREAM", ...(scope.taskId ? { taskId: scope.taskId } : {}), success: success && !errorCode, decision,
