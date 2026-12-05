@@ -1,0 +1,22 @@
+# Master Tracker
+
+Statuses: NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, VERIFIED, RELEASE BLOCKER. IMPLEMENTED ≠ VERIFIED.
+Updated: 2026-12-05.
+
+| ID | Workstream | Status | Evidence / blocker |
+|---|---|---|---|
+| T0 | Baseline | VERIFIED | `BASELINE.md` |
+| T1 | Repo stabilization, PR triage, ADRs | IN PROGRESS | Root `typecheck` fresh-clone defect; CLAUDE.md rule 13 amendment; PR merges BLOCKED (permission denied for merging to main — owner action); #52 CI red; #54 needs ADR |
+| T2 | Provider catalog / model intelligence | NOT STARTED | |
+| T3 | Provider adapters | NOT STARTED | Live smoke tests need owner-provided credentials |
+| T4 | Gateway + atomic quota ledger | NOT STARTED | Depends on triage of PR #52 |
+| T5 | Vault keyring, IAM, security | NOT STARTED | |
+| T6 | Durable chat | NOT STARTED | |
+| T7 | Coding-client gateway | NOT STARTED | |
+| T8 | Runtime / tools / MCP | NOT STARTED | |
+| T9 | Agent workforce / lifecycle | NOT STARTED | |
+| T10 | Multimodal | NOT STARTED | |
+| T11 | Web console | NOT STARTED | |
+| T12 | CLI / desktop / install | NOT STARTED | Signing needs owner credentials |
+| T13 | Operations | NOT STARTED | |
+| T14 | Release engineering | NOT STARTED | Publishing owner-gated |
