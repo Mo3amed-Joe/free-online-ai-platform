@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="t d">
+<title id="t">Provider, connector, model and integration identity system</title><desc id="d">A visual sample of colour-coded provider monograms, connector category marks and separate verification status labels.</desc>
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42d6ff"/><stop offset=".55" stop-color="#7b83ff"/><stop offset="1" stop-color="#b58cff"/></linearGradient><style>.bg{fill:#0b0f1a}.panel{fill:#111827;stroke:#33415c;stroke-width:1.4}.h{fill:#eef2f9;font:700 22px system-ui}.label{fill:#eef2f9;font:700 14px system-ui}.sub{fill:#8b97ad;font:12px system-ui}.chip{fill:#1a2940;stroke:#3c5276}.chipt{fill:#c6d6eb;font:12px system-ui}.mark{font:800 12px system-ui;text-anchor:middle;dominant-baseline:middle}</style></defs>
+<rect class="bg" width="1200" height="620" rx="24"/>
+<text class="h" x="50" y="55">A visual language users can read at a glance</text>
+<text class="sub" x="50" y="82">Provider identity, connector type and verification are separate signals — never one combined badge.</text>
+<text class="label" x="50" y="132">Provider identity marks</text>
+<g transform="translate(50 155)">
+<g><rect class="panel" width="160" height="112" rx="14"/><rect x="16" y="16" width="40" height="40" rx="11" fill="#10a37f" fill-opacity=".16" stroke="#10a37f"/><text class="mark" x="36" y="36" fill="#10a37f">OA</text><text class="label" x="16" y="80">OpenAI</text><text class="sub" x="16" y="98">Direct provider</text></g>
+<g transform="translate(175)"><rect class="panel" width="160" height="112" rx="14"/><rect x="16" y="16" width="40" height="40" rx="11" fill="#d97757" fill-opacity=".16" stroke="#d97757"/><text class="mark" x="36" y="36" fill="#d97757">AN</text><text class="label" x="16" y="80">Anthropic</text><text class="sub" x="16" y="98">Direct provider</text></g>
+<g transform="translate(350)"><rect class="panel" width="160" height="112" rx="14"/><rect x="16" y="16" width="40" height="40" rx="11" fill="#a3e635" fill-opacity=".16" stroke="#a3e635"/><text class="mark" x="36" y="36" fill="#a3e635">OL</text><text class="label" x="16" y="80">Ollama</text><text class="sub" x="16" y="98">Local runtime</text></g>
+<g transform="translate(525)"><rect class="panel" width="160" height="112" rx="14"/><rect x="16" y="16" width="40" height="40" rx="11" fill="#8b7cff" fill-opacity=".16" stroke="#8b7cff"/><text class="mark" x="36" y="36" fill="#8b7cff">LT</text><text class="label" x="16" y="80">LiteLLM</text><text class="sub" x="16" y="98">Self-hosted gateway</text></g>
+<g transform="translate(700)"><rect class="panel" width="160" height="112" rx="14"/><rect x="16" y="16" width="40" height="40" rx="11" fill="#f38020" fill-opacity=".16" stroke="#f38020"/><text class="mark" x="36" y="36" fill="#f38020">CF</text><text class="label" x="16" y="80">Cloudflare AI</text><text class="sub" x="16" y="98">Inference provider</text></g>
+<g transform="translate(875)"><rect class="panel" width="160" height="112" rx="14"/><rect x="16" y="16" width="40" height="40" rx="11" fill="#2563eb" fill-opacity=".16" stroke="#2563eb"/><text class="mark" x="36" y="36" fill="#60a5fa">DS</text><text class="label" x="16" y="80">DeepSeek</text><text class="sub" x="16" y="98">Direct provider</text></g>
+</g>
+<text class="label" x="50" y="320">Connector and integration categories</text>
+<g transform="translate(50 344)">
+<g><rect class="panel" width="245" height="82" rx="13"/><rect x="15" y="17" width="44" height="44" rx="12" fill="#42d6ff" fill-opacity=".14" stroke="#42d6ff"/><text class="mark" x="37" y="39" fill="#42d6ff">DP</text><text class="label" x="73" y="35">Direct provider</text><text class="sub" x="73" y="55">Vendor API + account key</text></g>
+<g transform="translate(260)"><rect class="panel" width="245" height="82" rx="13"/><rect x="15" y="17" width="44" height="44" rx="12" fill="#8b7cff" fill-opacity=".14" stroke="#8b7cff"/><text class="mark" x="37" y="39" fill="#b58cff">GW</text><text class="label" x="73" y="35">Gateway software</text><text class="sub" x="73" y="55">Self-hosted upstream router</text></g>
+<g transform="translate(520)"><rect class="panel" width="245" height="82" rx="13"/><rect x="15" y="17" width="44" height="44" rx="12" fill="#4fd6a0" fill-opacity=".14" stroke="#4fd6a0"/><text class="mark" x="37" y="39" fill="#4fd6a0">LR</text><text class="label" x="73" y="35">Local runtime</text><text class="sub" x="73" y="55">Your hardware / model server</text></g>
+<g transform="translate(780)"><rect class="panel" width="245" height="82" rx="13"/><rect x="15" y="17" width="44" height="44" rx="12" fill="#60a5fa" fill-opacity=".14" stroke="#60a5fa"/><text class="mark" x="37" y="39" fill="#60a5fa">MCP</text><text class="label" x="73" y="35">MCP connector</text><text class="sub" x="73" y="55">External tools / schemas</text></g>
+</g>
+<text class="label" x="50" y="480">Verification is always a separate, readable state</text>
+<g transform="translate(50 502)">
+<rect class="chip" width="190" height="40" rx="20"/><circle cx="20" cy="20" r="5" fill="#8b97ad"/><text class="chipt" x="35" y="24">Directory only</text>
+<rect class="chip" x="205" width="160" height="40" rx="20"/><circle cx="225" cy="20" r="5" fill="#42d6ff"/><text class="chipt" x="240" y="24">Preset</text>
+<rect class="chip" x="380" width="190" height="40" rx="20"/><circle cx="400" cy="20" r="5" fill="#f0c46a"/><text class="chipt" x="415" y="24">Mock tested</text>
+<rect class="chip" x="585" width="230" height="40" rx="20"/><circle cx="605" cy="20" r="5" fill="#4fd6a0"/><text class="chipt" x="620" y="24">Real service verified</text>
+<text class="sub" x="0" y="83">Illustrative monograms and category colours. Not official vendor trademarks, endorsement or proof of a live integration.</text>
+</g>
+</svg>
