@@ -1,0 +1,22 @@
+# API
+
+Base URL: the API origin (default `http://127.0.0.1:3000`). The machine-readable description is served at `GET /api/v1/openapi.json` and is the authoritative route list; this page is a map.
+
+Conventions: JSON bodies; session cookie or bearer token; state-changing requests need the CSRF token from `GET /api/v1/auth/csrf` in the `x-csrf-token` header. Errors are `{ "message": ... }` with an HTTP status. Secrets are never returned.
+
+| Group | Routes |
+| --- | --- |
+| Health | `GET /health`, `GET /api/v1/health` |
+| Auth | `/api/v1/auth/` `bootstrap/status`, `bootstrap`, `csrf`, `login`, `logout`, `me`, `password`, `register` |
+| Admin | `/api/v1/admin/` `users`, `roles`, `sessions`, `public-site` |
+| Catalog | `GET /api/v1/catalog/providers` (filters: `q`, `accessModel`, `category`, `systemType`, `integrationStatus`, `keyRequirement`) |
+| Ecosystem | `/api/v1/ecosystem/systems`, `/systems/{systemId}`, `POST /detect/local-runtimes`, `POST /detect/coding-agents` |
+| Providers | `/api/v1/providers`, `/providers/{providerId}/models`, `/providers/{providerId}/usage` |
+| Models and policy | `/api/v1/models`, `POST /models/route-preview`, `/model-policies`, `/platform/model-policies` |
+| Projects | `/api/v1/projects`, `/projects/{projectId}`, `/tasks`, `/specialist`, `POST /ai/execute`, agent memory |
+| Agents | `/api/v1/agents`, `/agents/select`, `/agents/{agentId}/versions`, `/evaluations` |
+| Workflows | `/projects/{projectId}/workflows`, `/workflow-runs`, approvals, resume, activate |
+| Runtime | `/api/v1/runtime/` `devices`, `enroll`, `heartbeat`, `jobs`, `logs`, `pairings`, `workspaces` |
+| Public site | `GET /api/v1/public/site` |
+
+Not available: `/v1/chat/completions`-style client endpoints for external tools, `/v1/messages`, `/v1/responses`, streaming.

@@ -26,6 +26,7 @@
     },
     "files": [
       "src/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "artifactName": "Free-Online-AI-Platform-${version}-${os}-${arch}.${ext}",

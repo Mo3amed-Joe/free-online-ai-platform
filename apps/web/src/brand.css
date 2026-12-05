@@ -1,0 +1,101 @@
+/* Free Online AI Platform — brand layer.
+   Loaded after styles.css. Defines design tokens and shared component rules so that every screen
+   (public site, workspace, AI Ecosystem, dialogs) uses one palette, one focus style and one badge/button system.
+
+   Tokens
+   ------
+   Brand      --brand-cyan #42d6ff · --brand-indigo #7b83ff · --brand-violet #b58cff
+   Surfaces   --bg / --side / --panel / --panel2 / --line       (dark default, light via data-theme)
+   Text       --text / --soft / --muted
+   Status     --ok / --warn / --err / --info                    (always paired with text, never colour only)
+   Shape      --radius-sm 6 · --radius 10 · --radius-lg 14
+   Focus      --focus-ring: 2px solid var(--brand-cyan), offset 2px
+*/
+:root{
+  --brand-cyan:#42d6ff;--brand-indigo:#7b83ff;--brand-violet:#b58cff;
+  --brand-gradient:linear-gradient(135deg,#42d6ff 0%,#7b83ff 55%,#b58cff 100%);
+  --bg:#0b0f1a;--side:#0d1220;--panel:#111827;--panel2:#162033;--line:#233048;
+  --muted:#8b97ad;--text:#eef2f9;--soft:#b6c0d2;
+  --accent:#7b83ff;--accent2:#656de8;--on-accent:#070c16;
+  --green:#4fd6a0;--red:#f08c8c;--ok:#4fd6a0;--warn:#f0c46a;--err:#f08c8c;--info:#42d6ff;
+  --radius-sm:6px;--radius:10px;--radius-lg:14px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
+  --elev-1:0 1px 2px #0004;--elev-2:0 10px 30px #0005;--shadow:var(--elev-2);
+  --focus-ring:2px solid #42d6ff;
+}
+html[data-theme=light]{
+  --bg:#f3f5fa;--side:#ffffff;--panel:#ffffff;--panel2:#eef1f8;--line:#dde2ee;
+  --muted:#5d6a83;--text:#131a2b;--soft:#39445c;
+  --accent:#4f57e0;--accent2:#3f47c8;--on-accent:#ffffff;
+  --green:#12795a;--red:#b4323a;--ok:#12795a;--warn:#8a5a00;--err:#b4323a;--info:#0b7a99;
+  --elev-1:0 1px 2px #1a24401a;--elev-2:0 12px 32px #1a24401f;--shadow:var(--elev-2);
+  --focus-ring:2px solid #4f57e0;
+}
+
+/* Accessibility ------------------------------------------------------------------ */
+.skip-link{position:fixed;left:12px;top:-60px;z-index:100;background:var(--accent);color:var(--on-accent);padding:10px 14px;border-radius:var(--radius-sm);font-weight:700;text-decoration:none}
+.skip-link:focus{top:12px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:var(--focus-ring);outline-offset:2px;border-radius:var(--radius-sm)}
+:where(input,select,textarea):focus-visible{outline-offset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){.primary-button,.secondary-button,.nav a.active{border:1px solid ButtonText}}
+
+/* Buttons ------------------------------------------------------------------------ */
+.primary-button{background:var(--accent);color:var(--on-accent);box-shadow:var(--elev-1);transition:background .15s,transform .05s}
+.primary-button:hover:not(:disabled){background:var(--accent2);color:#fff}
+.primary-button:active:not(:disabled){transform:translateY(1px)}
+:where(.primary-button,.secondary-button,.text-button,.icon-button):disabled{opacity:.55;cursor:not-allowed}
+.secondary-button{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px}
+.secondary-button:hover:not(:disabled){border-color:var(--accent)}
+
+/* Navigation --------------------------------------------------------------------- */
+.nav a.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text)}
+.nav a.active .nav-icon{color:var(--brand-cyan)}
+html[data-theme=light] .nav a.active{background:#e9ebff;color:#2f36a8}
+html[data-theme=light] .nav a.active .nav-icon{color:#4f57e0}
+.nav-icon{width:18px;height:18px;flex:none;color:#8b97ad;font-size:0}
+.nav a:hover .nav-icon{color:var(--text)}
+.brand-symbol{border-radius:9px}
+.brand-name span{color:var(--brand-indigo)}
+
+/* Surfaces and status ------------------------------------------------------------- */
+.panel,.public-card{border-radius:var(--radius);box-shadow:var(--elev-1)}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;color:var(--soft);white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge-ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.badge-warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.badge-err{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,var(--line))}
+.badge-info{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,var(--line))}
+.status-pill.online{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok)}
+.status-pill.offline{color:var(--err)}
+.eyebrow,.nav-label{letter-spacing:.12em}
+.empty-state,.empty-illustration{border-radius:var(--radius-lg)}
+
+/* Forms -------------------------------------------------------------------------- */
+:where(input,select,textarea){background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px}
+:where(input,select,textarea):hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+::placeholder{color:var(--muted);opacity:.85}
+
+/* Scrollbars (thin, themed) ------------------------------------------------------- */
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+
+/* Public site -------------------------------------------------------------------- */
+.public-site{position:relative;isolation:isolate;overflow-x:clip}
+.public-hero{background:none;position:relative}
+.public-hero::before{content:"";position:absolute;inset:-60px -25vw -20px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 62% 40%,color-mix(in srgb,var(--brand-indigo) 26%,transparent),transparent 58%),radial-gradient(ellipse at 85% 10%,color-mix(in srgb,var(--brand-cyan) 14%,transparent),transparent 45%)}
+.public-hero h1 span{background:var(--brand-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme=light] .public-hero h1 span{background:linear-gradient(135deg,#0e9fcb,#4f57e0 60%,#8b5cf0);-webkit-background-clip:text;background-clip:text}
+.public-card-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.public-card h2{font-size:17px}
+
+/* Workspace ---------------------------------------------------------------------- */
+h1 span{background:var(--brand-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme=light] h1 span{background:linear-gradient(135deg,#0e9fcb,#4f57e0 60%,#8b5cf0);-webkit-background-clip:text;background-clip:text}
+.stat-symbol{display:inline-grid;place-items:center;color:var(--brand-indigo)}
+html[data-theme=light] .stat-symbol{color:#4f57e0}
+.nav a,.sidebar-bottom>a{color:var(--soft)}
+.nav a:hover,.sidebar-bottom>a:hover{color:var(--text)}
+.nav a.active{color:var(--text)}
+.service-mark{display:inline-grid;place-items:center;color:var(--muted)}
+.nav-label{color:var(--muted)}
+.footer-right,footer{color:var(--muted)}

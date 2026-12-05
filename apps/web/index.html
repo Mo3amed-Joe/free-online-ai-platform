@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b0e14" />
+    <meta name="theme-color" content="#0b0f1a" />
     <meta name="description" content="Free Online AI Platform — one secure workspace for AI projects, models, agents, and workflows." />
     <meta name="application-name" content="Free Online AI Platform" />
     <link rel="icon" type="image/svg+xml" href="/assets/free-ai-platform-favicon.svg" />
@@ -11,10 +11,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Free Online AI Platform</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/brand.css" />
     <script src="/config.js"></script>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#page-content">Skip to content</a>
     <div class="public-site" id="public-site" aria-live="polite"></div>
     <div class="app-shell hidden" id="workspace-app">
       <aside class="sidebar" id="sidebar">
@@ -25,28 +27,28 @@
         <div class="workspace-switch"><span class="workspace-avatar">F</span><span class="workspace-copy"><strong data-i18n="workspace">Free Online AI Platform Workspace</strong><small data-i18n="personalWorkspace">Personal workspace</small></span><span class="chevron">⌄</span></div>
         <nav class="nav" aria-label="Main navigation">
           <p class="nav-label" data-i18n="workspaceNav">WORKSPACE</p>
-          <a href="#dashboard" data-page="dashboard"><span class="nav-icon">⌂</span><span data-i18n="dashboard">Overview</span></a>
-          <a href="#projects" data-page="projects"><span class="nav-icon">▦</span><span data-i18n="projects">Projects</span><span class="nav-count">0</span></a>
-          <a href="#agents" data-page="agents"><span class="nav-icon">✳</span><span data-i18n="agents">Agents</span></a>
+          <a href="#dashboard" data-page="dashboard"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg><span data-i18n="dashboard">Overview</span></a>
+          <a href="#projects" data-page="projects"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span data-i18n="projects">Projects</span></a>
+          <a href="#agents" data-page="agents"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="9.5" cy="13.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/></svg><span data-i18n="agents">Agents</span></a>
           <p class="nav-label nav-label-spaced" data-i18n="intelligence">INTELLIGENCE</p>
-          <a href="#models" data-page="models"><span class="nav-icon">◈</span><span data-i18n="models">Models</span></a>
-          <a href="#providers" data-page="providers"><span class="nav-icon">⌘</span><span data-i18n="providers">Providers</span></a>
-          <a href="#ecosystem" data-page="ecosystem"><span class="nav-icon">⌬</span><span data-i18n="ecosystem">AI Ecosystem</span></a>
-          <a href="#routing" data-page="routing"><span class="nav-icon">⤳</span><span data-i18n="routing">Smart routing</span></a>
+          <a href="#models" data-page="models"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5M12 12 4 7.5M12 12v9"/></svg><span data-i18n="models">Models</span></a>
+          <a href="#providers" data-page="providers"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg><span data-i18n="providers">Providers</span></a>
+          <a href="#ecosystem" data-page="ecosystem"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2"/><path d="M7 6c4 0 3 6 2.6 6M7 18c4 0 3-6 2.6-6M14.5 12H17"/></svg><span data-i18n="ecosystem">AI Ecosystem</span></a>
+          <a href="#routing" data-page="routing"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h5a4 4 0 0 1 0 8h-2a4 4 0 0 0 0 4h5"/></svg><span data-i18n="routing">Smart routing</span></a>
           <p class="nav-label nav-label-spaced" data-i18n="operations">OPERATIONS</p>
-          <a href="#executions" data-page="executions"><span class="nav-icon">▷</span><span data-i18n="executions">Executions</span></a>
-          <a href="#devices" data-page="devices"><span class="nav-icon">⌁</span><span data-i18n="devices">Connected devices</span></a>
-          <a href="#workspaces" data-page="workspaces"><span class="nav-icon">▣</span><span data-i18n="workspaces">Workspaces</span></a>
-          <a href="#workflows" data-page="workflows"><span class="nav-icon">⑂</span><span data-i18n="workflows">Workflows</span></a>
-          <a href="#monitoring" data-page="monitoring"><span class="nav-icon">⌁</span><span data-i18n="monitoring">Monitoring</span></a>
+          <a href="#executions" data-page="executions"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span data-i18n="executions">Executions</span></a>
+          <a href="#devices" data-page="devices"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i18n="devices">Connected devices</span></a>
+          <a href="#workspaces" data-page="workspaces"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5 12 4l8.5 4.5L12 13z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/></svg><span data-i18n="workspaces">Workspaces</span></a>
+          <a href="#workflows" data-page="workflows"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7.5v9M8 5.5h4a4 4 0 0 1 4 4v.5M8 18.5h4a4 4 0 0 0 4-4v-.5"/></svg><span data-i18n="workflows">Workflows</span></a>
+          <a href="#monitoring" data-page="monitoring"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg><span data-i18n="monitoring">Monitoring</span></a>
           <p class="nav-label nav-label-spaced">ADMINISTRATION</p>
-          <a href="#users" data-page="users"><span class="nav-icon">♙</span><span>Users</span></a>
-          <a href="#roles" data-page="roles"><span class="nav-icon">⊞</span><span>Roles and permissions</span></a>
-          <a href="#sessions" data-page="sessions"><span class="nav-icon">◷</span><span>Sessions</span></a>
+          <a href="#users" data-page="users"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Users</span></a>
+          <a href="#roles" data-page="roles"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Roles and permissions</span></a>
+          <a href="#sessions" data-page="sessions"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Sessions</span></a>
         </nav>
-        <div class="sidebar-bottom"><a href="#settings" data-page="settings"><span class="nav-icon">⚙</span><span data-i18n="settings">Settings</span></a><div class="user-card"><div class="user-avatar">G</div><div class="user-copy"><strong data-i18n="guestUser">Guest user</strong><small data-i18n="localPreview">Local preview</small></div><button class="icon-button" aria-label="More options">···</button></div></div>
+        <div class="sidebar-bottom"><a href="#settings" data-page="settings"><svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span data-i18n="settings">Settings</span></a><div class="user-card"><div class="user-avatar">G</div><div class="user-copy"><strong data-i18n="guestUser">Guest user</strong><small data-i18n="localPreview">Local preview</small></div><button class="icon-button" aria-label="More options">···</button></div></div>
       </aside>
-      <main class="main-area">
+      <main class="main-area" id="main">
         <header class="topbar"><button class="icon-button mobile-menu" id="menu-toggle" aria-label="Open navigation">☰</button><div class="breadcrumbs"><span data-i18n="workspace">Free Online AI Platform Workspace</span><span>/</span><strong id="breadcrumb-current">Overview</strong></div><div class="topbar-actions"><span class="api-status"><i></i><span data-i18n="apiOffline">API not connected</span></span><button class="account-button" id="auth-button">Sign in</button><button class="icon-button" id="theme-toggle" aria-label="Toggle theme">☼</button><button class="help-button" data-i18n="help">Help</button></div></header>
         <div class="content" id="page-content"></div>
         <footer><span>Free Online AI Platform <span class="footer-dot">·</span> <span data-i18n="localPreview">Local preview</span></span><span class="footer-right"><i></i><span data-i18n="backendUnavailable">Backend unavailable</span></span></footer>

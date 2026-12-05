@@ -121,7 +121,7 @@ async function waitForPlatform() {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 940, minWidth: 960, minHeight: 640,
-    title: "Free Online AI Platform", backgroundColor: "#0b1020", show: false,
+    title: "Free Online AI Platform", icon: path.join(__dirname, "..", "build", "icon.png"), backgroundColor: "#0b1020", show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true, nodeIntegration: false, sandbox: true,

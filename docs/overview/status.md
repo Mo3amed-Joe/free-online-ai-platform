@@ -1,0 +1,44 @@
+# What it is, and where it stands
+
+Free Online AI Platform is a self-hosted control plane. You connect model sources you already have access to (your own provider keys, gateways you run, local model servers, access platforms). The platform keeps a free-first policy, records what it routes, and lets agents and workflows work inside isolated projects.
+
+![Capability map](../diagrams/capability-map.svg)
+
+## Feature matrix
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Owner bootstrap, sessions, CSRF, roles, tenants, projects | Implemented | One-time bootstrap token; forced first password change |
+| Tenant isolation | Implemented | PostgreSQL row-level security; checked by the optional acceptance run |
+| Encrypted provider keys | Implemented | AES-256-GCM, versioned keyring. A re-encryption tool for existing rows is not built |
+| Unified gateway (OpenAI-compatible) | Implemented | Free-only eligibility per model offer. No streaming |
+| Provider directory (180 entries) with search/filter API | Implemented | Directory only. No entry is verified against its vendor |
+| Connection presets | Partial | 19 presets for the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a verified free tier |
+| AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect) | Implemented | Verified with mock upstreams only; never run against a real FreeLLMAPI, LiteLLM, etc. |
+| Per-model cost class | Implemented | FREE_VERIFIED, FREE_LIMITED, FREE_TRIAL, PAID, LOCAL, SUBSCRIPTION_REQUIRED, UNKNOWN_COST |
+| Local runtime detection | Implemented | Loopback probe only; identity is not verified; nothing is started |
+| Coding-agent detection | Implemented | Looks on PATH only |
+| Routing decision record | Implemented | Stored with each usage record, never contains credentials |
+| Agents, workflows, approvals | Partial | Model-only steps. No tool bridge, no autonomous project lifecycle |
+| Execution runtime | Partial | Bubblewrap sandbox, Linux only |
+| Web console | Partial | Overview, Projects, Providers, AI Ecosystem, Models policy, Settings, admin pages. Several sections show an honest "not available" state |
+| Desktop shell | Partial | Electron shell configured; installers not built, unsigned |
+| npm CLI package | Not published | `free-ai` runs from the repository today |
+| Quota ledger and key/quota dashboard | Not complete | Foundation lives in an unmerged pull request |
+| Native Anthropic, Gemini, Cohere, Bedrock connectors | Planned | Only OpenAI-compatible endpoints work |
+| Image, audio, video providers | Planned | |
+| MCP servers and tools | Planned | |
+| Coding-agent task execution | Planned | Detection exists, execution does not |
+| `/v1/messages` (Claude Code) and `/v1/responses` (Codex) endpoints | Planned | |
+| Durable chat, desktop chat window, terminal chat | Planned | |
+| Paid section | Planned | Policy decided: separate opt-in, budget and accounting; never an automatic fallback |
+| Signed installers, auto-update | Planned | |
+
+## Principles
+
+- **Free first.** Unknown, trial and paid offers are blocked from the free route. A free route never falls back to paid.
+- **No fabricated state.** A connection or model is shown as available only after a real, successful check.
+- **No evasion.** The platform does not create accounts, rotate identities or chain gateways to get around quotas or terms.
+- **Keys stay server-side.** They are encrypted at rest and never returned to the browser.
+
+See [Architecture](../architecture/README.md) and [Security](../security/README.md).
