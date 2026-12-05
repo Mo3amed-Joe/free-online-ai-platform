@@ -21,9 +21,9 @@
    "id": "quota-reservation-on-postgresql",
    "area": "Quota reservation on PostgreSQL",
    "status": "IMPLEMENTED",
-   "verification": "NONE",
+   "verification": "DATABASE_TESTED_OPTIONAL",
    "realVerified": false,
-   "notes": "`pnpm acceptance:quota` passed 11 checks: 4 processes, limit never exceeded, SIGKILL between reserve and settle bounded by the window. Reservations are counters, not rows (no expiry, no per-reservation id)"
+   "notes": "`pnpm acceptance:quota` passed 11 checks across 4 OS processes: 100 attempts against a limit of 40 yielded exactly 40 successes; release, settlement, SIGKILL and window rollover were exercised. Reservations are counters, not rows (no expiry, no per-reservation id), so a crashed reservation remains counted until its window ends"
   },
   {
    "id": "backup-and-restore",
@@ -31,7 +31,7 @@
    "status": "PARTIAL",
    "verification": "NONE",
    "realVerified": false,
-   "notes": "A `pg_dump`/`pg_restore` round trip into a second database kept data, 50 forced-RLS tables and all policies; the shipped backup scripts and the Docker volume path were not run, and there is no scheduled backup"
+   "notes": "A manual `pg_dump`/`pg_restore` round trip into a second database preserved one tenant, 50 forced-RLS tables, all 53 policies and 20 migration rows; shipped backup scripts, Docker volume path and scheduled backups remain unverified"
   },
   {
    "id": "encrypted-provider-keys",
@@ -75,11 +75,11 @@
   },
   {
    "id": "provider-quota-ledger",
-   "area": "Provider quota ledger",
+   "area": "Provider quota counters",
    "status": "IMPLEMENTED",
-   "verification": "NONE",
+   "verification": "DATABASE_TESTED_OPTIONAL",
    "realVerified": false,
-   "notes": "Limits are operator-declared; usage is measured. Migration `0016` not applied to a real DB yet"
+   "notes": "Migration `0016` applied. Limits are operator-declared and usage is measured locally; provider-native quota synchronization is not implemented. Reservation lifecycle limitations are listed above"
   },
   {
    "id": "provider-directory-180-entries-with-search-filter-api",
@@ -103,7 +103,7 @@
    "status": "IMPLEMENTED",
    "verification": "MOCK_TESTED",
    "realVerified": false,
-   "notes": "Verified with mock upstreams only; never run against a real FreeLLMAPI, LiteLLM, etc."
+   "notes": "`pnpm acceptance:ecosystem` passed 49/49 checks against PostgreSQL 16 using a loopback mock upstream; no real FreeLLMAPI, LiteLLM or vendor connection is verified"
   },
   {
    "id": "per-model-cost-class",
@@ -229,9 +229,9 @@
    "id": "mcp-server-registry-api",
    "area": "MCP server registry API",
    "status": "IMPLEMENTED",
-   "verification": "NONE",
+   "verification": "DATABASE_TESTED_OPTIONAL",
    "realVerified": false,
-   "notes": "`/api/v1/projects/{id}/mcp-servers` (CRUD, tool discovery, call). https only, no stored credentials, empty allow-list permits nothing, audited; unit-tested with a mock server; migration `0019` not applied to a real DB"
+   "notes": "`/api/v1/projects/{id}/mcp-servers` (CRUD, tool discovery, call). HTTPS only, no stored credentials, empty allow-list permits nothing, audited; mock-tested; migration `0019` applied in PostgreSQL 16 acceptance run"
   },
   {
    "id": "mcp-registry-console-screen-per-call-approvals-and-authenticated-mcp-servers",
@@ -253,17 +253,17 @@
    "id": "durable-conversations-api",
    "area": "Durable conversations (API)",
    "status": "IMPLEMENTED",
-   "verification": "NONE",
+   "verification": "DATABASE_TESTED_OPTIONAL",
    "realVerified": false,
-   "notes": "Persisted per user and project; no console, desktop or CLI chat screen yet; migration `0018` not applied to a real DB"
+   "notes": "Persisted per user and project; migration `0018` applied in PostgreSQL 16 acceptance run; no streaming, attachments or export"
   },
   {
    "id": "project-api-tokens",
    "area": "Project API tokens",
    "status": "IMPLEMENTED",
-   "verification": "NONE",
+   "verification": "DATABASE_TESTED_OPTIONAL",
    "realVerified": false,
-   "notes": "`fapt_…`, hashed; migration `0017` not applied to a real DB"
+   "notes": "`fapt_…`, hashed; migration `0017` applied in PostgreSQL 16 acceptance run"
   },
   {
    "id": "free-ai-chat-one-shot",
