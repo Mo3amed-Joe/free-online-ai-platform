@@ -189,7 +189,7 @@ async function main() {
   r = await A.call("GET", "/api/v1/ecosystem/systems"); check("isolation: A does not see B's system", r.json.items.length === 1 && !r.text.includes("Gateway B"), r.text);
 
   // ---- permissions inside a tenant ----
-  await new IdentityService().create({ tenantId: tenantA, username: "acc-lowpriv", password: "Acceptance-Low-123456" });
+  await new IdentityService().create({ tenantId: tenantA, username: "acc-lowpriv", password: "test-password-placeholder" });
   await LOW.login(tenantA, "acc-lowpriv", "Acceptance-Low-123456", "Acceptance-Low-654321");
   for (const [n, m, p, b] of [["list", "GET", "/api/v1/ecosystem/systems"], ["detail", "GET", `/api/v1/ecosystem/systems/${idA}`], ["add", "POST", "/api/v1/providers", system("acc-x", "X", "k")], ["edit", "PATCH", `/api/v1/providers/${idA}`, { name: "x" }], ["test", "POST", `/api/v1/providers/${idA}/test-connection`, {}], ["disconnect", "POST", `/api/v1/providers/${idA}/revoke-key`, {}]]) {
     r = await LOW.call(m, p, b); check(`permissions: ${n} denied without provider.manage`, r.status === 403, `${r.status} ${r.text}`);
