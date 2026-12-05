@@ -66,7 +66,8 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | Agents, workflow runs, approvals | Partial (model-only steps) |
 | Sandboxed execution runtime | Partial (Linux, Bubblewrap) |
 | Desktop shell (Electron) | Partial (unsigned, not published) |
-| Native Anthropic / Gemini / Cohere / Bedrock, media, MCP, coding-agent execution, quota dashboard, paid section | **Not built** |
+| MCP server (`POST /p/{projectId}/v1/mcp`, one `chat` tool through the free-only router) | Implemented; unit-tested only |
+| Image / audio / video, coding-agent execution, quota dashboard, paid section | **Not built** |
 
 Full matrix with notes: [docs/overview/status.md](docs/overview/status.md).
 
@@ -199,9 +200,9 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 | Agents, workflow runs, approvals | Constrained model-only steps |
 | Execution runtime (Bubblewrap) | Linux only |
 | Web console | Partial; no chat, no quota dashboard |
-| Quota ledger, key/quota dashboard | **Not complete** (foundation in an unmerged pull request) |
-| Native Anthropic/Gemini/Cohere/Bedrock, image/audio/video, MCP | Not built |
-| `/v1/messages` (Claude Code), `/v1/responses` (Codex) | Not built |
+| Quota dashboard (the ledger API exists) | Not built |
+| Image/audio/video | Not built |
+| MCP client and tool permissions (server-side `chat` tool only exists) | Not built |
 | Durable chat, desktop chat window, terminal chat | Not built |
 | Paid section | Policy decided; not built |
 | Automatic setup of agents, skills, environment variables | Not built |
@@ -209,7 +210,7 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 
 ## Roadmap
 
-In order of dependency, subject to owner approval of each slice: verify the first gateway and local runtime against real instances; native provider adapters; quota ledger and dashboard; automatic free-first routing with budgets; coding-agent execution and the endpoints coding clients need; media; MCP; the separate paid section; signed installers and npm publication.
+In order of dependency, subject to owner approval of each slice: verify the first gateway, local runtime and native adapters against real instances; quota dashboard; budgets; durable conversations; coding-agent execution; media; MCP client and tool permissions; the separate paid section; signed installers and npm publication.
 
 ## Contributing
 

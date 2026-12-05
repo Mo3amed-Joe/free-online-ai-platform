@@ -28,12 +28,12 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Web console | Partial | Overview, Projects, Providers, AI Ecosystem, Models policy, Settings, admin pages. Several sections show an honest "not available" state |
 | Desktop shell | Partial | Electron shell configured; installers not built, unsigned |
 | npm CLI package | Not published | `free-ai` runs from the repository today |
-| Quota ledger and key/quota dashboard | Not complete | Foundation lives in an unmerged pull request |
-| Native Anthropic, Gemini, Cohere, Bedrock connectors | Planned | Only OpenAI-compatible endpoints work |
+| Key/quota dashboard | Planned | The quota ledger API exists; no screen yet |
 | Image, audio, video providers | Planned | |
-| MCP servers and tools | Planned | |
+| MCP server | Implemented | `POST /p/{projectId}/v1/mcp`, one `chat` tool via the free-only router; unit-tested only |
+| MCP client, tool discovery and tool permissions | Planned | |
 | Coding-agent task execution | Planned | Detection exists, execution does not |
-| `/v1/messages` (Claude Code) and `/v1/responses` (Codex) endpoints | Planned | |
+| Project API tokens | Implemented | `fapt_…`, hashed; migration `0017` not applied to a real DB |
 | Durable chat, desktop chat window, terminal chat | Planned | |
 | Paid section | Planned | Policy decided: separate opt-in, budget and accounting; never an automatic fallback |
 | Signed installers, auto-update | Planned | |

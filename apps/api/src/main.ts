@@ -27,6 +27,7 @@ import { RuntimeManagementService } from "./modules/execution/runtime-management
 import { AuditService } from "./modules/audit/audit.service";
 import { EcosystemService, PrismaEcosystemReader } from "./modules/ecosystem";
 import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES, SYSTEM_TYPES, INTEGRATION_STATUSES, KEY_REQUIREMENTS } from "./modules/catalog";
+import { handleMcp } from "./modules/mcp/mcp-server";
 import { runCompat } from "./modules/providers/compat-handler";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
@@ -932,6 +933,19 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       end: () => { response.end(); },
       isClosed: () => response.destroyed || response.writableEnded,
     }, controller.signal);
+    return;
+  }
+  const mcpMatch = path.match(/^\/p\/([a-zA-Z0-9_-]+)\/v1\/mcp$/);
+  if (mcpMatch) {
+    const projectId = mcpMatch[1]!;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    await requireWorkflowProjectAccess(actor, projectId, method === "POST");
+    const controller = new AbortController();
+    response.on("close", () => { if (!response.writableEnded) controller.abort(); });
+    const outcome = await handleMcp(method, method === "POST" ? await readJson(request) : undefined, providerRouter, { tenantId: actor.tenantId, projectId }, controller.signal);
+    if (outcome.status === 200) send(response, 200, outcome.body, requestId);
+    else if (outcome.status === 202) send(response, 202, null, requestId);
+    else { response.setHeader("Allow", "POST"); send(response, 405, { error: { code: "METHOD_NOT_ALLOWED" } }, requestId); }
     return;
   }
   const projectAiExecutionMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/ai\/execute$/);
