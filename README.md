@@ -205,8 +205,9 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 | Web console | Partial; no chat window |
 | Declared limits and measured usage per connection (AI Ecosystem → card) | Implemented; unit-tested rendering; not run against a live API |
 | Audio, transcription, video | Not built |
-| MCP client library (allow-listed tools, SSRF-guarded; mock-tested) | Partial: no registry, API or screen |
-| MCP server registry, stored tool permissions and approvals | Not built |
+| MCP client library (allow-listed tools, SSRF-guarded; mock-tested) | Implemented |
+| MCP server registry API (per-project servers, stored tool allow-lists; mock-tested) | Implemented; no console screen |
+| MCP registry screen, per-call approvals, authenticated MCP servers | Not built |
 | `free-ai chat` one-shot prompt through a running platform with a project API token | Implemented; tested against a mock server |
 | Chat page in the web console and desktop app (persistent conversations) | Implemented; rendering unit-tested; not run against a live API; no streaming, attachments or export |
 | Interactive terminal chat | Not built |

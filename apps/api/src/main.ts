@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { z, ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma, disconnectDatabase } from "./infrastructure/database/prisma";
+import { defaultMcpRegistryService } from "./modules/mcp/mcp-registry.service";
 import { defaultProjectTokenService, isProjectToken } from "./modules/authentication/project-api-token.service";
 import { authenticateRequest, readCookie } from "./middleware/authentication.middleware";
 import { IdentityService } from "./modules/identity/identity.service";
@@ -38,6 +39,7 @@ const projects = new ProjectService();
 const tasks = new TasksService();
 const providerRuntime = createProviderRuntime();
 const projectTokens = defaultProjectTokenService();
+const mcpRegistry = defaultMcpRegistryService();
 const conversations = new ConversationService(new PrismaConversationStore(), providerRuntime.router);
 const providers = providerRuntime.management;
 const catalog = new CatalogService();
@@ -150,7 +152,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
   const code = message.split(":", 1)[0] || "INTERNAL_ERROR";
   const known: Record<string, number> = {
     UNAUTHENTICATED: 401, FORBIDDEN: 403, PROJECT_ACCESS_DENIED: 403,
-    PROJECT_NOT_FOUND: 404, PROJECT_TOKEN_NOT_FOUND: 404, CONVERSATION_NOT_FOUND: 404, CONVERSATION_LIMIT_REACHED: 409, CONVERSATION_FULL: 409, PROJECT_TOKEN_LIMIT_REACHED: 409, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
+    PROJECT_NOT_FOUND: 404, PROJECT_TOKEN_NOT_FOUND: 404, MCP_SERVER_NOT_FOUND: 404, MCP_SERVER_LIMIT_REACHED: 409, MCP_SERVER_DISABLED: 409, MCP_TOOL_NOT_PERMITTED: 403, CONVERSATION_NOT_FOUND: 404, CONVERSATION_LIMIT_REACHED: 409, CONVERSATION_FULL: 409, PROJECT_TOKEN_LIMIT_REACHED: 409, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
@@ -848,6 +850,19 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     if (!tokenId && method === "GET") { send(response, 200, { items: await projectTokens.list(actor, tokenProjectId!) }, requestId); return; }
     if (!tokenId && method === "POST") { send(response, 201, await projectTokens.create(actor, tokenProjectId!, await readJson(request)), requestId); return; }
     if (tokenId && method === "DELETE") { await projectTokens.revoke(actor, tokenProjectId!, tokenId); send(response, 204, null, requestId); return; }
+  }
+  const mcpServerMatch = path.match(/^\/api\/v1\/projects\/([0-9a-fA-F-]{36})\/mcp-servers(?:\/([0-9a-fA-F-]{36})(?:\/(tools|call))?)?$/);
+  if (mcpServerMatch) {
+    const [, mcpProjectId, mcpId, mcpAction] = mcpServerMatch;
+    const write = method !== "GET";
+    await authorization.assertPermission(actor.tenantId, actor.userId, mcpAction === "call" ? "execution.submit" : "platform.manage");
+    await requireWorkflowProjectAccess(actor, mcpProjectId!, write);
+    if (!mcpId && method === "GET") { send(response, 200, { items: await mcpRegistry.list(actor, mcpProjectId!) }, requestId); return; }
+    if (!mcpId && method === "POST") { send(response, 201, await mcpRegistry.create(actor, mcpProjectId!, await readJson(request)), requestId); return; }
+    if (mcpId && !mcpAction && method === "PATCH") { send(response, 200, await mcpRegistry.update(actor, mcpProjectId!, mcpId, await readJson(request)), requestId); return; }
+    if (mcpId && !mcpAction && method === "DELETE") { await mcpRegistry.remove(actor, mcpProjectId!, mcpId); send(response, 204, null, requestId); return; }
+    if (mcpId && mcpAction === "tools" && method === "GET") { send(response, 200, { items: await mcpRegistry.discover(actor, mcpProjectId!, mcpId) }, requestId); return; }
+    if (mcpId && mcpAction === "call" && method === "POST") { send(response, 200, await mcpRegistry.callTool(actor, mcpProjectId!, mcpId, await readJson(request)), requestId); return; }
   }
   const providerQuotaMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/quota$/);
   if (providerQuotaMatch && (method === "GET" || method === "PUT")) {

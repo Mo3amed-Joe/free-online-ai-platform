@@ -23,7 +23,18 @@ No other tool is exposed: no shell, no file or network access.
 - results are reduced to text (other content types are noted as omitted) and capped at 100,000 characters;
 - server errors surface as safe codes without upstream text.
 
-Limits: JSON replies only (no SSE replies, no sessions), tested against a mock server only. There is **no** server registry, storage, API route, approval flow or console screen, so users cannot add an MCP server yet.
+Limits: JSON replies only (no SSE replies, no sessions), tested against a mock server only. ## Server registry (API)
+
+Per project, under `/api/v1/projects/{projectId}/mcp-servers` (needs `platform.manage`; `…/{id}/call` needs `execution.submit`):
+
+| Method and path | Effect |
+| --- | --- |
+| `GET`, `POST` `/mcp-servers` | list, register `{name, endpoint, allowedTools?}` |
+| `PATCH`, `DELETE` `/mcp-servers/{id}` | change name, enabled flag, allow-list; remove |
+| `GET` `/mcp-servers/{id}/tools` | discover tools and mark which are permitted (executes nothing) |
+| `POST` `/mcp-servers/{id}/call` | call one permitted tool `{tool, arguments}` |
+
+Rules: https endpoints only, no embedded credentials, at most 20 servers per project, a new server permits **no** tools until the allow-list names them, and registration, changes, removal and calls are audited by id only. Servers that need an Authorization header are **not supported yet**: no credential is stored. Table `mcp_servers` (migration `0019`) uses forced row-level security; it has not been applied to a real PostgreSQL. Tested with a mock server only. There is no console screen and no per-call approval flow yet.
 
 ## Not built
 

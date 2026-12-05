@@ -82,7 +82,7 @@
    "notes": "19 presets for the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a verified free tier"
   },
   {
-   "id": "ai-ecosystem-screen-add-test-discover-enable-edit-rotate-key",
+   "id": "ai-ecosystem-screen-add-test-discover-enable-edit-rotate-key-disconnect",
    "area": "AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect)",
    "status": "IMPLEMENTED",
    "verification": "MOCK_TESTED",
@@ -204,18 +204,26 @@
   {
    "id": "mcp-client-library",
    "area": "MCP client library",
-   "status": "PARTIAL",
+   "status": "IMPLEMENTED",
    "verification": "MOCK_TESTED",
    "realVerified": false,
-   "notes": "Streamable HTTP (JSON replies only), SSRF-guarded, allow-listed tools, schema-checked arguments, bounded text results; mock-tested. No server registry, storage, API or screen yet, so a user cannot add an MCP server"
+   "notes": "Streamable HTTP (JSON replies only), SSRF-guarded, allow-listed tools, schema-checked arguments, bounded text results; mock-tested"
   },
   {
-   "id": "mcp-server-registry-tool-permissions-ui-and-approvals",
-   "area": "MCP server registry, tool permissions UI and approvals",
+   "id": "mcp-server-registry-api",
+   "area": "MCP server registry API",
+   "status": "IMPLEMENTED",
+   "verification": "NONE",
+   "realVerified": false,
+   "notes": "`/api/v1/projects/{id}/mcp-servers` (CRUD, tool discovery, call). https only, no stored credentials, empty allow-list permits nothing, audited; unit-tested with a mock server; migration `0019` not applied to a real DB"
+  },
+  {
+   "id": "mcp-registry-console-screen-per-call-approvals-and-authenticated-mcp-servers",
+   "area": "MCP registry console screen, per-call approvals and authenticated MCP servers",
    "status": "PLANNED",
    "verification": "NONE",
    "realVerified": false,
-   "notes": ""
+   "notes": "Users can only manage servers through the API today"
   },
   {
    "id": "coding-agent-task-execution",

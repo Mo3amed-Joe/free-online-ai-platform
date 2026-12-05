@@ -39,7 +39,7 @@ test("documentation links and images resolve", () => {
 
 test("documentation does not present unbuilt capabilities as implemented", () => {
   const status = read("docs/overview/status.md");
-  for (const area of ["MCP server registry, tool permissions UI and approvals", "Audio, transcription and video providers", "Coding-agent task execution"]) {
+  for (const area of ["MCP registry console screen, per-call approvals and authenticated MCP servers", "Audio, transcription and video providers", "Coding-agent task execution"]) {
     const line = status.split("\n").find((l) => l.includes(area));
     assert.ok(line && /Planned/.test(line), `${area} must be marked Planned`);
   }
