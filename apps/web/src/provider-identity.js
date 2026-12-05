@@ -3,6 +3,15 @@
 export const providerIdentityRegistry = Object.freeze({
   OPENAI_COMPATIBLE: Object.freeze({ id: "OPENAI_COMPATIBLE", name: "OpenAI-compatible API", integrationType: "Compatible endpoint", verification: "Connector type", monogram: "API", color: "#42d6ff" }),
   LOCAL_OPENAI_COMPATIBLE: Object.freeze({ id: "LOCAL_OPENAI_COMPATIBLE", name: "Local OpenAI-compatible server", integrationType: "Self-hosted connector", verification: "Connector type", monogram: "LOC", color: "#4fd6a0" }),
+  MODEL: Object.freeze({ id: "MODEL", name: "AI model", integrationType: "Model", verification: "Model identity", monogram: "ML", color: "#b58cff" }),
+  DIRECT_PROVIDER: Object.freeze({ id: "DIRECT_PROVIDER", name: "Direct model provider", integrationType: "Direct provider", verification: "Category", monogram: "DP", color: "#42d6ff" }),
+  HOSTED_GATEWAY: Object.freeze({ id: "HOSTED_GATEWAY", name: "Hosted gateway", integrationType: "Hosted gateway", verification: "Category", monogram: "HG", color: "#b58cff" }),
+  GATEWAY_SOFTWARE: Object.freeze({ id: "GATEWAY_SOFTWARE", name: "Self-hosted gateway", integrationType: "Gateway", verification: "Category", monogram: "GW", color: "#8b7cff" }),
+  LOCAL_RUNTIME: Object.freeze({ id: "LOCAL_RUNTIME", name: "Local model runtime", integrationType: "Local runtime", verification: "Category", monogram: "LR", color: "#4fd6a0" }),
+  CODING_AGENT: Object.freeze({ id: "CODING_AGENT", name: "Coding client or agent", integrationType: "Coding agent", verification: "Category", monogram: "AG", color: "#f59e0b" }),
+  MCP_SERVER: Object.freeze({ id: "MCP_SERVER", name: "MCP server", integrationType: "MCP connector", verification: "Category", monogram: "MCP", color: "#60a5fa" }),
+  API_INFRASTRUCTURE: Object.freeze({ id: "API_INFRASTRUCTURE", name: "API infrastructure", integrationType: "API infrastructure", verification: "Category", monogram: "API", color: "#f97316" }),
+  MEDIA_PROVIDER: Object.freeze({ id: "MEDIA_PROVIDER", name: "Media provider", integrationType: "Media provider", verification: "Category", monogram: "MED", color: "#e879f9" }),
 });
 
 export const providerBrandRegistry = Object.freeze({
