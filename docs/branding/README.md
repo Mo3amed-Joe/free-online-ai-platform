@@ -28,6 +28,22 @@ The web copies live in `apps/web/assets/`. Provider names in the product are tex
 
 Gradient: `#42d6ff → #7b83ff → #b58cff`, used for the mark, the accent word in headings and the banner only.
 
+## Provider, model and connector icon system
+
+The web console uses a consistent icon hierarchy:
+- **Provider identity mark:** a compact, colour-coded monogram for a known provider or gateway preset. It is a UI identifier, not an official vendor logo.
+- **Connector category mark:** semantic identifiers for direct providers, hosted gateways, self-hosted gateway software, local runtimes, coding agents, MCP servers, API infrastructure and media providers.
+- **Model mark:** a neutral model glyph. Model capabilities and modalities must be shown as explicit labels when the API supplies verified capability metadata; never infer image/audio/video support from a model name or logo.
+- **Integration state:** a separate text badge (directory-only, preset, mock-tested, real-service verified, failed, disabled). Brand colour never means verified or free.
+
+Known provider monograms use a restrained provider-specific accent on a shared surface. Unknown systems fall back to the neutral AI mark. Do not scrape or redraw third-party trademarks and do not imply vendor endorsement. Official logos may be added only from a permitted, attributable asset source, with an attribution/licence record and a neutral fallback. All marks include accessible text labels and remain legible in dark and light themes.
+
+Status colour is independent from provider colour: green = healthy/passed, amber = attention/stale/pending, red = failed/blocked, cyan = information/active, grey = unknown/not tested. Every status colour is paired with visible text.
+
+## Screenshots and visual documentation
+
+The user guide includes authored SVG diagrams for the installation paths, ecosystem connection model and model-routing lifecycle. Product screenshots must be captured from the actual running web build using a disposable tenant and mock upstream, labelled as demonstration data. Never publish fabricated workspace screens or use screenshots to claim a live provider integration.
+
 ## Type, shape, motion
 
 System UI stack (Inter first); no web-font download. Radii 6 / 10 / 14 px. Elevation `--elev-1`/`--elev-2`, subtle. Spacing scale 4/8/12/16/24/32. `prefers-reduced-motion` disables animation.
