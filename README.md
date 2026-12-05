@@ -39,6 +39,12 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | --- | --- |
 | <img src="docs/images/console-signed-out-dark.png" alt="Signed-out console, dark theme"> | <img src="docs/images/console-signed-out-light.png" alt="Signed-out console, light theme"> |
 
+<p align="center">
+  <img src="docs/images/console-signed-out-mobile-dark.png" alt="Signed-out console at 390 px width, dark theme" width="240">
+  &nbsp;
+  <img src="docs/images/console-signed-out-mobile-light.png" alt="Signed-out console at 390 px width, light theme" width="240">
+</p>
+
 *Captured from the real web build in its signed-out state. Workspace screens need a running API and database; they are not mocked here.*
 
 ## Features

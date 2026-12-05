@@ -37,3 +37,12 @@ System UI stack (Inter first); no web-font download. Radii 6 / 10 / 14 px. Eleva
 `brand.css` defines the tokens and shared rules: buttons (`.primary-button`, `.secondary-button`), badges (`.badge-ok|warn|err|info`), panels, forms, navigation. Every interactive element has a visible `:focus-visible` ring; the page has a skip link; nav uses `aria-current`; icons are inline SVG with `aria-hidden`. Light and dark themes share the same tokens.
 
 Diagrams in `docs/diagrams/` are generated SVGs on a dark card so they read on any GitHub theme.
+
+## GitHub repository metadata
+
+These values are for the repository settings page; they cannot be changed from the repository contents, and no website exists, so the website field stays empty.
+
+- **Description:** Self-hosted, free-first control plane for AI model sources: provider keys, gateways, local runtimes and agents, routed under a free-only policy.
+- **Topics:** `artificial-intelligence`, `ai-platform`, `llm`, `llm-gateway`, `model-routing`, `self-hosted`, `open-source`, `ai-agents`, `ollama`, `api-gateway`, `mcp`, `developer-tools`
+- **Social preview:** upload [`assets/brand/social-preview.png`](../../assets/brand/social-preview.png) (1280×640) under Settings → Social preview.
+- **License:** Apache-2.0 ([`LICENSE`](../../LICENSE)).
