@@ -57,6 +57,7 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | Automatic model selection with fallback (`POST /api/v1/projects/{id}/ai/execute`) | Implemented; fallback only on retryable errors and before any output |
 | Native Anthropic, Gemini, Cohere, Bedrock adapters | Implemented; mock-tested only, never run against the real services |
 | `/v1/messages` and `/v1/responses` compatibility endpoints | Implemented; mock-tested only |
+| Project-scoped API tokens for the compatibility endpoints | Implemented; unit-tested; migration `0017` never applied to a real database |
 | Operator-declared provider quota ledger | Implemented; migration `0016` never applied to a real database |
 | **AI Ecosystem** screen: add, test, discover models, enable, edit, rotate key, disconnect | Implemented; mock-tested |
 | Per-model cost class and routing decision record | Implemented |

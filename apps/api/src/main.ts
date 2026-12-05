@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { z, ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma, disconnectDatabase } from "./infrastructure/database/prisma";
+import { defaultProjectTokenService, isProjectToken } from "./modules/authentication/project-api-token.service";
 import { authenticateRequest, readCookie } from "./middleware/authentication.middleware";
 import { IdentityService } from "./modules/identity/identity.service";
 import { AuthenticationService } from "./modules/authentication/authentication.service";
@@ -34,6 +35,7 @@ const authentication = new AuthenticationService();
 const projects = new ProjectService();
 const tasks = new TasksService();
 const providerRuntime = createProviderRuntime();
+const projectTokens = defaultProjectTokenService();
 const providers = providerRuntime.management;
 const catalog = new CatalogService();
 const modelRepository = new PrismaModelRepository();
@@ -145,7 +147,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
   const code = message.split(":", 1)[0] || "INTERNAL_ERROR";
   const known: Record<string, number> = {
     UNAUTHENTICATED: 401, FORBIDDEN: 403, PROJECT_ACCESS_DENIED: 403,
-    PROJECT_NOT_FOUND: 404, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
+    PROJECT_NOT_FOUND: 404, PROJECT_TOKEN_NOT_FOUND: 404, PROJECT_TOKEN_LIMIT_REACHED: 409, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
@@ -430,7 +432,15 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   if (path.startsWith("/p/") && !request.headers.authorization && typeof request.headers["x-api-key"] === "string") {
     request.headers.authorization = `Bearer ${request.headers["x-api-key"]}`;
   }
-  const authenticatedActor = await actorFor(request);
+  // Project API tokens authenticate only the project-scoped compatibility routes, and only for their own project.
+  const compatRoute = path.match(/^\/p\/([a-zA-Z0-9_-]+)\/v1\//);
+  const presented = typeof request.headers.authorization === "string" && request.headers.authorization.startsWith("Bearer ") ? request.headers.authorization.slice(7).trim() : "";
+  let authenticatedActor: Actor;
+  if (isProjectToken(presented)) {
+    const verified = compatRoute ? await projectTokens.verify(presented, compatRoute[1]!) : null;
+    if (!verified) throw new Error("UNAUTHENTICATED");
+    authenticatedActor = { tenantId: verified.tenantId, userId: verified.userId, sessionId: "", passwordChangeRequired: false, csrfTokenHash: null, mechanism: "bearer", token: "", expiresAt: new Date(Date.now() + 60_000) };
+  } else authenticatedActor = await actorFor(request);
   const actor = { ...authenticatedActor, projectId: "" };
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) requireActorCsrf(request, actor);
   if (actor.mechanism === "cookie" && path !== "/api/v1/auth/logout") {
@@ -826,6 +836,15 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   if (providerUsageMatch && method === "GET") {
     send(response, 200, await providers.getFreeLLMAPIUsage(actor, providerUsageMatch[1]!), requestId);
     return;
+  }
+  const projectTokenMatch = path.match(/^\/api\/v1\/projects\/([0-9a-fA-F-]{36})\/api-tokens(?:\/([0-9a-fA-F-]{36}))?$/);
+  if (projectTokenMatch) {
+    const [, tokenProjectId, tokenId] = projectTokenMatch;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "platform.manage");
+    await requireWorkflowProjectAccess(actor, tokenProjectId!, method !== "GET");
+    if (!tokenId && method === "GET") { send(response, 200, { items: await projectTokens.list(actor, tokenProjectId!) }, requestId); return; }
+    if (!tokenId && method === "POST") { send(response, 201, await projectTokens.create(actor, tokenProjectId!, await readJson(request)), requestId); return; }
+    if (tokenId && method === "DELETE") { await projectTokens.revoke(actor, tokenProjectId!, tokenId); send(response, 204, null, requestId); return; }
   }
   const providerQuotaMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/quota$/);
   if (providerQuotaMatch && (method === "GET" || method === "PUT")) {
