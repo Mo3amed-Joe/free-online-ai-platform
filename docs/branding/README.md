@@ -30,6 +30,9 @@ Gradient: `#42d6ff → #7b83ff → #b58cff`, used for the mark, the accent word 
 
 ## Provider, model and connector icon system
 
+![Provider and connector identity system](../images/provider-icon-system.svg)
+
+
 The web console uses a consistent icon hierarchy:
 - **Provider identity mark:** a compact, colour-coded monogram for a known provider or gateway preset. It is a UI identifier, not an official vendor logo.
 - **Connector category mark:** semantic identifiers for direct providers, hosted gateways, self-hosted gateway software, local runtimes, coding agents, MCP servers, API infrastructure and media providers.
