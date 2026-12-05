@@ -57,6 +57,7 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | Automatic model selection with fallback (`POST /api/v1/projects/{id}/ai/execute`) | Implemented; fallback only on retryable errors and before any output |
 | Native Anthropic, Gemini, Cohere, Bedrock adapters | Implemented; mock-tested only, never run against the real services |
 | `/v1/messages` and `/v1/responses` compatibility endpoints | Implemented; mock-tested only |
+| Durable conversations API (`/api/v1/projects/{id}/conversations`, per user and project) | Implemented; unit-tested; migration `0018` never applied to a real database |
 | Project-scoped API tokens for the compatibility endpoints | Implemented; unit-tested; migration `0017` never applied to a real database |
 | Operator-declared provider quota ledger | Implemented; migration `0016` never applied to a real database |
 | **AI Ecosystem** screen: add, test, discover models, enable, edit, rotate key, disconnect | Implemented; mock-tested |
@@ -203,7 +204,7 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 | Quota dashboard (the ledger API exists) | Not built |
 | Image/audio/video | Not built |
 | MCP client and tool permissions (server-side `chat` tool only exists) | Not built |
-| Durable chat, desktop chat window, terminal chat | Not built |
+| Chat window in the console, desktop and terminal (the durable conversation API exists) | Not built |
 | Paid section | Policy decided; not built |
 | Automatic setup of agents, skills, environment variables | Not built |
 | Signed installers, npm publication, auto-update | Not done |

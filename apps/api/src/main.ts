@@ -27,6 +27,7 @@ import { RuntimeManagementService } from "./modules/execution/runtime-management
 import { AuditService } from "./modules/audit/audit.service";
 import { EcosystemService, PrismaEcosystemReader } from "./modules/ecosystem";
 import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES, SYSTEM_TYPES, INTEGRATION_STATUSES, KEY_REQUIREMENTS } from "./modules/catalog";
+import { ConversationService, PrismaConversationStore } from "./modules/conversations/conversation.service";
 import { handleMcp } from "./modules/mcp/mcp-server";
 import { runCompat } from "./modules/providers/compat-handler";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
@@ -37,6 +38,7 @@ const projects = new ProjectService();
 const tasks = new TasksService();
 const providerRuntime = createProviderRuntime();
 const projectTokens = defaultProjectTokenService();
+const conversations = new ConversationService(new PrismaConversationStore(), providerRuntime.router);
 const providers = providerRuntime.management;
 const catalog = new CatalogService();
 const modelRepository = new PrismaModelRepository();
@@ -148,7 +150,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
   const code = message.split(":", 1)[0] || "INTERNAL_ERROR";
   const known: Record<string, number> = {
     UNAUTHENTICATED: 401, FORBIDDEN: 403, PROJECT_ACCESS_DENIED: 403,
-    PROJECT_NOT_FOUND: 404, PROJECT_TOKEN_NOT_FOUND: 404, PROJECT_TOKEN_LIMIT_REACHED: 409, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
+    PROJECT_NOT_FOUND: 404, PROJECT_TOKEN_NOT_FOUND: 404, CONVERSATION_NOT_FOUND: 404, CONVERSATION_LIMIT_REACHED: 409, CONVERSATION_FULL: 409, PROJECT_TOKEN_LIMIT_REACHED: 409, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
@@ -934,6 +936,23 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       isClosed: () => response.destroyed || response.writableEnded,
     }, controller.signal);
     return;
+  }
+  const conversationMatch = path.match(/^\/api\/v1\/projects\/([0-9a-fA-F-]{36})\/conversations(?:\/([0-9a-fA-F-]{36})(\/messages)?)?$/);
+  if (conversationMatch) {
+    const [, convProjectId, convId, convMessages] = conversationMatch;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    await requireWorkflowProjectAccess(actor, convProjectId!, method !== "GET");
+    const convScope = { tenantId: actor.tenantId, projectId: convProjectId!, userId: actor.userId };
+    if (!convId && method === "GET") { send(response, 200, await conversations.list(convScope), requestId); return; }
+    if (!convId && method === "POST") { send(response, 201, await conversations.create(convScope, await readJson(request)), requestId); return; }
+    if (convId && !convMessages && method === "GET") { send(response, 200, await conversations.get(convScope, convId), requestId); return; }
+    if (convId && !convMessages && method === "DELETE") { await conversations.remove(convScope, convId); send(response, 204, null, requestId); return; }
+    if (convId && convMessages && method === "POST") {
+      const controller = new AbortController();
+      response.on("close", () => { if (!response.writableEnded) controller.abort(); });
+      send(response, 201, await conversations.send(convScope, convId, await readJson(request), controller.signal), requestId);
+      return;
+    }
   }
   const mcpMatch = path.match(/^\/p\/([a-zA-Z0-9_-]+)\/v1\/mcp$/);
   if (mcpMatch) {

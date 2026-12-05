@@ -101,6 +101,7 @@ model Project {
   secrets      Secret[]
   storedObjects StoredObject[]
   apiTokens    ProjectApiToken[]
+  conversations Conversation[]
 
   @@unique([tenantId, slug])
   @@index([tenantId])
@@ -125,6 +126,41 @@ model ProjectApiToken {
 
   @@index([tenantId, projectId])
   @@map("project_api_tokens")
+}
+
+model Conversation {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid @map("tenant_id")
+  projectId String   @db.Uuid @map("project_id")
+  userId    String   @db.Uuid @map("user_id")
+  title     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  project  Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages ConversationMessage[]
+
+  @@index([tenantId, projectId, userId, updatedAt])
+  @@map("conversations")
+}
+
+model ConversationMessage {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @db.Uuid @map("tenant_id")
+  projectId      String   @db.Uuid @map("project_id")
+  conversationId String   @db.Uuid @map("conversation_id")
+  role           String
+  content        String
+  providerKey    String?  @map("provider_key")
+  modelKey       String?  @map("model_key")
+  inputTokens    Int?     @map("input_tokens")
+  outputTokens   Int?     @map("output_tokens")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("conversation_messages")
 }
 
 model User {
