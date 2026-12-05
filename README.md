@@ -235,7 +235,7 @@ See [docs/contributing](docs/contributing/README.md). Keep changes small, never 
 
 ## Documentation
 
-[User guide — install, connect and operate](docs/USER-GUIDE.md) · [Documentation index](docs/README.md) · [Brand and design system](docs/branding/README.md) · [API](docs/api/README.md) · [Troubleshooting](docs/troubleshooting/README.md)
+[User guide (English)](docs/USER-GUIDE.md) · [دليل المستخدم بالعربية](docs/USER-GUIDE.ar.md) · [Documentation index](docs/README.md) · [Brand and design system](docs/branding/README.md) · [API](docs/api/README.md) · [Troubleshooting](docs/troubleshooting/README.md)
 
 ## License
 
