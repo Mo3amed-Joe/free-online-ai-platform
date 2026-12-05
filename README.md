@@ -216,7 +216,7 @@ PostgreSQL 16 acceptance evidence is recorded in [migrations](docs/development/m
 | AI Ecosystem screen, detection, routing decision record | HTTP acceptance-tested on PostgreSQL 16 with a loopback mock; no real FreeLLMAPI, Ollama or vendor connection verified |
 | Agents, workflow runs, approvals | Constrained model-only steps |
 | Execution runtime (Bubblewrap) | Linux only |
-| Web console | Partial; no chat window |
+| Web console | Partial; chat page implemented; no streaming, attachments or export yet |
 | Declared limits and measured usage per connection (AI Ecosystem → card) | Implemented; local counters acceptance-tested; provider-native remaining quota is not synchronized |
 | Audio, transcription, video | Not built |
 | MCP client library (allow-listed tools, SSRF-guarded; mock-tested) | Implemented |
@@ -239,7 +239,7 @@ See [docs/contributing](docs/contributing/README.md). Keep changes small, never 
 
 ## Documentation
 
-[User guide (English)](docs/USER-GUIDE.md) · [دليل المستخدم بالعربية](docs/USER-GUIDE.ar.md) · [Documentation index](docs/README.md) · [Brand and design system](docs/branding/README.md) · [API](docs/api/README.md) · [Troubleshooting](docs/troubleshooting/README.md)
+[User guide](docs/USER-GUIDE.md) · [Documentation index](docs/README.md) · [Brand and design system](docs/branding/README.md) · [API](docs/api/README.md) · [Troubleshooting](docs/troubleshooting/README.md)
 
 ## License
 
