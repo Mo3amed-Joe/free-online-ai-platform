@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="docs/USER-GUIDE.md">User guide</a> ·
   <a href="docs/README.md">Documentation</a> ·
   <a href="#status">Status</a> ·
   <a href="docs/architecture/README.md">Architecture</a> ·
@@ -140,22 +141,25 @@ Requests name an explicit provider and model; the gateway authenticates, checks 
 
 ## Quick start
 
-Requirements: Node.js 22+, Git, Docker with Compose v2. Linux/macOS also OpenSSL; Windows PowerShell 7 and WSL 2.
+The current end-user path is Docker Compose on one host. Follow the [cross-platform user guide](docs/USER-GUIDE.md) for the exact Linux, macOS, Windows PowerShell and WSL 2 steps.
 
+Linux/macOS/WSL:
 ```bash
 git clone https://github.com/online-life/free-online-ai-platform.git
 cd free-online-ai-platform
-./scripts/free-ai start          # first run sets up secrets and starts services; Windows: ./scripts/free-ai.ps1 start
-./scripts/free-ai url            # prints the web console address
+./scripts/free-ai doctor
+./scripts/free-ai install
+./scripts/free-ai url
 ```
 
-The first start writes a private `.env` with the bootstrap token and encryption key. **Back it up with PostgreSQL before upgrading.** Open the console and follow [First use](docs/getting-started/first-use.md): create the owner, enable external systems, connect and test a gateway or local runtime, enable it.
-
-CLI commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `api-url`, `version`, `update`, `uninstall`, `help`.
-
-- **npm:** package `free-online-ai-platform` / command `free-ai` is **not published**; do not run the global install yet.
-- **Desktop shell:** `apps/desktop` (Electron; NSIS, DMG/ZIP, AppImage/DEB/RPM configured). Unsigned, not built or published. See [installation](docs/installation/README.md#desktop-shell).
-- **From source:** see [Development](docs/development/README.md).
+Windows PowerShell 7 (with Docker Desktop Linux containers and WSL 2):
+```powershell
+git clone https://github.com/online-life/free-online-ai-platform.git
+Set-Location free-online-ai-platform
+.\scripts\free-ai.ps1 doctor
+.\scripts\free-ai.ps1 install
+.\scripts\free-ai.ps1 url
+```
 
 ## Configuration
 
@@ -225,7 +229,7 @@ See [docs/contributing](docs/contributing/README.md). Keep changes small, never 
 
 ## Documentation
 
-[Documentation index](docs/README.md) · [Brand and design system](docs/branding/README.md) · [API](docs/api/README.md) · [Troubleshooting](docs/troubleshooting/README.md)
+[User guide — install, connect and operate](docs/USER-GUIDE.md) · [Documentation index](docs/README.md) · [Brand and design system](docs/branding/README.md) · [API](docs/api/README.md) · [Troubleshooting](docs/troubleshooting/README.md)
 
 ## License
 
