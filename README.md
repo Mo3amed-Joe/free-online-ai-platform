@@ -48,6 +48,12 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 
 *Captured from the real web build in its signed-out state. Workspace screens need a running API and database; they are not mocked here.*
 
+### How the platform connects
+
+<p align="center"><img src="docs/images/ecosystem-connection-map.svg" alt="Direct providers, hosted gateways, self-hosted gateways and local runtimes connect through one governed platform" width="100%"></p>
+
+The [user guide](docs/USER-GUIDE.md) includes illustrated installation paths for Linux, macOS and Windows, connection steps, terminal operations and the model-routing lifecycle. Authored diagrams explain the architecture; they are not screenshots of a live provider connection.
+
 ## Features
 
 | Feature | Status |
