@@ -47,6 +47,10 @@ Status colour is independent from provider colour: green = healthy/passed, amber
 
 The user guide includes authored SVG diagrams for the installation paths, ecosystem connection model and model-routing lifecycle. Product screenshots must be captured from the actual running web build using a disposable tenant and mock upstream, labelled as demonstration data. Never publish fabricated workspace screens or use screenshots to claim a live provider integration.
 
+## Internationalization and directionality
+
+The current console defaults to English and left-to-right layout. The repository now includes an Arabic user guide, but the application language switcher, translated interface strings, locale-aware formatting and verified right-to-left layout are not implemented. Do not advertise Arabic UI support until navigation, forms, tables, charts, dialogs and keyboard navigation have passed RTL and accessibility checks.
+
 ## Type, shape, motion
 
 System UI stack (Inter first); no web-font download. Radii 6 / 10 / 14 px. Elevation `--elev-1`/`--elev-2`, subtle. Spacing scale 4/8/12/16/24/32. `prefers-reduced-motion` disables animation.
