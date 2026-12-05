@@ -316,7 +316,8 @@ async function renderEcosystemDirectory(kind) {
     const category = filter.value;
     const items = config.items.filter((item) => (category === "all" || item.category === category) && [item.name, item.brand, item.description, item.category].filter(Boolean).join(" ").toLowerCase().includes(term));
     grid.innerHTML = items.length ? items.map((item) => {
-      const mark = kind === "providers" ? brandMark(item.name) : '<span class="ecosystem-mark category-' + escapeHtml(item.status === "AVAILABLE" ? "available" : item.status === "PARTIAL" ? "partial" : "other") + '">' + escapeHtml(item.mark) + '</span>';
+      const categoryClass = String(item.category || "other").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const mark = kind === "providers" ? brandMark(item.name) : '<span class="ecosystem-mark category-' + escapeHtml(categoryClass) + ' category-' + escapeHtml(item.status === "AVAILABLE" ? "available" : item.status === "PARTIAL" ? "partial" : "other") + '">' + escapeHtml(item.mark) + '</span>';
       const normalizedName = String(item.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
       const configured = kind === "providers" ? liveProviders.find((provider) => [provider.displayName, provider.key].some((value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedName)) : null;
       const status = configured ? (configured.lastSuccessfulTest ? "Last health check passed" : configured.enabled ? "Saved · enabled" : "Saved · disabled") : item.status === "AVAILABLE" ? "Available adapter" : item.status === "PARTIAL" ? "Partial coverage" : "Directory listing";
