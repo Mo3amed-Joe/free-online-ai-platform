@@ -202,8 +202,16 @@
    "notes": "`POST /p/{projectId}/v1/mcp`, one `chat` tool via the free-only router; unit-tested only"
   },
   {
-   "id": "mcp-client-tool-discovery-and-tool-permissions",
-   "area": "MCP client, tool discovery and tool permissions",
+   "id": "mcp-client-library",
+   "area": "MCP client library",
+   "status": "PARTIAL",
+   "verification": "MOCK_TESTED",
+   "realVerified": false,
+   "notes": "Streamable HTTP (JSON replies only), SSRF-guarded, allow-listed tools, schema-checked arguments, bounded text results; mock-tested. No server registry, storage, API or screen yet, so a user cannot add an MCP server"
+  },
+  {
+   "id": "mcp-server-registry-tool-permissions-ui-and-approvals",
+   "area": "MCP server registry, tool permissions UI and approvals",
    "status": "PLANNED",
    "verification": "NONE",
    "realVerified": false,

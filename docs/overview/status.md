@@ -33,7 +33,8 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Image generation (OpenAI-compatible) | Implemented | Adapter operation `IMAGE` via `/images/generations`, routed under the free-only policy; mock-tested only; no console screen |
 | Audio, transcription and video providers | Planned | |
 | MCP server | Implemented | `POST /p/{projectId}/v1/mcp`, one `chat` tool via the free-only router; unit-tested only |
-| MCP client, tool discovery and tool permissions | Planned | |
+| MCP client library | Partial | Streamable HTTP (JSON replies only), SSRF-guarded, allow-listed tools, schema-checked arguments, bounded text results; mock-tested. No server registry, storage, API or screen yet, so a user cannot add an MCP server |
+| MCP server registry, tool permissions UI and approvals | Planned | |
 | Coding-agent task execution | Planned | Detection exists, execution does not |
 | Durable conversations (API) | Implemented | Persisted per user and project; no console, desktop or CLI chat screen yet; migration `0018` not applied to a real DB |
 | Project API tokens | Implemented | `fapt_…`, hashed; migration `0017` not applied to a real DB |
