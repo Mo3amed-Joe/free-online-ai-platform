@@ -10,7 +10,7 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | --- | --- | --- |
 | Owner bootstrap, sessions, CSRF, roles, tenants, projects | Implemented | One-time bootstrap token; forced first password change |
 | Tenant isolation | Implemented | PostgreSQL row-level security on every tenant table; `pnpm acceptance:rls` passed 27 checks as a non-superuser role on PostgreSQL 16 (2026-12-05); migration `0020` closed a gap on six runtime tables. See [migrations](../development/migrations.md) |
-| Quota reservation on PostgreSQL | Implemented and acceptance-tested | `pnpm acceptance:quota` passed 11 checks across 4 OS processes: 100 attempts against a limit of 40 yielded exactly 40 successes; release, settlement, SIGKILL and window rollover were exercised. Reservations are counters, not rows (no expiry, no per-reservation id), so a crashed reservation remains counted until its window ends |
+| Quota reservation on PostgreSQL | Implemented | `pnpm acceptance:quota` passed 11 checks across 4 OS processes: 100 attempts against a limit of 40 yielded exactly 40 successes; release, settlement, SIGKILL and window rollover were exercised. Reservations are counters, not rows (no expiry, no per-reservation id), so a crashed reservation remains counted until its window ends |
 | Backup and restore | Partial | A manual `pg_dump`/`pg_restore` round trip into a second database preserved one tenant, 50 forced-RLS tables, all 53 policies and 20 migration rows; shipped backup scripts, Docker volume path and scheduled backups remain unverified |
 | Encrypted provider keys | Implemented | AES-256-GCM, versioned keyring. A re-encryption tool for existing rows is not built |
 | Unified gateway (OpenAI-compatible) | Implemented | Free-only eligibility per model offer. SSE streaming, mock-tested |
@@ -20,7 +20,7 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Provider quota counters | Implemented and PostgreSQL 16 acceptance-tested | Migration `0016` applied. Limits are operator-declared and usage is measured locally; provider-native quota synchronization is not implemented. Reservation lifecycle limitations are listed above |
 | Provider directory (180 entries) with search/filter API | Implemented | Directory only. No entry is verified against its vendor |
 | Connection presets | Partial | 19 presets for the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a verified free tier |
-| AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect) | Implemented; HTTP acceptance-tested | `pnpm acceptance:ecosystem` passed 49/49 checks against PostgreSQL 16 using a loopback mock upstream; no real FreeLLMAPI, LiteLLM or vendor connection is verified |
+| AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect) | Implemented | `pnpm acceptance:ecosystem` passed 49/49 checks against PostgreSQL 16 using a loopback mock upstream; no real FreeLLMAPI, LiteLLM or vendor connection is verified |
 | Per-model cost class | Implemented | FREE_VERIFIED, FREE_LIMITED, FREE_TRIAL, PAID, LOCAL, SUBSCRIPTION_REQUIRED, UNKNOWN_COST |
 | Local runtime detection | Implemented | Loopback probe only; identity is not verified; nothing is started |
 | Coding-agent detection | Implemented | Looks on PATH only |
@@ -47,7 +47,11 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Paid section | Planned | Policy decided: separate opt-in, budget and accounting; never an automatic fallback |
 | Signed installers, auto-update | Planned | |
 
-## PostgreSQL acceptance evidence\n\nPostgreSQL 16 acceptance run: all 20 migrations applied to an empty database; migration `0019` → `0020` upgrade applied; `pnpm acceptance:rls` passed 27 checks as a `NOSUPERUSER NOBYPASSRLS` runtime role; `pnpm acceptance:quota` passed 11 checks; `pnpm acceptance:ecosystem` passed 49/49 HTTP checks using a loopback mock upstream. The manual backup/restore round trip is documented in [migration verification](../development/migrations.md). These checks do not verify a real AI vendor, the Docker Compose stack, PgBouncer, failover or signed desktop installers.\n\n## Principles
+## PostgreSQL acceptance evidence
+
+PostgreSQL 16 acceptance run: all 20 migrations applied to an empty database; migration `0019` → `0020` upgrade applied; `pnpm acceptance:rls` passed 27 checks as a `NOSUPERUSER NOBYPASSRLS` runtime role; `pnpm acceptance:quota` passed 11 checks; `pnpm acceptance:ecosystem` passed 49/49 HTTP checks using a loopback mock upstream. The manual backup/restore round trip is documented in [migration verification](../development/migrations.md). These checks do not verify a real AI vendor, the Docker Compose stack, PgBouncer, failover or signed desktop installers.
+
+## Principles
 
 - **Free first.** Unknown, trial and paid offers are blocked from the free route. A free route never falls back to paid.
 - **No fabricated state.** A connection or model is shown as available only after a real, successful check.
