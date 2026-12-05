@@ -98,7 +98,7 @@ pnpm web:typecheck
 pnpm test
 ```
 
-Set `DATABASE_URL` and the required application secrets using [Configuration](configuration/README.md). Do not commit `.env` files or provider keys.
+Set `DATABASE_URL` and the required application secrets using [Configuration](../docs/03-specifications/README.md). Do not commit `.env` files or provider keys.
 
 ## 2. First launch and owner setup
 
@@ -193,7 +193,7 @@ The current platform does not provide a complete vendor-native quota synchroniza
 
 ## 6. Connect a client or use the API
 
-The platform exposes an OpenAI-compatible gateway surface and project-scoped API tokens. See [API documentation](api/README.md) for exact paths and authentication.
+The platform exposes an OpenAI-compatible gateway surface and project-scoped API tokens. See [API documentation](../docs/api/README.md) for exact paths and authentication.
 
 General client setup:
 1. Create or select a project.
@@ -247,10 +247,10 @@ Provider and connector marks identify a system or connector category; they are n
 
 ## 10. Help and troubleshooting
 
-- Start with [Troubleshooting](troubleshooting/README.md).
-- Review [installation](installation/README.md), [configuration](configuration/README.md), [provider directory](providers/catalog.md) and [release status](overview/status.md).
+- Start with [Release status](STATUS.md).
+- Review [system installation](getting-started/system-installation.md), [configuration reference](../docs/03-specifications/README.md), [provider presets](integrations/PROVIDER-PRESETS.md) and [release status](overview/status.md).
 - Include platform version, OS, command, sanitized error and relevant service logs in a bug report. Redact tokens, API keys, passwords, database URLs and private hostnames.
 
 ---
 
-**Related pages:** [Installation](installation/README.md) · [First use](getting-started/first-use.md) · [Providers](providers/README.md) · [Gateways](gateways/README.md) · [Local models](local-models/README.md) · [Security](security/README.md) · [Troubleshooting](troubleshooting/README.md)
+**Related pages:** [System installation](getting-started/system-installation.md) · [Provider presets](integrations/PROVIDER-PRESETS.md) · [Gateway integrations](integrations/AI-GATEWAY-COMPATIBILITY.md) · [Security](../SECURITY.md) · [Release status](STATUS.md)
