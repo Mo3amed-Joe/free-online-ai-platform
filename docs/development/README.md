@@ -30,3 +30,5 @@ Both need a dedicated, **empty** loopback PostgreSQL database whose name ends in
 - Styles: `styles.css` (layout) then `brand.css` (tokens and shared components). See [Brand and design system](../branding/README.md).
 - Render untrusted text only through `escapeHtml`. Never put keys in the DOM or storage.
 - Do not show a state the API did not report.
+
+- [Branch reconciliation](branch-reconciliation.md): how the audit branch and PR #54 overlap and conflict.
