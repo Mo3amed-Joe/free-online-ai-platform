@@ -54,6 +54,10 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 
 The [user guide](docs/USER-GUIDE.md) includes illustrated installation paths for Linux, macOS and Windows, connection steps, terminal operations and the model-routing lifecycle. Authored diagrams explain the architecture; they are not screenshots of a live provider connection.
 
+<p align="center"><img src="docs/images/provider-icon-system.svg" alt="Provider monograms, connector categories and separate integration verification states" width="100%"></p>
+
+Provider marks are colour-coded identifiers; verification and free-cost eligibility are always shown separately. See the [brand guide](docs/branding/README.md) for the visual rules.
+
 ## Features
 
 | Feature | Status |
