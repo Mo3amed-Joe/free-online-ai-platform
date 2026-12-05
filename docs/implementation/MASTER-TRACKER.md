@@ -1,7 +1,7 @@
 # Master Tracker
 
 Statuses: NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, VERIFIED, RELEASE BLOCKER. IMPLEMENTED ≠ VERIFIED.
-Updated: 2026-12-05.
+Updated: 2026-12-05. See PRODUCTION-GAP-REPORT.md.
 
 | ID | Workstream | Status | Evidence / blocker |
 |---|---|---|---|
