@@ -1,9 +1,10 @@
 import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
 import { iconSvg } from "./icons.js";
+import { renderChatShell, renderThread, renderConversationList, renderProjectOptions, parseChatModel } from "./chat-view.js";
 import { renderSystemCard, renderModelList, systemChoiceOptions, SYSTEM_CHOICES, explainError, renderQuotaPanel, quotaLimitsBody, renderDirectoryRows, renderDetectedRuntimes, renderDetectedAgents } from "./ecosystem-view.js";
 
-const pages = ["dashboard", "projects", "agents", "models", "providers", "ecosystem", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
+const pages = ["dashboard", "chat", "projects", "agents", "models", "providers", "ecosystem", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
   home: { title: "Free Online AI Platform", description: "A self-hosted control plane for AI projects, providers, models, agents, workflows, and local execution.", eyebrow: "SELF-HOSTED AI OPERATIONS", heading: "Build your AI workspace on your terms.", body: "Free Online AI Platform brings project coordination, model policy, provider connections, agent definitions, workflow orchestration, and runtime operations into one self-hosted workspace.", cards: [["Projects and tasks", "Organize requests, tasks, decisions, and deliverables within project boundaries."], ["Models and providers", "Review connection health, capabilities, privacy, and pricing policy before use."], ["Agents and workflows", "Manage versioned agents and workflow runs with explicit permissions and approvals."], ["Local runtime", "Connect runtime devices for isolated execution paths managed by platform policy."]] },
   about: { title: "About", description: "Learn about the architecture and goals of Free Online AI Platform.", eyebrow: "ABOUT THE PLATFORM", heading: "A control plane for AI work", body: "Free Online AI Platform is a self-hosted, general-purpose AI operations platform. It is designed around a modular control plane and a separately bounded execution plane, with project isolation and centralized provider access." },
@@ -31,7 +32,7 @@ const copy = {
 };
 
 const pageMeta = {
-  dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], ecosystem: ["ecosystemTitle", "⌬"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
+  dashboard: ["overview", "⌂"], chat: ["chatTitle", "✉"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], ecosystem: ["ecosystemTitle", "⌬"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
 };
 
 const extraCopy = {
@@ -41,6 +42,7 @@ Object.assign(extraCopy.en, { addModelMetadata: "Add model metadata", modelId: "
 Object.assign(extraCopy.en, { enableFreeModels: "Enable Free Models", enablePaidModels: "Enable Paid Models", paidSpendBlocked: "Paid visibility does not authorize spending. Paid execution remains disabled by platform policy.", modelPolicySaved: "Model visibility policy saved.", save: "Save" });
 Object.assign(extraCopy.en, { firstRunSetup: "Install Free Online AI Platform", bootstrapToken: "One-time installer token", bootstrapCreated: "Installation completed", bootstrapTokenInvalid: "The installer token is invalid or setup has already completed.", storeCredentials: "Store these generated credentials securely. They are shown once and cannot be recovered.", loginLink: "Continue to sign in", generatedPassword: "Generated owner password" });
 Object.assign(extraCopy.en, { testConnection: "Test connection and discover", enable: "Enable", disable: "Disable", loadModels: "Load models", connectionTestPassed: "Connection succeeded; discovered models", providerEnabled: "Provider enabled", providerDisabled: "Provider disabled", modelEnabled: "Model enabled", modelDisabled: "Model disabled", noModelsDiscovered: "No models discovered yet.", capabilitiesUnverified: "Capabilities unverified", inputPrice: "Input price / 1M tokens", outputPrice: "Output price / 1M tokens", contextWindow: "Context window", maxOutputTokens: "Max output tokens", documentationUrl: "Pricing/capability documentation URL", privacyReviewed: "I reviewed this model's privacy and data handling." });
+Object.assign(extraCopy.en, { chat: "Chat", chatTitle: "Chat", chatDesc: "Persistent conversations inside a project. Every answer goes through the free-only router; nothing is sent to a paid model." });
 Object.assign(extraCopy.en, { ecosystem: "AI Ecosystem", ecosystemTitle: "AI Ecosystem", ecosystemDesc: "Connect existing gateways and local runtimes. A connection or model is shown as available only after a real, successful check." });
 Object.assign(extraCopy.en, { platformPolicy: "Platform-wide policy", workspacePolicy: "Workspace policy", localModelsEnabled: "Enable local models", customProvidersEnabled: "Allow custom providers", automaticDiscovery: "Allow automatic discovery", automaticRefresh: "Allow automatic refresh", monthlyCostLimit: "Monthly cost limit (USD)", platformPolicySaved: "Platform policy saved." });
 Object.assign(extraCopy.en, { hide: "Hide", show: "Show", modelHidden: "Model hidden from selectors", modelShown: "Model shown in selectors" });
@@ -98,7 +100,7 @@ function render() {
   document.querySelectorAll(".nav a[data-page]").forEach((link) => { link.classList.toggle("active", link.dataset.page === page); if (link.dataset.page === page) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current"); });
   document.querySelector("#breadcrumb-current").textContent = title;
   document.title = `${title} — Free Online AI Platform`;
-  if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "ecosystem") void renderEcosystem(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
+  if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "ecosystem") void renderEcosystem(); else if (page === "chat") void renderChat(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
   updateAccountButton();
 }
 
@@ -495,7 +497,7 @@ async function apiRequest(path, options = {}) {
   const method = options.method || "GET";
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && path !== "/api/v1/auth/csrf" && !csrfToken) await ensureCsrf();
   const headers = { ...(options.body !== undefined ? { "content-type": "application/json" } : {}), ...(["POST", "PUT", "PATCH", "DELETE"].includes(method) && csrfToken ? { "x-csrf-token": csrfToken } : {}), ...options.headers };
-  const response = await fetch(`${API_BASE}${path}`, { method, headers, credentials: "include", ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}) });
+  const response = await fetch(`${API_BASE}${path}`, { method, headers, credentials: "include", ...(options.signal ? { signal: options.signal } : {}), ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) { const error = new Error(body.message || t("requestFailed")); error.status = response.status; throw error; }
   return body;
@@ -1013,6 +1015,62 @@ async function ecoLoadModels(id) {
       } catch (error) { if (note) note.textContent = explainError(error.message); }
     }));
   } catch (error) { if (holder.isConnected) holder.textContent = error.message; }
+}
+
+let chatProjectId = null; let chatConversationId = null; let chatAbort = null;
+
+async function renderChat() {
+  content.innerHTML = `<section class="page-heading"><div><div class="eyebrow">${escapeHtml(t("sections"))}</div><h1>${escapeHtml(t("chatTitle"))}</h1><p class="lead">${escapeHtml(t("chatDesc"))}</p></div></section><div id="chat-root"></div>`;
+  const root = content.querySelector("#chat-root");
+  if (!authState) { root.innerHTML = `<section class="panel"><button class="primary-button" id="chat-sign-in">${escapeHtml(t("signIn"))}</button></section>`; root.querySelector("#chat-sign-in").addEventListener("click", () => openAuth("login")); return; }
+  root.innerHTML = renderChatShell();
+  const projectSelect = root.querySelector("#chat-project"); const list = root.querySelector("#chat-list"); const thread = root.querySelector("#chat-thread");
+  const form = root.querySelector("#chat-form"); const errorLine = root.querySelector("#chat-error"); const sendButton = root.querySelector("#chat-send"); const stopButton = root.querySelector("#chat-stop");
+  const base = () => `/api/v1/projects/${encodeURIComponent(chatProjectId)}/conversations`;
+  const loadThread = async () => {
+    if (!chatConversationId) { thread.innerHTML = renderThread([]); return; }
+    try { const c = await apiRequest(`${base()}/${encodeURIComponent(chatConversationId)}`); thread.innerHTML = renderThread(c.messages); thread.scrollTop = thread.scrollHeight; }
+    catch (error) { chatConversationId = null; thread.innerHTML = renderThread([]); errorLine.textContent = explainError(error.message); }
+  };
+  const loadList = async () => {
+    const result = await apiRequest(base());
+    list.innerHTML = renderConversationList(result.items, chatConversationId);
+    wireList(result.items);
+  };
+  const wireList = (items) => {
+    list.querySelectorAll(".chat-open").forEach((b) => b.addEventListener("click", async () => { chatConversationId = b.dataset.id; errorLine.textContent = ""; list.innerHTML = renderConversationList(items, chatConversationId); wireList(items); await loadThread(); }));
+    list.querySelectorAll(".chat-delete").forEach((b) => b.addEventListener("click", async () => {
+      if (!window.confirm("Delete this conversation and its messages?")) return;
+      try { await apiRequest(`${base()}/${encodeURIComponent(b.dataset.id)}`, { method: "DELETE" }); if (chatConversationId === b.dataset.id) chatConversationId = null; await loadList(); await loadThread(); }
+      catch (error) { errorLine.textContent = explainError(error.message); }
+    }));
+  };
+  try {
+    const projects = await apiRequest("/api/v1/projects");
+    if (!projects.items.length) { root.innerHTML = `<section class="panel"><p>Create a project first; conversations live inside a project.</p></section>`; return; }
+    if (!projects.items.some((p) => p.id === chatProjectId)) { chatProjectId = projects.items[0].id; chatConversationId = null; }
+    projectSelect.innerHTML = renderProjectOptions(projects.items, chatProjectId);
+    projectSelect.addEventListener("change", async () => { chatProjectId = projectSelect.value; chatConversationId = null; errorLine.textContent = ""; await loadList(); await loadThread(); });
+    root.querySelector("#chat-new").addEventListener("click", async () => {
+      try { const c = await apiRequest(base(), { method: "POST", body: {} }); chatConversationId = c.id; errorLine.textContent = ""; await loadList(); await loadThread(); form.elements.content.focus(); }
+      catch (error) { errorLine.textContent = explainError(error.message); }
+    });
+    stopButton.addEventListener("click", () => chatAbort?.abort());
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault(); errorLine.textContent = "";
+      const text = form.elements.content.value; if (!text.trim()) return;
+      let model; try { model = parseChatModel(form.elements.model.value); } catch (error) { errorLine.textContent = error.message; return; }
+      try {
+        if (!chatConversationId) { const c = await apiRequest(base(), { method: "POST", body: { title: text.trim().slice(0, 60) } }); chatConversationId = c.id; }
+        sendButton.disabled = true; stopButton.hidden = false; chatAbort = new AbortController();
+        thread.insertAdjacentHTML("beforeend", renderThread([{ role: "user", content: text, createdAt: new Date().toISOString() }]).replace(/<p class="chat-empty">.*?<\/p>/, ""));
+        form.elements.content.value = "";
+        await apiRequest(`${base()}/${encodeURIComponent(chatConversationId)}/messages`, { method: "POST", body: { content: text, ...(model !== "auto" ? { model } : {}) }, signal: chatAbort.signal });
+      } catch (error) { errorLine.textContent = error.name === "AbortError" ? "Stopped. The question is saved; the answer was not received." : explainError(error.message); }
+      finally { sendButton.disabled = false; stopButton.hidden = true; chatAbort = null; await loadList().catch(() => {}); await loadThread(); }
+    });
+    await loadList(); await loadThread();
+  } catch (error) { root.innerHTML = `<section class="panel"><p>${escapeHtml(explainError(error.message))}</p></section>`; }
 }
 
 async function renderModels() {

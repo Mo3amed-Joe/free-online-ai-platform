@@ -38,7 +38,8 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Durable conversations (API) | Implemented | Persisted per user and project; no console, desktop or CLI chat screen yet; migration `0018` not applied to a real DB |
 | Project API tokens | Implemented | `fapt_…`, hashed; migration `0017` not applied to a real DB |
 | `free-ai chat` (one-shot) | Implemented | Needs `FREE_AI_PROJECT_ID` and `FREE_AI_PROJECT_TOKEN`; tested against a mock server |
-| Chat window in the console and desktop; interactive terminal chat | Planned | The conversation API exists |
+| Chat page in the web console (also inside the desktop app) | Implemented | Projects, persistent conversations, model field (`auto` or `provider/model`), stop, delete; rendering is unit-tested; never run against a live API. No streaming, regenerate, attachments or export yet |
+| Interactive terminal chat | Planned | `free-ai chat` is one-shot |
 | Paid section | Planned | Policy decided: separate opt-in, budget and accounting; never an automatic fallback |
 | Signed installers, auto-update | Planned | |
 

@@ -242,12 +242,20 @@
    "notes": "Needs `FREE_AI_PROJECT_ID` and `FREE_AI_PROJECT_TOKEN`; tested against a mock server"
   },
   {
-   "id": "chat-window-in-the-console-and-desktop-interactive-terminal-",
-   "area": "Chat window in the console and desktop; interactive terminal chat",
+   "id": "chat-page-in-the-web-console-also-inside-the-desktop-app",
+   "area": "Chat page in the web console (also inside the desktop app)",
+   "status": "IMPLEMENTED",
+   "verification": "UNIT_TESTED",
+   "realVerified": false,
+   "notes": "Projects, persistent conversations, model field (`auto` or `provider/model`), stop, delete; rendering is unit-tested; never run against a live API. No streaming, regenerate, attachments or export yet"
+  },
+  {
+   "id": "interactive-terminal-chat",
+   "area": "Interactive terminal chat",
    "status": "PLANNED",
    "verification": "NONE",
    "realVerified": false,
-   "notes": "The conversation API exists"
+   "notes": "`free-ai chat` is one-shot"
   },
   {
    "id": "paid-section",

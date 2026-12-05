@@ -207,7 +207,8 @@ Optional runs against a dedicated empty `*_acceptance` PostgreSQL database: `pnp
 | Audio, transcription, video | Not built |
 | MCP client and tool permissions (server-side `chat` tool only exists) | Not built |
 | `free-ai chat` one-shot prompt through a running platform with a project API token | Implemented; tested against a mock server |
-| Chat window in the console and desktop, interactive terminal chat (the durable conversation API exists) | Not built |
+| Chat page in the web console and desktop app (persistent conversations) | Implemented; rendering unit-tested; not run against a live API; no streaming, attachments or export |
+| Interactive terminal chat | Not built |
 | Paid section | Policy decided; not built |
 | Automatic setup of agents, skills, environment variables | Not built |
 | Signed installers, npm publication, auto-update | Not done |

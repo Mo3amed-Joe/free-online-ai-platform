@@ -119,3 +119,27 @@ test("quota panel escapes values, states that limits are declared, and builds a 
   assert.deepEqual(quotaLimitsBody(status, { add: { metric: "REQUESTS", period: "MINUTE", limitValue: 5 } }).limits.at(-1), { metric: "REQUESTS", period: "MINUTE", limitValue: 5 });
   assert.equal(quotaLimitsBody(status, { add: { metric: "REQUESTS", period: "MINUTE", limitValue: 5 } }).limits[0].modelKey, evil);
 });
+
+test("chat rendering escapes model output, formats only code, and shows usage without inventing cost", async () => {
+  const { renderMessageText, renderMessage, renderThread, renderConversationList, parseChatModel, renderChatShell } = await import("../../web/src/chat-view.js");
+  const evil = '<img src=x onerror=alert(1)><script>alert(1)</script>';
+  assert.ok(!renderMessageText(evil).includes("<img") && !renderMessageText(evil).includes("<script"));
+  assert.equal(renderMessageText("a `b` c"), "a <code>b</code> c");
+  assert.match(renderMessageText("x\n```js\nconst a = '<b>';\n```\ny"), /<pre class="chat-code"><code>const a = &#39;&lt;b&gt;&#39;;<\/code><\/pre>/);
+  assert.ok(!renderMessageText("**bold** [l](javascript:alert(1))").includes("<a "), "no links or markup from model text");
+  const html = renderMessage({ role: "assistant", content: "hi", providerKey: "gw", modelKey: "m", usage: { inputTokens: 3, outputTokens: 4 }, createdAt: "2026-12-05T00:00:00Z" });
+  assert.ok(html.includes("gw/m") && html.includes("tokens in 3 / out 4") && !/cost|\$/i.test(html));
+  assert.ok(renderThread([]).includes("free-eligible"));
+  const list = renderConversationList([{ id: evil, title: evil, updatedAt: "2026-12-05T00:00:00Z" }], evil);
+  assert.ok(!list.includes("<img") && list.includes("aria-current"));
+  assert.equal(parseChatModel(""), "auto"); assert.equal(parseChatModel("gw/m1"), "gw/m1");
+  for (const bad of ["gw", "/m", "a b/c", "x".repeat(200) + "/m"]) assert.throws(() => parseChatModel(bad));
+  assert.ok(/id="chat-form"/.test(renderChatShell()) && /role="log"/.test(renderChatShell()));
+});
+
+test("the Chat page is reachable: nav link, route, icon and page registration agree", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../../web/index.html", import.meta.url), "utf8"); const main = readFileSync(new URL("../../web/src/main.js", import.meta.url), "utf8");
+  assert.match(html, /href="#chat" data-page="chat"/); assert.match(main, /const pages = \["dashboard", "chat"/); assert.match(main, /page === "chat"\) void renderChat\(\)/);
+  assert.match(readFileSync(new URL("../../web/src/icons.js", import.meta.url), "utf8"), /"chat":/);
+});
