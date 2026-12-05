@@ -6,7 +6,7 @@ Everything here describes what exists in this repository today. Each page marks 
 
 | Start here | |
 | --- | --- |
-| [What it is and current status](overview/status.md) | Honest feature matrix |
+| [User guide](USER-GUIDE.md) | Install on Linux, macOS or Windows; connect sources, use models and operate the platform |\n| [What it is and current status](overview/status.md) | Honest feature matrix |
 | [Installation](installation/README.md) | Docker (terminal), desktop shell, from source |
 | [Configuration](configuration/README.md) | Environment variables and secrets |
 | [First use](getting-started/first-use.md) | Create the owner, connect a system, test, enable |
@@ -26,7 +26,7 @@ Everything here describes what exists in this repository today. Each page marks 
 | [Release and update](deployment/release-and-update.md) | Release pipeline, signing and update gaps |
 | [Troubleshooting](troubleshooting/README.md) | Common errors and fixes |
 | [Development](development/README.md) · [Contributing](contributing/README.md) | Build, test, acceptance runs |
-| [Brand and design system](branding/README.md) | Logo, colours, tokens, components |
+| [Brand and design system](branding/README.md) | Logo, colours, provider marks, tokens, components |
 
 ## Status legend
 
