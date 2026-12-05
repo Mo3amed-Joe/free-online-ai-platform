@@ -221,3 +221,9 @@ html[data-theme=light] .ecosystem-status.is-partial{color:#8c641b;background:#ff
 .ecosystem-shortcut small{font-size:9px;color:var(--muted);line-height:1.4}
 .ecosystem-shortcut>b{color:var(--muted);font-size:13px}
 @media(max-width:850px){.ecosystem-shortcut-grid{grid-template-columns:1fr}}
+
+.model-directory-toolbar{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.model-directory-toolbar .ecosystem-search{flex:1}
+.model-directory-toolbar .ecosystem-total{flex:none}
+.model-row[hidden]{display:none!important}
+@media(max-width:650px){.model-directory-toolbar{align-items:stretch;flex-direction:column}.model-directory-toolbar .ecosystem-total{align-self:flex-start}}
