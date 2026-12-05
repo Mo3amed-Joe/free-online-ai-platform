@@ -67,6 +67,7 @@ Free AI capacity is scattered across provider keys, gateways, access platforms a
 | Agents, workflow runs, approvals | Partial (model-only steps) |
 | Sandboxed execution runtime | Partial (Linux, Bubblewrap) |
 | Desktop shell (Electron) | Partial (unsigned, not published) |
+| Desktop app: bundled CLI, connect to a remote server, hardened Electron settings | Implemented; unit-tested; never built or run on any OS |
 | MCP server (`POST /p/{projectId}/v1/mcp`, one `chat` tool through the free-only router) | Implemented; unit-tested only |
 | Image generation through OpenAI-compatible endpoints (adapter operation `IMAGE`) | Implemented; mock-tested only; no console screen |
 | Audio, transcription, video, coding-agent execution, paid section | **Not built** |

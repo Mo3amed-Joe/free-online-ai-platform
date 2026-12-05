@@ -154,6 +154,14 @@
    "notes": "Electron shell configured; installers not built, unsigned"
   },
   {
+   "id": "desktop-bundled-cli-and-remote-server-connection",
+   "area": "Desktop: bundled CLI and remote-server connection",
+   "status": "IMPLEMENTED",
+   "verification": "UNIT_TESTED",
+   "realVerified": false,
+   "notes": "Address validation, private settings file and hardening are unit-tested; the app itself has never been built, installed or run on Windows, macOS or Linux"
+  },
+  {
    "id": "npm-cli-package",
    "area": "npm CLI package",
    "status": "PLANNED",

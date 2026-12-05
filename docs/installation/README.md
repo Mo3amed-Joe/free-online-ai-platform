@@ -37,7 +37,12 @@ npm install
 npm run dist:win     # on Windows; dist:mac on macOS; dist:linux on Linux
 ```
 
-Builds are unsigned and have not been published. The shell installs and starts the platform through the CLI and opens the web console. It does not contain a separate backend. See the [desktop diagram](../architecture/README.md#desktop).
+Builds are unsigned and have not been published; no installer has been built or tested on any operating system yet. The app has two ways to reach a platform:
+
+- **Local:** it ships the `free-ai` CLI inside the package (no npm download, no system Node.js needed) and runs it with Electron's own Node. `install` still downloads a verified platform release, so it stops safely until a stable release exists.
+- **Server:** type an `https://` address (or `http://localhost…`); the app checks `/api/v1/health`, remembers only that address in its settings file, and opens the console. Credentials are entered in the web console and are never stored by the shell.
+
+The shell does not contain a separate backend. See the [desktop diagram](../architecture/README.md#desktop).
 
 ## From source (development)
 

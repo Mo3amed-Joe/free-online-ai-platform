@@ -27,6 +27,7 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Execution runtime | Partial | Bubblewrap sandbox, Linux only |
 | Web console | Partial | Overview, Projects, Providers, AI Ecosystem, Models policy, Settings, admin pages. Several sections show an honest "not available" state |
 | Desktop shell | Partial | Electron shell configured; installers not built, unsigned |
+| Desktop: bundled CLI and remote-server connection | Implemented | Address validation, private settings file and hardening are unit-tested; the app itself has never been built, installed or run on Windows, macOS or Linux |
 | npm CLI package | Not published | `free-ai` runs from the repository today |
 | Declared limits and usage view | Implemented | In each AI Ecosystem card; limits are operator-declared, usage is measured here. Provider-reported remaining quota is not read |
 | Image generation (OpenAI-compatible) | Implemented | Adapter operation `IMAGE` via `/images/generations`, routed under the free-only policy; mock-tested only; no console screen |

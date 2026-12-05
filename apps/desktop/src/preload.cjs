@@ -6,5 +6,8 @@ if (process.isMainFrame && location.protocol === "file:") contextBridge.exposeIn
   start: () => ipcRenderer.invoke("platform:start"),
   stop: () => ipcRenderer.invoke("platform:stop"),
   diagnostics: () => ipcRenderer.invoke("platform:diagnostics"),
-  openWeb: () => ipcRenderer.invoke("platform:open-web")
+  openWeb: () => ipcRenderer.invoke("platform:open-web"),
+  settings: () => ipcRenderer.invoke("platform:get-settings"),
+  connectServer: (address) => ipcRenderer.invoke("platform:connect-server", String(address)),
+  forgetServer: () => ipcRenderer.invoke("platform:forget-server")
 }));

@@ -7,16 +7,24 @@ const { execFile } = require("node:child_process");
 const execFileAsync = promisify(execFile);
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { access, mkdir } = require("node:fs/promises");
+const { access } = require("node:fs/promises");
+const { validateServerUrl, readSettings, writeSettings, bundledCliPath } = require("./connection.cjs");
 
 let serviceOrigin = null;
 let mainWindow;
 let cliCommand = process.platform === "win32" ? "free-ai.cmd" : "free-ai";
 let operation = null;
 
+let cliIsBundled = false;
+
 function runCli(args, timeout = 15 * 60 * 1000) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cliCommand, args, {
+    // The bundled CLI is a plain Node script: run it with Electron's own Node, so no system Node or npm is needed.
+    const child = cliIsBundled ? spawn(process.execPath, [cliCommand, ...args], {
+      windowsHide: true,
+      env: { ...process.env, CI: "1", ELECTRON_RUN_AS_NODE: "1" },
+      stdio: ["ignore", "pipe", "pipe"]
+    }) : spawn(cliCommand, args, {
       shell: process.platform === "win32",
       windowsHide: true,
       env: { ...process.env, CI: "1" },
@@ -36,22 +44,10 @@ function runCli(args, timeout = 15 * 60 * 1000) {
   });
 }
 
-async function npmAvailable() {
-  try {
-    const command = process.platform === "win32" ? "npm.cmd" : "npm";
-    const [nodeVersion, npmVersion] = await Promise.all([
-      execFileAsync(process.platform === "win32" ? "node.exe" : "node", ["--version"], { windowsHide: true }),
-      execFileAsync(command, ["--version"], { windowsHide: true })
-    ]);
-    const nodeMajor = Number(nodeVersion.stdout.trim().replace(/^v/, "").split(".")[0]);
-    return nodeMajor >= 22 && /^[0-9]+[.]/.test(npmVersion.stdout.trim());
-  } catch { return false; }
-}
-
 async function findCli() {
-  const userPrefix = path.join(app.getPath("userData"), "npm-global");
-  const userCli = process.platform === "win32" ? path.join(userPrefix, "free-ai.cmd") : path.join(userPrefix, "bin", "free-ai");
-  try { await access(userCli); cliCommand = userCli; return userCli; } catch {}
+  const bundled = bundledCliPath({ resourcesPath: process.resourcesPath, isPackaged: app.isPackaged, repoRoot: path.join(__dirname, "..", "..", "..") });
+  try { await access(bundled); cliCommand = bundled; cliIsBundled = true; return bundled; } catch {}
+  cliIsBundled = false;
   if (process.env.FREE_AI_CLI_PATH) {
     cliCommand = process.env.FREE_AI_CLI_PATH;
     return cliCommand;
@@ -70,20 +66,9 @@ async function findCli() {
 }
 
 async function ensureCli() {
-  try { await findCli(); return; } catch {}
-  if (!(await npmAvailable())) throw new Error("Install Node.js 22 or newer (npm is included), then reopen this desktop application.");
-  const command = process.platform === "win32" ? "npm.cmd" : "npm";
-  const userPrefix = path.join(app.getPath("userData"), "npm-global");
-  const binaryDirectory = process.platform === "win32" ? userPrefix : path.join(userPrefix, "bin");
-  const installEnv = { ...process.env, npm_config_prefix: userPrefix, PATH: binaryDirectory + path.delimiter + process.env.PATH };
-  await new Promise((resolve, reject) => {
-    const child = spawn(command, ["install", "--global", "free-online-ai-platform"], {
-      shell: process.platform === "win32", windowsHide: true, stdio: "inherit", env: installEnv
-    });
-    child.once("error", reject);
-    child.once("close", code => code === 0 ? resolve() : reject(new Error("Could not install the free-ai command from npm. Check network access and npm registry permissions.")));
-  });
-  await findCli();
+  try { await findCli(); } catch {
+    throw new Error("The platform command-line component is missing from this installation. Reinstall the desktop application, or connect to a server instead.");
+  }
 }
 
 async function health(url) {
@@ -148,7 +133,7 @@ ipcMain.handle("platform:status", async () => {
   const urls = cli ? await getServiceUrls().catch(() => null) : null;
   return {
     cli,
-    bootstrapAvailable: await npmAvailable(),
+    bootstrapAvailable: cli,
     web: urls ? await health(urls.web + "/health") : false,
     api: urls ? await health(urls.api + "/api/v1/health") : false,
     platform: process.platform, arch: process.arch
@@ -188,6 +173,21 @@ ipcMain.handle("platform:open-web", async () => {
   await mainWindow.loadURL(urls.web);
   return { ok: true };
 });
+
+ipcMain.handle("platform:get-settings", async () => readSettings(app.getPath("userData")));
+
+ipcMain.handle("platform:connect-server", async (_event, address) => {
+  const origin = validateServerUrl(address);
+  let ok = false;
+  try { ok = (await fetch(origin + "/api/v1/health", { redirect: "error", signal: AbortSignal.timeout(8000) })).ok; } catch { ok = false; }
+  if (!ok) throw new Error("That server did not answer its health check. Check the address and that the platform is running.");
+  await writeSettings(app.getPath("userData"), { serverUrl: origin });
+  serviceOrigin = origin;
+  await mainWindow.loadURL(origin);
+  return { ok: true, origin };
+});
+
+ipcMain.handle("platform:forget-server", async () => { await writeSettings(app.getPath("userData"), { serverUrl: null }); return { ok: true }; });
 
 app.whenReady().then(() => {
   createWindow();
