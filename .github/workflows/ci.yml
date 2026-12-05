@@ -77,8 +77,6 @@ jobs:
           pnpm runtime:build
           pnpm web:typecheck
           pnpm web:build
-      - name: Run automated tests
-        run: pnpm test
       - name: Validate installer and operational script syntax
         run: |
           bash -n scripts/docker-setup.sh

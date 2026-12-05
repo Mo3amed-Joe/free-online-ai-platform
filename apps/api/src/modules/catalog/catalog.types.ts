@@ -16,6 +16,27 @@ export type CatalogCategory = (typeof CATALOG_CATEGORIES)[number];
 export const CONNECTOR_STATES = ["DIRECTORY_ONLY", "PRESET_AVAILABLE"] as const;
 export type CatalogConnectorState = (typeof CONNECTOR_STATES)[number];
 
+/**
+ * How a user actually gets model access.
+ * - PROVIDER_KEY: the company issues an API key to you (direct, inference, cloud, key-issuing aggregators).
+ * - PLATFORM_ACCESS: a platform that exposes models itself, possibly without you adding any key (e.g. OpenCode Zen, FreeLLMAPI).
+ * - GATEWAY_SOFTWARE: software you run; you bring the upstream keys.
+ * - LOCAL_RUNTIME: models run on your own machine.
+ * - CLIENT_TOOL: a coding client/app, not a model source.
+ * - INFRA_GATEWAY: general API-management/MCP gateway infrastructure, not a model source.
+ * - UNKNOWN: not yet determined; treated conservatively.
+ */
+export const ACCESS_MODELS = [
+  "PROVIDER_KEY",
+  "PLATFORM_ACCESS",
+  "GATEWAY_SOFTWARE",
+  "LOCAL_RUNTIME",
+  "CLIENT_TOOL",
+  "INFRA_GATEWAY",
+  "UNKNOWN",
+] as const;
+export type CatalogAccessModel = (typeof ACCESS_MODELS)[number];
+
 export interface CatalogEntry {
   /** Stable slug. */
   id: string;
@@ -23,6 +44,9 @@ export interface CatalogEntry {
   categories: CatalogCategory[];
   /** Host/path exactly as supplied by the owner list; null when the owner list says it must be researched. */
   listedSite: string | null;
+  accessModel: CatalogAccessModel;
+  /** OWNER_STATED = taken from an owner statement; CATEGORY_DEFAULT = inferred from category; both are unverified. */
+  accessModelBasis: "OWNER_STATED" | "CATEGORY_DEFAULT" | "UNDETERMINED";
   /** UNVERIFIED until an official-source check is recorded with evidence. */
   identityStatus: "UNVERIFIED";
   /** UNKNOWN means blocked from free-first routing. Never inferred from the directory. */
@@ -38,6 +62,7 @@ export interface CatalogEntry {
 export interface CatalogQuery {
   q?: string | undefined;
   category?: CatalogCategory | undefined;
+  accessModel?: CatalogAccessModel | undefined;
   connectorState?: CatalogConnectorState | undefined;
   limit?: number | undefined;
   offset?: number | undefined;

@@ -1,4 +1,4 @@
-import type { CatalogCategory, CatalogEntry } from "./catalog.types";
+import type { CatalogAccessModel, CatalogCategory, CatalogEntry } from "./catalog.types";
 
 /**
  * Owner-supplied discovery inventory (2026-12-05). This is a DIRECTORY, not a statement that any
@@ -30,6 +30,33 @@ const PRESET_BY_SLUG: Record<string, string> = {
   litellm: "litellm-local", bifrost: "bifrost-local", ollama: "ollama-local", "lm-studio": "lm-studio-local",
   vllm: "vllm-local", sglang: "sglang-local", omniroute: "omniroute-local",
 };
+
+/** Owner-stated: these give model access themselves, even before the user adds any key. */
+const PLATFORM_ACCESS_OWNER_STATED = new Set(["opencode-zen", "freellmapi"]);
+
+const ACCESS_BY_CATEGORY: Record<CatalogCategory, CatalogAccessModel> = {
+  CODING_CLIENT: "CLIENT_TOOL",
+  API_AGGREGATOR: "PROVIDER_KEY",
+  SELF_HOSTED_GATEWAY: "GATEWAY_SOFTWARE",
+  DIRECT_PROVIDER: "PROVIDER_KEY",
+  INFERENCE_PROVIDER: "PROVIDER_KEY",
+  CLOUD_PLATFORM: "PROVIDER_KEY",
+  LOCAL_SERVER: "LOCAL_RUNTIME",
+  MEDIA_PROVIDER: "PROVIDER_KEY",
+  API_MANAGEMENT_GATEWAY: "INFRA_GATEWAY",
+  MCP_A2A_GATEWAY: "INFRA_GATEWAY",
+};
+
+function classifyAccess(id: string, categories: readonly CatalogCategory[], sources: readonly string[]): Pick<CatalogEntry, "accessModel" | "accessModelBasis"> {
+  if (PLATFORM_ACCESS_OWNER_STATED.has(id)) return { accessModel: "PLATFORM_ACCESS", accessModelBasis: "OWNER_STATED" };
+  // Names that only appear in the FreeLLMAPI README list were not classified by the owner: leave undetermined.
+  if (sources.length === 1 && sources[0] === SOURCE_FREELLMAPI) return { accessModel: "UNKNOWN", accessModelBasis: "UNDETERMINED" };
+  const first = categories[0]!;
+  // Prefer the most specific non-aggregator role when an entry has several categories.
+  const priority: CatalogCategory[] = ["LOCAL_SERVER", "SELF_HOSTED_GATEWAY", "CODING_CLIENT", "DIRECT_PROVIDER", "INFERENCE_PROVIDER", "CLOUD_PLATFORM", "MEDIA_PROVIDER", "API_AGGREGATOR", "API_MANAGEMENT_GATEWAY", "MCP_A2A_GATEWAY"];
+  const chosen = priority.find((c) => categories.includes(c)) ?? first;
+  return { accessModel: ACCESS_BY_CATEGORY[chosen], accessModelBasis: "CATEGORY_DEFAULT" };
+}
 
 export function slugify(name: string): string {
   const alias = ALIASES[name.trim().toLowerCase()];
@@ -121,12 +148,13 @@ function build(): readonly CatalogEntry[] {
       }
       const presetKey = PRESET_BY_SLUG[id] ?? null;
       map.set(id, {
-        id, name, categories: [list.category], listedSite: site, identityStatus: "UNVERIFIED", freeTierStatus: "UNKNOWN",
+        id, name, categories: [list.category], listedSite: site, accessModel: "UNKNOWN", accessModelBasis: "UNDETERMINED", identityStatus: "UNVERIFIED", freeTierStatus: "UNKNOWN",
         connectorState: presetKey ? "PRESET_AVAILABLE" : "DIRECTORY_ONLY", presetKey,
         needsIdentityResearch: flag === "research", sources: [list.source],
       });
     }
   }
+  for (const entry of map.values()) Object.assign(entry, classifyAccess(entry.id, entry.categories, entry.sources));
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 

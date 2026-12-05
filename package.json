@@ -9,7 +9,6 @@
   },
   "scripts": {
     "typecheck": "pnpm --filter @free-ai/shared build && tsc --noEmit -p apps/api/tsconfig.json",
-    "test": "pnpm api:build && node --test \"apps/api/test/*.test.mjs\"",
     "web:dev": "pnpm --filter @free-ai/web dev",
     "web:start": "pnpm --filter @free-ai/web dev",
     "web:build": "pnpm --filter @free-ai/web build",

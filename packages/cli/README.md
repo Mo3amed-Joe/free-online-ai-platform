@@ -43,4 +43,4 @@ Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `ba
 - The archive checksum detects transfer corruption; it is not a cryptographic publisher signature. Signed release provenance and SBOM are still required before a stable production release.
 - The CLI requires Node.js 22+. The running Dockerized platform does not depend on the CLI process remaining installed.
 
-See the [main repository](https://github.com/online-life/free-online-ai-platform), [installation guide](https://github.com/online-life/free-online-ai-platform/blob/main/docs/getting-started/system-installation.md), and [current release status](https://github.com/online-life/free-online-ai-platform/blob/main/docs/STATUS.md).
+See the [main repository](https://github.com/online-life/free-online-ai-platform) for installation, configuration and release status.

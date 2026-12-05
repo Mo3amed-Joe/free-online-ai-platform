@@ -24,7 +24,7 @@ import { WorkflowEngineService } from "./modules/workflows/workflow-engine.servi
 import { WorkflowApprovalService } from "./modules/workflows/workflow-approval.service";
 import { RuntimeManagementService } from "./modules/execution/runtime-management.service";
 import { AuditService } from "./modules/audit/audit.service";
-import { CatalogService, CATALOG_CATEGORIES, CONNECTOR_STATES } from "./modules/catalog";
+import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES } from "./modules/catalog";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
 const identity = new IdentityService();
@@ -760,6 +760,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const params = z.object({
       q: z.string().max(100).optional(),
       category: z.enum(CATALOG_CATEGORIES).optional(),
+      accessModel: z.enum(ACCESS_MODELS).optional(),
       connectorState: z.enum(CONNECTOR_STATES).optional(),
       limit: z.coerce.number().int().min(1).max(200).optional(),
       offset: z.coerce.number().int().min(0).optional(),

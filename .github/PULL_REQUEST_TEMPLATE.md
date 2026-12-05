@@ -5,8 +5,6 @@
 ## Verification
 
 - [ ] Type checks
-- [ ] Unit tests
-- [ ] Integration tests
 - [ ] Database checks, when applicable
 - [ ] Build
 

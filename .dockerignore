@@ -11,11 +11,6 @@ release-artifacts
 !.env.example
 !.env.docker.example
 skill-registry
-docs/reports
-docs/superpowers
-docs/internal-platform-integration
-docs/free-ai-audit
-docs/03-specifications
 *.dump
 *.log
 *.pem
