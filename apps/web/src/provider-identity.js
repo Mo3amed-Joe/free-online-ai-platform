@@ -46,13 +46,18 @@ export const providerBrandRegistry = Object.freeze({
   fireworks: { name: "Fireworks AI", monogram: "FW", color: "#ef4444", category: "Inference provider" },
   "nvidia-nim": { name: "NVIDIA NIM", monogram: "NV", color: "#76b900", category: "Inference provider" },
   "xai-grok": { name: "xAI", monogram: "xA", color: "#d1d5db", category: "Direct provider" },
+  xai: { name: "xAI", monogram: "xA", color: "#d1d5db", category: "Direct provider" },
+  "fireworks-ai": { name: "Fireworks AI", monogram: "FW", color: "#ef4444", category: "Inference provider" },
+  cohere: { name: "Cohere", monogram: "CO", color: "#39594d", category: "Direct provider" },
+  bedrock: { name: "Amazon Bedrock", monogram: "AB", color: "#f59e0b", category: "Cloud AI platform" },
   "cloudflare-workers-ai": { name: "Cloudflare Workers AI", monogram: "CF", color: "#f38020", category: "Inference provider" },
   openrouter: { name: "OpenRouter", monogram: "OR", color: "#a78bfa", category: "Hosted gateway" },
 });
 
 export function providerIdentity(type) {
-  const key = String(type ?? "").toLowerCase();
-  return providerBrandRegistry[key] ?? providerIdentityRegistry[type] ?? Object.freeze({
+  const key = String(type ?? "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const connectorType = String(type ?? "").toUpperCase();
+  return providerBrandRegistry[key] ?? providerIdentityRegistry[connectorType] ?? Object.freeze({
     id: "UNKNOWN", name: "Unverified provider", integrationType: "Unknown connection",
     verification: "Unverified", monogram: "AI", color: "#8b97ad", category: "Unclassified",
   });
