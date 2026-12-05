@@ -36,7 +36,7 @@ Local runtimes: **Detect local runtimes** lists what answers on known loopback p
 
 ## 4. Projects and agents
 
-Create a project under **Projects**. Agents and workflow runs execute model-only steps through the gateway under the free-only policy. Tool use, coding-agent execution, media and MCP are [not built](../overview/status.md).
+Create a project under **Projects**. Agents and workflow runs execute model-only steps through the gateway under the free-only policy. Tool execution, coding-agent task execution, media providers and the user-facing MCP management/approval console are incomplete; see the [feature matrix](../overview/status.md) for the exact boundary.
 
 ## 5. Usage and cost
 
