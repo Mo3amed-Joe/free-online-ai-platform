@@ -13,6 +13,9 @@ check [current status](STATUS.md) before relying on them.
 
 ## Development
 
+- [Claude Code master production execution brief](CLAUDE-CODE-MASTER-EXECUTION.md) — authoritative end-to-end implementation, hardening, validation and release instructions.
+- [Execution plan](EXECUTION-PLAN.md) — workstreams, dependencies and acceptance gates.
+
 - [Developer Guide](developer-guide/README.md)
 - [Development setup and commands](DEVELOPMENT.md)
 - [Engineering standards](16-standards/engineering-standards.md)
