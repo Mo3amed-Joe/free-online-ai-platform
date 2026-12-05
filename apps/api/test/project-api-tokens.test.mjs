@@ -28,7 +28,7 @@ test("tokens are refused for another project, after revocation, after expiry, an
   const { svc, advance } = setup();
   const t = await svc.create(actor, P, { name: "a", expiresInDays: 1 });
   assert.equal(await svc.verify(t.token, "44444444-4444-4444-8444-444444444444"), null);
-  for (const bad of ["", "fapt_", "fapt_x.y", `fapt_${T}.short`, t.token + "x", t.token.slice(0, -1) + "A", `fapt_${T}.${"a".repeat(300)}`, "Bearer " + t.token, t.token.replace(T, "55555555-5555-4555-8555-555555555555")])
+  for (const bad of ["", "fapt_", "fapt_x.y", `fapt_${T}.short`, t.token + "x", t.token.slice(0, -1) + (t.token.endsWith("A") ? "B" : "A"), `fapt_${T}.${"a".repeat(300)}`, "Bearer " + t.token, t.token.replace(T, "55555555-5555-4555-8555-555555555555")])
     assert.equal(await svc.verify(bad, P), null, bad.slice(0, 30));
   advance(2 * 86_400_000);
   assert.equal(await svc.verify(t.token, P), null, "expired");
