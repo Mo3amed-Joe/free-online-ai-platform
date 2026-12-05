@@ -863,7 +863,7 @@ async function ecoCreateSystem(event) {
     form.elements.apiKey.value = "";
     showToast("System added (disabled). Run a connection test next.");
     await renderEcosystem();
-  } catch (error) { form.elements.apiKey.value = ""; showToast(error.message); }
+  } catch (error) { form.elements.apiKey.value = ""; showToast(explainError(error.message)); }
 }
 
 async function ecoTest(id) {
@@ -872,7 +872,7 @@ async function ecoTest(id) {
     ecoNotices.set(id, result.available
       ? { ok: true, message: `Connection check passed: ${result.discoveredModels} model(s) discovered in ${result.latencyMs} ms. No model is free-route eligible until its cost is verified.` }
       : { ok: false, message: `Connection check failed: ${result.errorCode || "PROVIDER_CONNECTION_FAILED"}` });
-  } catch (error) { ecoNotices.set(id, { ok: false, message: error.message }); }
+  } catch (error) { ecoNotices.set(id, { ok: false, message: explainError(error.message) }); }
   await renderEcosystem();
   const details = document.querySelector(`.eco-models[data-id="${CSS.escape(id)}"]`);
   if (details && !document.querySelector(`#eco-error-${CSS.escape(id)}`)?.textContent.includes("failed")) { details.open = true; await ecoLoadModels(id); }
@@ -882,7 +882,7 @@ async function ecoToggle(id, enabled) {
   try {
     await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}/${enabled ? "disable" : "enable"}`, { method: "POST", body: {} });
     await renderEcosystem();
-  } catch (error) { ecoShowNotice(id, error.message === "PROVIDER_HEALTH_CHECK_REQUIRED" ? "Enabling needs a successful connection test within the last 5 minutes. Run Test connection first." : error.message, false); }
+  } catch (error) { ecoShowNotice(id, explainError(error.message), false); }
 }
 
 async function ecoDisconnect(id) {
@@ -891,7 +891,7 @@ async function ecoDisconnect(id) {
     await apiRequest(`/api/v1/providers/${encodeURIComponent(id)}/revoke-key`, { method: "POST", body: {} });
     ecoNotices.set(id, { ok: true, message: "Disconnected: key removed, connection disabled. Records are kept." });
     await renderEcosystem();
-  } catch (error) { ecoShowNotice(id, error.message, false); }
+  } catch (error) { ecoShowNotice(id, explainError(error.message), false); }
 }
 
 async function ecoSaveSystem(event) {
@@ -906,7 +906,7 @@ async function ecoSaveSystem(event) {
     form.elements.apiKey.value = "";
     ecoNotices.set(id, { ok: true, message: "Settings saved. The connection is disabled until you run a new connection test." });
     await renderEcosystem();
-  } catch (error) { form.elements.apiKey.value = ""; ecoShowNotice(id, error.message, false); }
+  } catch (error) { form.elements.apiKey.value = ""; ecoShowNotice(id, explainError(error.message), false); }
 }
 
 async function ecoLoadModels(id) {

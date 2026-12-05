@@ -81,8 +81,16 @@ export function isLocalProviderEndpoint(value: string): boolean {
   return isIP(hostname) === 4 && hostname.startsWith("127.");
 }
 
-export const ProviderUpdateSchema = ProviderDefinitionFieldsSchema
-  .omit({ apiKey: true })
+// A PATCH must change only the fields it names. zod 4 applies `.default()` even
+// under `.partial()`, which would silently reset metadata, billing and timeouts
+// on every edit, so the defaults are removed before the fields become optional.
+const ProviderUpdateFields = Object.fromEntries(
+  Object.entries(ProviderDefinitionFieldsSchema.omit({ apiKey: true }).shape).map(
+    ([name, field]) => [name, field instanceof z.ZodDefault ? field.removeDefault() : field],
+  ),
+) as unknown as Omit<typeof ProviderDefinitionFieldsSchema.shape, "apiKey">;
+
+export const ProviderUpdateSchema = z.object(ProviderUpdateFields)
   .partial()
   .strict()
   .superRefine((value, context) => {

@@ -65,3 +65,10 @@ test("web screen never persists keys and uses CSRF-protected API helper only", (
   assert.ok(!/fetch\(/.test(block));
   assert.ok(/apiRequest\("\/api\/v1\/ecosystem\/systems"\)/.test(block));
 });
+
+test("known API error codes get readable text; unknown ones pass through escaped by the renderer", async () => {
+  const { explainError } = await import("../../web/src/ecosystem-view.js");
+  assert.match(explainError("CUSTOM_PROVIDERS_DISABLED"), /platform policy/);
+  assert.equal(explainError("SOMETHING_ELSE"), "SOMETHING_ELSE");
+  assert.equal(explainError("__proto__"), "__proto__");
+});

@@ -223,3 +223,11 @@ test("unverified cost and stale health never reach the provider", async () => {
   await assert.rejects(gateway(prov(), gm({ billingMode: "UNKNOWN", freeTierStatus: "UNKNOWN" })).service.execute(req(), scope), /MODEL_BLOCKED_BY_FREE_ONLY_POLICY/);
   await assert.rejects(gateway(prov({ healthStatus: "UNKNOWN" }), gm()).service.execute(req(), scope), /PROVIDER_HEALTH_CHECK_REQUIRED/);
 });
+
+// ---------- regression: a PATCH must not reset fields it does not name ----------
+test("a partial update carries only the fields that were sent (no schema defaults)", () => {
+  const parsed = ProviderUpdateSchema.parse({ name: "Renamed" });
+  assert.deepEqual(Object.keys(parsed), ["name"]);
+  const withFlavor = ProviderUpdateSchema.parse({ metadata: { gatewayFlavor: "litellm" } });
+  assert.deepEqual(Object.keys(withFlavor), ["metadata"]);
+});
