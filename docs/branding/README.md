@@ -13,7 +13,7 @@ Three sources converge on one routing node and leave as one output: many models,
 | Favicon / app icon | [`favicon.svg`](../../assets/brand/favicon.svg) · [`app-icon.svg`](../../assets/brand/app-icon.svg) (desktop PNG: `apps/desktop/build/icon.png`) |
 | Banner / social preview | [`repository-banner.svg`](../../assets/brand/repository-banner.svg) · [`social-preview.svg`](../../assets/brand/social-preview.svg) / `.png` (1280×640) |
 
-The web copies live in `apps/web/assets/`. Provider names in the product are text or a neutral mark; third-party logos are not used as if they were ours.
+The web copies live in `apps/web/assets/`. Known provider and gateway entries use first-party colour-coded monogram marks; unknown systems use a neutral fallback. Third-party logos are not presented as our own.
 
 ## Colour
 
