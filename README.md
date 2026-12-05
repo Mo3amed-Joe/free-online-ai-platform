@@ -141,6 +141,8 @@ Copy `.env.example` (local) or `.env.docker.example` (Compose). Provider API key
 | Automatic setup of agents, skills and environment variables | Not built |
 | Signed installers, npm publication, auto-update | Not done |
 
+Optional acceptance runs (not part of `pnpm test`; each needs a dedicated, empty loopback PostgreSQL database whose name ends in `_acceptance`, set via `ACCEPTANCE_DATABASE_URL`): `pnpm acceptance:ecosystem` (API lifecycle, tenant isolation, permissions, key leakage) and `pnpm acceptance:ecosystem-browser` (drives the web screen in Chromium against the real API; needs `playwright`, which is not a dependency, and is skipped if missing). Both use a loopback mock upstream only; no system has been verified against its real service.
+
 Automated tests exist only for the external-system slice (`pnpm test`: identity, permissions, secret redaction, cost eligibility, gateway policy). Everything else is validated with type checks, builds, schema validation and dependency audit only.
 
 ## Security

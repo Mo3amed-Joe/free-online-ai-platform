@@ -21,7 +21,8 @@
     "prisma:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
     "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
-    "acceptance:ecosystem": "pnpm api:build && node apps/api/acceptance/ecosystem.acceptance.mjs"
+    "acceptance:ecosystem": "pnpm api:build && node apps/api/acceptance/ecosystem.acceptance.mjs",
+    "acceptance:ecosystem-browser": "pnpm api:build && pnpm web:build && node apps/api/acceptance/ecosystem-browser.acceptance.mjs"
   },
   "pnpm": {
     "overrides": {
