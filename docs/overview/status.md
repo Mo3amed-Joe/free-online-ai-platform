@@ -21,6 +21,7 @@ Free Online AI Platform is a self-hosted control plane. You connect model source
 | Provider directory (180 entries) with search/filter API | Implemented | Directory only. No entry is verified against its vendor |
 | Connection presets | Partial | 19 presets for the generic OpenAI-compatible adapter. A preset is endpoint configuration, not a verified free tier |
 | AI Ecosystem screen (add, test, discover, enable, edit, rotate key, disconnect) | Implemented | `pnpm acceptance:ecosystem` passed 49/49 checks against PostgreSQL 16 using a loopback mock upstream; no real FreeLLMAPI, LiteLLM or vendor connection is verified |
+| Provider, connector and model identity marks | Implemented | Colour-coded provider monograms and semantic category marks appear in AI Ecosystem cards, provider directory rows and model rows; they are not official logos or verification badges |
 | Per-model cost class | Implemented | FREE_VERIFIED, FREE_LIMITED, FREE_TRIAL, PAID, LOCAL, SUBSCRIPTION_REQUIRED, UNKNOWN_COST |
 | Local runtime detection | Implemented | Loopback probe only; identity is not verified; nothing is started |
 | Coding-agent detection | Implemented | Looks on PATH only |
