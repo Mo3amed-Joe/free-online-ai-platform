@@ -26,6 +26,7 @@ import { RuntimeManagementService } from "./modules/execution/runtime-management
 import { AuditService } from "./modules/audit/audit.service";
 import { EcosystemService, PrismaEcosystemReader } from "./modules/ecosystem";
 import { CatalogService, ACCESS_MODELS, CATALOG_CATEGORIES, CONNECTOR_STATES, SYSTEM_TYPES, INTEGRATION_STATUSES, KEY_REQUIREMENTS } from "./modules/catalog";
+import { runCompat } from "./modules/providers/compat-handler";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
 const identity = new IdentityService();
@@ -99,12 +100,15 @@ const openApi = {
     "/api/v1/ecosystem/systems/{systemId}": { get: { security: [{ bearerAuth: [] }], summary: "System detail with per-model cost source and free-route eligibility", responses: { "200": { description: "System and models" }, "404": { description: "Unknown system" } } } },
     "/api/v1/providers": { get: { security: [{ bearerAuth: [] }], summary: "List provider configurations", responses: { "200": { description: "Provider list; credentials are never returned" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create a disabled provider configuration", responses: { "201": { description: "Provider configuration" } } } },
     "/api/v1/providers/{providerId}/models": { get: { security: [{ bearerAuth: [] }], summary: "List configured provider models", responses: { "200": { description: "Model list" } } }, post: { security: [{ bearerAuth: [] }], summary: "Configure a disabled model", responses: { "201": { description: "Model metadata saved" } } } },
+    "/api/v1/providers/{providerId}/quota": { get: { security: [{ bearerAuth: [] }], summary: "Operator-declared limits with measured usage per UTC window", responses: { "200": { description: "Limits and usage" } } }, put: { security: [{ bearerAuth: [] }], summary: "Replace the declared limits for a connection (REQUESTS or TOKENS per MINUTE, DAY or MONTH)", responses: { "200": { description: "Updated limits and usage" } } } },
     "/api/v1/providers/{providerId}/usage": { get: { security: [{ bearerAuth: [] }], summary: "Read the authenticated FreeLLMAPI usage ledger", responses: { "200": { description: "Monthly usage and per-key caps" } } } },
     "/api/v1/models": { get: { security: [{ bearerAuth: [] }], summary: "List currently available models", responses: { "200": { description: "Available models" } } } },
     "/api/v1/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Get global model visibility policy", responses: { "200": { description: "Model visibility settings" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update global model visibility policy", responses: { "200": { description: "Updated model visibility settings" } } } },
     "/api/v1/platform/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Read platform-wide model policy (platform owner)", responses: { "200": { description: "Platform model policy" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update platform-wide model policy (platform owner)", responses: { "200": { description: "Updated platform model policy" } } } },
     "/api/v1/models/route-preview": { post: { security: [{ bearerAuth: [] }], summary: "Select a compatible model without calling its provider", responses: { "200": { description: "Selection and decision reasons" } } } },
     "/api/v1/projects/{projectId}/ai/execute": { post: { security: [{ bearerAuth: [] }], summary: "Execute a project-scoped request through central model routing and the provider gateway", responses: { "200": { description: "Model output and routing evidence" }, "403": { description: "Project or execution permission denied" } } } },
+    "/p/{projectId}/v1/messages": { post: { security: [{ bearerAuth: [] }], summary: "Anthropic Messages-compatible chat (text only, optional SSE streaming). model is \"auto\" or \"<providerKey>/<modelId>\"", responses: { "200": { description: "Anthropic-format message or SSE stream" } } } },
+    "/p/{projectId}/v1/responses": { post: { security: [{ bearerAuth: [] }], summary: "OpenAI Responses-compatible text generation (optional SSE streaming)", responses: { "200": { description: "Responses-format object or SSE stream" } } } },
     "/api/v1/agents": { get: { security: [{ bearerAuth: [] }], summary: "List agents", responses: { "200": { description: "Tenant-scoped agent registry" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create an agent and immutable initial version", responses: { "201": { description: "Agent created" } } } },
     "/api/v1/agents/{agentId}/versions": { post: { security: [{ bearerAuth: [] }], summary: "Publish an immutable draft version", responses: { "201": { description: "Version created" } } } },
     "/api/v1/agents/{agentId}/evaluations": { get: { security: [{ bearerAuth: [] }], summary: "Read agent evaluation records", responses: { "200": { description: "Evaluation records" } } }, post: { security: [{ bearerAuth: [] }], summary: "Record a scored agent evaluation", responses: { "201": { description: "Evaluation recorded" } } } },
@@ -422,6 +426,10 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     return;
   }
 
+  // Anthropic SDKs send the credential as x-api-key; accept it only on the project-scoped compatibility routes.
+  if (path.startsWith("/p/") && !request.headers.authorization && typeof request.headers["x-api-key"] === "string") {
+    request.headers.authorization = `Bearer ${request.headers["x-api-key"]}`;
+  }
   const authenticatedActor = await actorFor(request);
   const actor = { ...authenticatedActor, projectId: "" };
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) requireActorCsrf(request, actor);
@@ -819,6 +827,17 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     send(response, 200, await providers.getFreeLLMAPIUsage(actor, providerUsageMatch[1]!), requestId);
     return;
   }
+  const providerQuotaMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/quota$/);
+  if (providerQuotaMatch && (method === "GET" || method === "PUT")) {
+    const providerId = providerQuotaMatch[1]!;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "provider.manage");
+    const exists = await withTenantTransaction({ tenantId: actor.tenantId, projectId: "" }, (tx) => tx.providerConnection.findFirst({ where: { id: providerId, tenantId: actor.tenantId }, select: { id: true } }));
+    if (!exists) { send(response, 404, { code: "PROVIDER_NOT_FOUND", message: "Provider connection not found", requestId, retryable: false }, requestId); return; }
+    const scope = { tenantId: actor.tenantId, projectId: "" };
+    if (method === "PUT") await providerRuntime.quota.setLimits(scope, providerId, await readJson(request));
+    send(response, 200, await providerRuntime.quota.status(scope, providerId), requestId);
+    return;
+  }
   const providerActionMatch = path.match(/^\/api\/v1\/providers\/([a-zA-Z0-9_-]+)\/(test-connection|enable|disable|rotate-key|revoke-key)$/);
   if (providerActionMatch && method === "POST") {
     const [, providerId, action] = providerActionMatch;
@@ -878,6 +897,22 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const input = z.object({ selection: z.record(z.string(), z.unknown()) }).strict().parse(await readJson(request));
     const selected = await modelSelection.select(input.selection, { tenantId: actor.tenantId, projectId: actor.projectId });
     send(response, 200, { providerKey: selected.model.providerKey, modelKey: selected.model.key, score: selected.score, reasons: selected.reasons }, requestId);
+    return;
+  }
+  const compatMatch = path.match(/^\/p\/([a-zA-Z0-9_-]+)\/v1\/(messages|responses)$/);
+  if (compatMatch && method === "POST") {
+    const projectId = compatMatch[1]!;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    await requireWorkflowProjectAccess(actor, projectId, true);
+    const controller = new AbortController();
+    response.on("close", () => { if (!response.writableEnded) controller.abort(); });
+    await runCompat(compatMatch[2] as "messages" | "responses", await readJson(request), providerRouter, { tenantId: actor.tenantId, projectId }, {
+      json: (status, body) => send(response, status, body, requestId),
+      beginStream: () => response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Content-Type-Options": "nosniff", "X-Request-Id": requestId }),
+      write: (chunk) => { response.write(chunk); },
+      end: () => { response.end(); },
+      isClosed: () => response.destroyed || response.writableEnded,
+    }, controller.signal);
     return;
   }
   const projectAiExecutionMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/ai\/execute$/);

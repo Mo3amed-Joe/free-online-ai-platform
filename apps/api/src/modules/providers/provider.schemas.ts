@@ -26,10 +26,13 @@ export const ProviderFreeTierStatusSchema = z.enum([
   "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID", "UNKNOWN",
 ]);
 
+/** Vendor-native connectors. They are remote-only: local endpoints are rejected for them. */
+export const NATIVE_PROVIDER_TYPES = ["ANTHROPIC", "GOOGLE_GEMINI", "COHERE", "AMAZON_BEDROCK"] as const;
+
 const ProviderDefinitionFieldsSchema = z.object({
   key: z.string().min(2).max(100).regex(/^[a-z0-9._-]+$/),
   name: z.string().min(2).max(160),
-  providerType: z.enum(["OPENAI_COMPATIBLE", "LOCAL_OPENAI_COMPATIBLE"]),
+  providerType: z.enum(["OPENAI_COMPATIBLE", "LOCAL_OPENAI_COMPATIBLE", ...NATIVE_PROVIDER_TYPES]),
   baseUrl: z.string().url().superRefine((value, context) => {
     let url: URL;
     try {
@@ -99,7 +102,7 @@ export const ProviderUpdateSchema = z.object(ProviderUpdateFields)
     if (value.providerType === "LOCAL_OPENAI_COMPATIBLE" && value.baseUrl && !isLocalProviderEndpoint(value.baseUrl)) {
       context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
     }
-    if (value.providerType === "OPENAI_COMPATIBLE" && value.baseUrl && isLocalProviderEndpoint(value.baseUrl)) {
+    if (value.providerType !== undefined && value.providerType !== "LOCAL_OPENAI_COMPATIBLE" && value.baseUrl && isLocalProviderEndpoint(value.baseUrl)) {
       context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local endpoints require an explicit local provider connector" });
     }
   });

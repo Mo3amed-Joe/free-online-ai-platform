@@ -63,6 +63,8 @@ model Tenant {
   providerConnections ProviderConnection[]
   providerCredentials ProviderCredential[]
   providerUsage ProviderUsage[]
+  providerQuotaLimits ProviderQuotaLimit[]
+  providerQuotaUsage ProviderQuotaUsage[]
   agents Agent[]
   agentVersions AgentVersion[]
   agentEvaluations AgentEvaluation[]
@@ -912,6 +914,8 @@ model ProviderConnection {
   models ProviderModel[]
   healthChecks ProviderHealth[]
   usage ProviderUsage[]
+  quotaLimits ProviderQuotaLimit[]
+  quotaUsage ProviderQuotaUsage[]
   @@unique([tenantId, scopeKey, key])
   @@unique([tenantId, id])
   @@index([tenantId, projectId, enabled])
@@ -1005,6 +1009,39 @@ model ProviderUsage {
   @@index([tenantId, projectId, createdAt])
   @@index([providerId, createdAt])
   @@map("provider_usage")
+}
+
+/// Operator-declared limits. The platform never infers a provider's quota.
+model ProviderQuotaLimit {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  providerId String
+  /// "_" = whole connection, otherwise a model key
+  modelScope String @default("_")
+  metric String
+  period String
+  limitValue BigInt
+  source String @default("USER_DECLARED")
+  createdAt DateTime @default(now())
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider ProviderConnection @relation(fields: [tenantId, providerId], references: [tenantId, id], onDelete: Cascade)
+  @@unique([tenantId, providerId, modelScope, metric, period])
+  @@map("provider_quota_limits")
+}
+
+/// Measured usage per UTC window. One row per (connection, model scope, period, window).
+model ProviderQuotaUsage {
+  tenantId String @db.Uuid
+  providerId String
+  modelScope String
+  period String
+  windowStart DateTime
+  requests BigInt @default(0)
+  tokens BigInt @default(0)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider ProviderConnection @relation(fields: [tenantId, providerId], references: [tenantId, id], onDelete: Cascade)
+  @@id([tenantId, providerId, modelScope, period, windowStart])
+  @@map("provider_quota_usage")
 }
 
 model DevicePairing {

@@ -55,6 +55,11 @@ export interface FreeLLMAPIUsageSnapshot {
   }>;
 }
 
+/** Normalized streaming output, identical for every adapter. Contains no credentials. */
+export type ProviderStreamEvent =
+  | { type: "delta"; text: string }
+  | { type: "done"; finishReason?: string; providerRequestId?: string; usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } };
+
 export interface ProviderAdapter {
   readonly providerKey: string;
   supports(operation: string): boolean;
@@ -62,6 +67,8 @@ export interface ProviderAdapter {
     request: ProviderExecutionRequest,
     credential: string,
   ): Promise<ProviderExecutionResult>;
+  /** Streaming chat. Only adapters that implement it advertise the "CHAT_STREAM" operation in supports(). */
+  executeStream?(request: ProviderExecutionRequest, credential: string): AsyncIterable<ProviderStreamEvent>;
   discoverModels?(credential: string, signal?: AbortSignal): Promise<string[]>;
   getUsage?(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot>;
 }

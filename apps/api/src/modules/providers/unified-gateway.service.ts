@@ -44,6 +44,12 @@ export interface ProviderCostPolicy {
   assertAllowed(provider: import("./provider.types").ProviderRecord): void;
 }
 
+/** Optional local quota guard (see quota-ledger.ts). Absent = no limits enforced and no usage counted. */
+export interface QuotaGuard {
+  assertWithinLimits(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; estimatedTokens?: number }): Promise<void>;
+  record(scope: ProviderRequestScope, input: { providerId: string; modelKey: string; tokens?: number }): Promise<void>;
+}
+
 export class FreeOnlyProviderPolicy implements ProviderCostPolicy {
   assertAllowed(_provider: import("./provider.types").ProviderRecord) {
     // Billing eligibility is model/offer scoped, never provider scoped:
@@ -61,10 +67,18 @@ export class UnifiedGatewayService {
     private readonly credentials: CredentialResolver,
     private readonly usage: GatewayUsageRecorder,
     private readonly costPolicy: ProviderCostPolicy = new FreeOnlyProviderPolicy(),
+    private readonly quota?: QuotaGuard,
   ) {}
 
-  async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
+  private async countUsage(scope: ProviderRequestScope, providerId: string, modelKey: string, tokens?: number) {
+    // Accounting must never break or delay an answer that was already produced.
+    await this.quota?.record(scope, { providerId, modelKey, ...(tokens !== undefined ? { tokens } : {}) }).catch(() => undefined);
+  }
+
+  /** Every pre-flight check, shared by execute() and stream(). Nothing is sent upstream here. */
+  private async prepare(raw: unknown, scope: ProviderRequestScope, streaming: boolean) {
     const input = GatewayRequestSchema.parse(raw);
+    if (streaming && input.operation !== "CHAT") throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
     if (!scope.tenantId || !scope.projectId) throw new Error("PROVIDER_SCOPE_REQUIRED");
     const started = Date.now();
 
@@ -74,7 +88,7 @@ export class UnifiedGatewayService {
     if (provider.healthStatus !== "AVAILABLE") throw new Error("PROVIDER_HEALTH_CHECK_REQUIRED");
     this.costPolicy.assertAllowed(provider);
     const adapter = this.adapters.get(provider);
-    if (!adapter.supports(input.operation)) throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
+    if (!adapter.supports(streaming ? "CHAT_STREAM" : input.operation) || (streaming && !adapter.executeStream)) throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
     const model = await this.providers.findModel(provider.id, input.modelKey, scope);
     if (!model || !model.enabled) throw new Error("MODEL_NOT_AVAILABLE");
     if (!model.privacyApproved) throw new Error("MODEL_PRIVACY_NOT_APPROVED");
@@ -100,6 +114,9 @@ export class UnifiedGatewayService {
     if (typeof outputLimit === "number" && model.maxOutputTokens !== null && outputLimit > model.maxOutputTokens) {
       throw new Error("MODEL_OUTPUT_LIMIT_EXCEEDED");
     }
+
+    const estimated = typeof input.parameters.max_tokens === "number" ? input.parameters.max_tokens : typeof input.parameters.max_completion_tokens === "number" ? input.parameters.max_completion_tokens : undefined;
+    await this.quota?.assertWithinLimits(scope, { providerId: provider.id, modelKey: input.modelKey, ...(estimated !== undefined ? { estimatedTokens: estimated } : {}) });
 
     const credential = await this.credentials.resolve(provider.secretReference, scope);
     const decision: RoutingDecision = {
@@ -128,6 +145,11 @@ export class UnifiedGatewayService {
       requestId: input.requestId,
     };
 
+    return { input, provider, adapter, credential, decision, request, started };
+  }
+
+  async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
+    const { input, provider, adapter, credential, decision, request, started } = await this.prepare(raw, scope, false);
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
@@ -145,6 +167,7 @@ export class UnifiedGatewayService {
         : controller.signal.aborted
           ? new Error("PROVIDER_TIMEOUT")
           : error;
+      await this.countUsage(scope, provider.id, input.modelKey);
       await this.usage.record({
         scope,
         requestId: input.requestId,
@@ -165,6 +188,7 @@ export class UnifiedGatewayService {
       clearTimeout(timeout);
       externalSignal?.removeEventListener("abort", abortFromCaller);
     }
+    await this.countUsage(scope, provider.id, input.modelKey, result.usage?.totalTokens ?? ((result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0) || undefined));
     await this.usage.record({
       scope,
       requestId: input.requestId,
@@ -180,6 +204,40 @@ export class UnifiedGatewayService {
       ...(result.routing ? { routing: result.routing } : {}),
     });
     return result;
+  }
+
+  /**
+   * Streaming chat. Runs the same checks as execute(), then yields normalized events. Usage is recorded once,
+   * when the stream ends, is cancelled or fails. Chunks are never stored.
+   */
+  async *stream(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): AsyncGenerator<import("./provider.types").ProviderStreamEvent> {
+    const { input, provider, adapter, credential, decision, request, started } = await this.prepare(raw, scope, true);
+    const controller = new AbortController();
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort(); else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+    const timeout = setTimeout(() => controller.abort(), provider.timeoutMs);
+    let usage: ProviderExecutionResult["usage"] | undefined;
+    let success = false;
+    let errorCode: string | undefined;
+    try {
+      for await (const event of adapter.executeStream!({ ...request, signal: controller.signal }, credential)) {
+        if (event.type === "done" && event.usage) usage = event.usage;
+        yield event;
+      }
+      success = true;
+    } catch (error) {
+      errorCode = externalSignal?.aborted ? "PROVIDER_CANCELLED" : controller.signal.aborted ? "PROVIDER_TIMEOUT" : error instanceof Error ? error.message : "UNKNOWN_ERROR";
+      throw new Error(errorCode);
+    } finally {
+      clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
+      await this.countUsage(scope, provider.id, input.modelKey, usage?.totalTokens ?? ((usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0) || undefined));
+      await this.usage.record({
+        scope, requestId: input.requestId, providerId: provider.id, providerKey: provider.key, modelKey: input.modelKey,
+        operation: "CHAT_STREAM", ...(scope.taskId ? { taskId: scope.taskId } : {}), success: success && !errorCode, decision,
+        durationMs: Date.now() - started, ...(usage ? { usage } : {}), ...(errorCode ? { errorCode } : success ? {} : { errorCode: "STREAM_ABANDONED" }),
+      }).catch(() => undefined);
+    }
   }
 }
 
