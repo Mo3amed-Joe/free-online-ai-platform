@@ -174,7 +174,7 @@ After cloning the repository, use the matching script for your shell.
 | Configuration | `./scripts/free-ai config` | ` .\scripts\free-ai.ps1 config` | Validate Docker Compose |
 | Uninstall | `./scripts/free-ai uninstall` | ` .\scripts\free-ai.ps1 uninstall` | Remove app files; preserve database volume |
 
-For command details and troubleshooting, see [Terminal and operations](docs/USER-GUIDE.md#7-terminal-operations).
+For command details and troubleshooting, see [Terminal and operations](docs/USER-GUIDE.md#7-terminal-operations-and-maintenance).
 
 ## Screenshots and visual assets
 
