@@ -208,3 +208,16 @@ html[data-theme=light] .ecosystem-status.is-available{color:#167c60;background:#
 html[data-theme=light] .ecosystem-status.is-partial{color:#8c641b;background:#fff7e5;border-color:#ecd7a5}
 @media(max-width:850px){.ecosystem-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.brand-wordmark{width:178px;height:32px}.public-header .brand-wordmark{width:185px;height:35px}.ecosystem-toolbar{align-items:stretch;flex-direction:column}.ecosystem-filter-label{min-width:0}.ecosystem-card{padding:12px}.ecosystem-card-top{align-items:flex-start;flex-direction:column;gap:5px}.ecosystem-mark{width:38px;height:38px}}
+
+.ecosystem-shortcuts{margin-top:16px}
+.ecosystem-shortcut-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 2px 11px}
+.ecosystem-shortcut-heading h2{font-size:15px;margin:4px 0 0}
+.ecosystem-shortcut-heading>span{font-size:10px;color:var(--muted)}
+.ecosystem-shortcut-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.ecosystem-shortcut{display:flex;align-items:center;gap:10px;text-align:left;color:var(--text);cursor:pointer;min-width:0;padding:13px}
+.ecosystem-shortcut:hover{border-color:var(--accent);transform:translateY(-1px)}
+.ecosystem-shortcut>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.ecosystem-shortcut strong{font-size:11px}
+.ecosystem-shortcut small{font-size:9px;color:var(--muted);line-height:1.4}
+.ecosystem-shortcut>b{color:var(--muted);font-size:13px}
+@media(max-width:850px){.ecosystem-shortcut-grid{grid-template-columns:1fr}}
