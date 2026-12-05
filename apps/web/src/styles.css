@@ -232,3 +232,5 @@ html[data-theme=light] .ecosystem-status.is-partial{color:#8c641b;background:#ff
 .public-provider-search span{font-size:20px}
 .public-provider-search input{width:100%;height:44px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:13px}
 .provider-public-card[hidden]{display:none!important}
+
+.category-api-protocol{--mark:#64a9ff}.category-provider-sdk{--mark:#ad8cff}.category-tool-protocol{--mark:#53d3c1}.category-local-runtime{--mark:#52c99b}.category-events{--mark:#e9b35d}.category-identity{--mark:#e78ab8}.category-observability{--mark:#65c8e8}.category-storage{--mark:#d2a45f}.category-developer-tools{--mark:#8c9dff}.category-data{--mark:#e59b70}.category-collaboration{--mark:#68aef0}.category-project-management{--mark:#a88df0}.category-knowledge{--mark:#65c7b0}.category-automation{--mark:#df8dc0}.category-ai-tools{--mark:#72c9a4}
