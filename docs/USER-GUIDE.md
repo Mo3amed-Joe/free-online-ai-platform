@@ -248,7 +248,7 @@ Provider and connector marks identify a system or connector category; they are n
 ## 10. Help and troubleshooting
 
 - Start with [Release status](STATUS.md).
-- Review [system installation](getting-started/system-installation.md), [system installation and configuration](getting-started/system-installation.md), [provider presets](integrations/PROVIDER-PRESETS.md) and [release status](overview/status.md).
+- Review [system installation](getting-started/system-installation.md), [system installation and configuration](getting-started/system-installation.md), [provider presets](integrations/PROVIDER-PRESETS.md) and [release status](STATUS.md).
 - Include platform version, OS, command, sanitized error and relevant service logs in a bug report. Redact tokens, API keys, passwords, database URLs and private hostnames.
 
 ---
