@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
-import { IntegrationManifestSchema } from "./integration.schemas";
+import { IntegrationManifestSchema, IntegrationReviewSubmissionSchema } from "./integration.schemas";
 
 export interface IntegrationCatalogActor {
   tenantId: string;
@@ -28,6 +28,49 @@ export class IntegrationCatalogService {
         },
       },
     }));
+  }
+
+  async recordReview(actor: IntegrationCatalogActor, versionId: string, raw: unknown) {
+    const evidence = IntegrationReviewSubmissionSchema.parse(raw);
+    if (Date.parse(evidence.reviewedAt) > Date.now() + 60_000) throw new Error("INTEGRATION_REVIEW_TIMESTAMP_INVALID");
+    return withTenantTransaction(actor, async (tx) => {
+      const version = await tx.integrationVersion.findUnique({
+        where: { id: versionId },
+        include: { catalogEntry: { select: { id: true, integrationId: true } } },
+      });
+      if (!version) throw new Error("INTEGRATION_VERSION_NOT_FOUND");
+      if (["REJECTED", "QUARANTINED", "REMOVED"].includes(version.lifecycleState)) {
+        throw new Error("INTEGRATION_VERSION_REVIEW_BLOCKED");
+      }
+      const reviewEvidence = toPrismaJson({ ...evidence, reviewerId: actor.userId });
+      const updated = await tx.integrationVersion.update({
+        where: { id: versionId },
+        data: { lifecycleState: "APPROVED", reviewEvidence },
+        select: { id: true, version: true, commitSha: true, digest: true, lifecycleState: true, reviewEvidence: true, createdAt: true },
+      });
+      await tx.integrationCatalogEntry.update({
+        where: { id: version.catalogEntry.id },
+        data: { catalogState: "APPROVED" },
+      });
+      await tx.auditLog.create({
+        data: {
+          tenantId: actor.tenantId,
+          actorUserId: actor.userId,
+          action: "INTEGRATION_VERSION_REVIEW_APPROVED",
+          resourceType: "integration_version",
+          resourceId: versionId,
+          correlationId: randomUUID(),
+          metadata: toPrismaJson({
+            integrationId: version.catalogEntry.integrationId,
+            version: version.version,
+            commitSha: version.commitSha,
+            evidenceDigest: evidence.evidenceDigest,
+            lifecycleState: "APPROVED",
+          }),
+        },
+      });
+      return updated;
+    });
   }
 
   async registerDiscovered(actor: IntegrationCatalogActor, raw: unknown) {
