@@ -26,6 +26,7 @@ check [current status](STATUS.md) before relying on them.
 ## Architecture
 
 - [Architecture overview](ARCHITECTURE.md)
+- [External tools, skills, and agent integrations](architecture/EXTERNAL-TOOLS-SKILLS-INTEGRATION.md)
 - [Current module boundaries](17-architecture/module-boundaries.md)
 - [Deployment topology](17-architecture/deployment-topology.md)
 - [Data isolation](18-data-design/project-isolation.md)
