@@ -24,6 +24,7 @@ import { WorkflowEngineService } from "./modules/workflows/workflow-engine.servi
 import { WorkflowApprovalService } from "./modules/workflows/workflow-approval.service";
 import { RuntimeManagementService } from "./modules/execution/runtime-management.service";
 import { AuditService } from "./modules/audit/audit.service";
+import { IntegrationCatalogService } from "./modules/integrations/integration-catalog.service";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
 const identity = new IdentityService();
@@ -49,6 +50,7 @@ const workflowEngine = new WorkflowEngineService(workflowRepository, new Persist
 const workflowApprovals = new WorkflowApprovalService(new PrismaWorkflowApprovalRepository(workflowRepository));
 const runtimeManagement = new RuntimeManagementService();
 const audit = new AuditService();
+const integrationCatalog = new IntegrationCatalogService();
 const MAX_BODY_BYTES = 1024 * 1024;
 const RATE_WINDOW_MS = 60_000;
 const requestCounts = new Map<string, { count: number; resetAt: number }>();
@@ -96,6 +98,7 @@ const openApi = {
     "/api/v1/platform/model-policies": { get: { security: [{ bearerAuth: [] }], summary: "Read platform-wide model policy (platform owner)", responses: { "200": { description: "Platform model policy" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update platform-wide model policy (platform owner)", responses: { "200": { description: "Updated platform model policy" } } } },
     "/api/v1/models/route-preview": { post: { security: [{ bearerAuth: [] }], summary: "Select a compatible model without calling its provider", responses: { "200": { description: "Selection and decision reasons" } } } },
     "/api/v1/projects/{projectId}/ai/execute": { post: { security: [{ bearerAuth: [] }], summary: "Execute a project-scoped request through central model routing and the provider gateway", responses: { "200": { description: "Model output and routing evidence" }, "403": { description: "Project or execution permission denied" } } } },
+    "/api/v1/integrations/catalog": { get: { security: [{ bearerAuth: [] }], summary: "List reviewed external integration catalog metadata", responses: { "200": { description: "Catalog entries and immutable versions" } } }, post: { security: [{ bearerAuth: [] }], summary: "Register a metadata-only discovered integration version; does not install or enable code", responses: { "201": { description: "Integration registered in DISCOVERED state" }, "409": { description: "Integration ID already exists" } } } },
     "/api/v1/agents": { get: { security: [{ bearerAuth: [] }], summary: "List agents", responses: { "200": { description: "Tenant-scoped agent registry" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create an agent and immutable initial version", responses: { "201": { description: "Agent created" } } } },
     "/api/v1/agents/{agentId}/versions": { post: { security: [{ bearerAuth: [] }], summary: "Publish an immutable draft version", responses: { "201": { description: "Version created" } } } },
     "/api/v1/agents/{agentId}/evaluations": { get: { security: [{ bearerAuth: [] }], summary: "Read agent evaluation records", responses: { "200": { description: "Evaluation records" } } }, post: { security: [{ bearerAuth: [] }], summary: "Record a scored agent evaluation", responses: { "201": { description: "Evaluation recorded" } } } },
@@ -173,6 +176,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     WORKFLOW_AGENT_FALLBACK_LIMIT_INVALID: 400,
     AGENT_TOOL_EXECUTION_NOT_ENABLED: 409,
     AGENT_VERSION_EVALUATION_REQUIRED: 409,
+    INTEGRATION_ALREADY_REGISTERED: 409,
     PROVIDER_CANCELLED: 409,
     APPROVAL_NOT_FOUND: 404,
     APPROVAL_ALREADY_DECIDED: 409,
@@ -588,6 +592,16 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   const runtimeJobCancelMatch = path.match(/^\/api\/v1\/runtime\/jobs\/([a-f0-9-]+)\/cancel$/i);
   if (runtimeJobCancelMatch && method === "POST") {
     send(response, 200, await runtimeManagement.cancelJob(actor, runtimeJobCancelMatch[1]!), requestId);
+    return;
+  }
+  if (path === "/api/v1/integrations/catalog" && method === "GET") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "integration.read");
+    send(response, 200, { items: await integrationCatalog.list(actor) }, requestId);
+    return;
+  }
+  if (path === "/api/v1/integrations/catalog" && method === "POST") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "integration.manage");
+    send(response, 201, await integrationCatalog.registerDiscovered(actor, await readJson(request)), requestId);
     return;
   }
   if (path === "/api/v1/agents" && method === "GET") {
