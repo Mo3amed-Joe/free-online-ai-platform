@@ -98,8 +98,8 @@ ALTER TABLE "integration_versions" ADD CONSTRAINT "integration_versions_catalog_
   FOREIGN KEY ("catalog_entry_id") REFERENCES "integration_catalog_entries"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_tenant_id_fkey"
   FOREIGN KEY ("tenant_id") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_tenant_id_project_id_fkey"
-  FOREIGN KEY ("tenant_id", "project_id") REFERENCES "project_workspaces"("tenantId", "id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_project_id_fkey"
+  FOREIGN KEY ("project_id") REFERENCES "project_workspaces"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_integration_version_id_fkey"
   FOREIGN KEY ("integration_version_id") REFERENCES "integration_versions"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "tool_grants" ADD CONSTRAINT "tool_grants_tenant_id_fkey"
