@@ -24,6 +24,12 @@ The paired Runtime is a separate execution boundary. It receives explicitly appr
 
 Provider traffic is routed through the provider gateway. Provider credentials are stored server-side using the platform secret-encryption service. Browser code, desktop renderer code and project workspaces must not receive provider secrets.
 
+## External tools and skills
+
+External skills, MCP servers, CLI tools, desktop connectors, research connectors, and external agent clients use the governed integration architecture in [External Tools, Skills, and Agent Integrations](architecture/EXTERNAL-TOOLS-SKILLS-INTEGRATION.md). This architecture reuses the existing Agent, Workflow, Provider Gateway, permission, audit, Secret Vault, and Runtime boundaries. It does not introduce a second agent registry or orchestration engine.
+
+External tool execution remains blocked until server-enforced delegated grants, the isolated Runtime tool bridge, approval propagation, and the associated acceptance evidence are complete. A catalog entry or installed package is not a verified integration.
+
 ## Desktop boundaries
 
 The Electron main process invokes a narrow CLI lifecycle interface through preload IPC. The renderer has context isolation, sandboxing and Node integration disabled. The desktop app is a local control surface for the same web application and Compose stack, not an independently hosted service.
