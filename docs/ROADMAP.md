@@ -9,6 +9,22 @@
 - A constrained model-only AGENT workflow step requiring an active evaluated agent version and Free-Only/privacy-approved model routing.
 - Agent tool execution remains deliberately blocked until the server-enforced tool-grant and isolated Runtime bridge is complete.
 
+## External tools and skills integration
+
+The implementation specification is [External Tools, Skills, and Agent Integrations](architecture/EXTERNAL-TOOLS-SKILLS-INTEGRATION.md). The following work is planned and is not yet production-implemented:
+
+1. Verify exact canonical upstream sources, immutable revisions, licenses, notices, dependency graphs, install scripts, protocol versions, and maintenance status for all ten candidate projects. Resolve the FFmpeg source identity before inclusion.
+2. Add a validated, versioned integration manifest and metadata-only catalog; do not execute third-party code during discovery or review.
+3. Implement delegated server-side Tool Grants and a typed, isolated Runtime tool bridge before enabling tool-declaring agents.
+4. Add lifecycle controls for staging, installation, configuration, verification, enablement, disablement, quarantine, revocation, and rollback.
+5. Integrate static design assets and skills first; add FFmpeg, Blender, research, context, and review adapters only after capability-specific security review.
+6. Evaluate CLI-Anything as a source of individually reviewed tools, not as a trusted automatic installer.
+7. Keep Orca and T3 Code as optional external clients only; the platform remains the authority for projects, agents, permissions, and workflows.
+8. Complete workflow TOOL-step execution, approval propagation, cancellation, artifact scanning, audit correlation, and multi-replica recovery.
+9. Complete production acceptance, backup/restore rehearsal, SBOM/provenance, security evidence, live opt-in smoke tests, operator documentation, and human release review.
+
+No item above is considered complete merely because this roadmap or a catalog entry exists.
+
 ## Remaining provider and connector work
 
 - Persistent atomic quota ledger with independent budgets/reservations for provider credential, provider/model, user, agent, project and tenant; reconcile FreeLLMAPI `/v1/usage` snapshots, reset semantics and logical request records. The current `ProviderQuotaService` is not wired into the gateway and limited-quota providers are blocked.
