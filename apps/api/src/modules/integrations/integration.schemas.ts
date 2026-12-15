@@ -146,6 +146,8 @@ export const IntegrationReviewEvidenceSchema = z.object({
   evidenceDigest: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
 
+export const IntegrationReviewSubmissionSchema = IntegrationReviewEvidenceSchema.omit({ reviewerId: true });
+
 export const ToolGrantRequestSchema = z.object({
   projectId: z.string().min(1).max(100),
   agentId: z.string().min(1).max(160),
