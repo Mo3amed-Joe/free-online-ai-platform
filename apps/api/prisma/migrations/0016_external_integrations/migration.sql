@@ -114,3 +114,51 @@ ALTER TABLE "tool_invocations" ADD CONSTRAINT "tool_invocations_tenant_id_projec
   FOREIGN KEY ("tenant_id", "project_id") REFERENCES "project_workspaces"("tenantId", "id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "tool_invocations" ADD CONSTRAINT "tool_invocations_tenant_id_tool_grant_id_fkey"
   FOREIGN KEY ("tenant_id", "tool_grant_id") REFERENCES "tool_grants"("tenant_id", "id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+
+-- Enforce tenant and project isolation for all tenant-owned integration records.
+ALTER TABLE "tenant_integrations" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "tenant_integrations" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "tenant_integrations_scope_isolation" ON "tenant_integrations"
+  USING ("tenant_id"::text = current_setting('app.tenant_id', true)
+    AND ("project_id" IS NULL OR "project_id" = current_setting('app.project_id', true)))
+  WITH CHECK ("tenant_id"::text = current_setting('app.tenant_id', true)
+    AND ("project_id" IS NULL OR "project_id" = current_setting('app.project_id', true)));
+
+ALTER TABLE "tool_grants" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "tool_grants" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "tool_grants_scope_isolation" ON "tool_grants"
+  USING ("tenant_id"::text = current_setting('app.tenant_id', true)
+    AND "project_id" = current_setting('app.project_id', true))
+  WITH CHECK ("tenant_id"::text = current_setting('app.tenant_id', true)
+    AND "project_id" = current_setting('app.project_id', true));
+
+ALTER TABLE "tool_invocations" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "tool_invocations" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "tool_invocations_scope_isolation" ON "tool_invocations"
+  USING ("tenant_id"::text = current_setting('app.tenant_id', true)
+    AND "project_id" = current_setting('app.project_id', true))
+  WITH CHECK ("tenant_id"::text = current_setting('app.tenant_id', true)
+    AND "project_id" = current_setting('app.project_id', true));
+
+ALTER TABLE "integration_catalog_entries"
+  ADD CONSTRAINT "integration_catalog_entries_state_check"
+  CHECK ("catalog_state" IN ('DISCOVERED','SOURCE_REVIEW','SECURITY_REVIEW','LICENSE_REVIEW','COMPATIBILITY_REVIEW','APPROVED','BLOCKED','REJECTED'));
+ALTER TABLE "integration_versions"
+  ADD CONSTRAINT "integration_versions_state_check"
+  CHECK ("lifecycle_state" IN ('DISCOVERED','SOURCE_REVIEW','SECURITY_REVIEW','LICENSE_REVIEW','COMPATIBILITY_REVIEW','APPROVED','STAGED','INSTALLED','CONFIGURED','VERIFIED','ENABLED','DEGRADED','DISABLED','BLOCKED','QUARANTINED','REJECTED','REMOVED'));
+ALTER TABLE "tenant_integrations"
+  ADD CONSTRAINT "tenant_integrations_state_check"
+  CHECK ("state" IN ('STAGED','INSTALLED','CONFIGURED','VERIFIED','ENABLED','DEGRADED','DISABLED','BLOCKED','QUARANTINED','REMOVED'));
+ALTER TABLE "tool_grants"
+  ADD CONSTRAINT "tool_grants_risk_tier_check"
+  CHECK ("risk_tier" IN ('R0_STATIC_READ','R1_PROJECT_READ','R2_PROJECT_WRITE','R3_LOCAL_PROCESS','R4_NETWORK','R5_SENSITIVE'));
+ALTER TABLE "tool_grants"
+  ADD CONSTRAINT "tool_grants_state_check"
+  CHECK ("state" IN ('PENDING','ACTIVE','SUSPENDED','REVOKED','EXPIRED'));
+ALTER TABLE "tool_grants"
+  ADD CONSTRAINT "tool_grants_limits_check"
+  CHECK ("max_calls" > 0 AND "calls_used" >= 0 AND "calls_used" <= "max_calls" AND "max_output_bytes" > 0);
+ALTER TABLE "tool_invocations"
+  ADD CONSTRAINT "tool_invocations_status_check"
+  CHECK ("status" IN ('QUEUED','WAITING_APPROVAL','RUNNING','SUCCEEDED','FAILED','CANCELLED','REJECTED','QUARANTINED'));
