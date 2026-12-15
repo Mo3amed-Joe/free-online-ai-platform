@@ -600,7 +600,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     return;
   }
   if (path === "/api/v1/integrations/catalog" && method === "POST") {
-    await authorization.assertPermission(actor.tenantId, actor.userId, "integration.manage");
+    await authorization.assertPermission(actor.tenantId, actor.userId, "platform.manage");
     send(response, 201, await integrationCatalog.registerDiscovered(actor, await readJson(request)), requestId);
     return;
   }
