@@ -228,7 +228,7 @@ async function renderExternalTools() {
   section.innerHTML = `
     <div class="ecosystem-toolbar">
       <label class="ecosystem-search"><span>⌕</span><input id="external-tools-search" type="search" placeholder="Search tools, skills, publishers, and source repositories…" autocomplete="off"/></label>
-      <label class="ecosystem-filter-label"><span>Lifecycle</span><select id="external-tools-filter"><option value="all">All states</option><option>DISCOVERED</option><option>APPROVED</option><option>STAGED</option><option>INSTALLED</option><option>VERIFIED</option><option>ENABLED</option><option>DISABLED</option><option>BLOCKED</option><option>QUARANTINED</option></select></label>
+      <label class="ecosystem-filter-label"><span>Lifecycle</span><select id="external-tools-filter"><option value="all">All states</option><option>DISCOVERED</option><option>SOURCE_REVIEW</option><option>SECURITY_REVIEW</option><option>LICENSE_REVIEW</option><option>COMPATIBILITY_REVIEW</option><option>APPROVED</option><option>STAGED</option><option>INSTALLED</option><option>CONFIGURED</option><option>VERIFIED</option><option>ENABLED</option><option>DEGRADED</option><option>DISABLED</option><option>BLOCKED</option><option>QUARANTINED</option><option>REJECTED</option><option>REMOVED</option></select></label>
     </div>
     <div id="external-tools-summary" class="section-connection"><span class="status-dot"></span><span>Loading catalog metadata…</span></div>
     <div id="external-tools-list"><p>${escapeHtml(t("loading"))}</p></div>
