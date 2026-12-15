@@ -39,9 +39,23 @@ jobs:
     name: Build, type and configuration validation
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: free_ai_build
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d free_ai_build"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      DATABASE_URL: postgresql://freeai_app:build-only-placeholder@127.0.0.1:5432/free_ai_build?schema=public
-      OPERATIONS_DATABASE_URL: postgresql://freeai_ops:build-only-placeholder@127.0.0.1:5432/free_ai_build?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/free_ai_build?schema=public
+      OPERATIONS_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/free_ai_build?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -75,6 +89,8 @@ jobs:
         run: |
           pnpm prisma:validate
           pnpm prisma:generate
+      - name: Apply all database migrations to clean PostgreSQL
+        run: pnpm prisma:migrate:deploy
       - name: Build API, Runtime and web
         run: |
           pnpm api:build
