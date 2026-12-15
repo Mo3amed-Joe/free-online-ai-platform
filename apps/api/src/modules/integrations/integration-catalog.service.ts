@@ -36,37 +36,62 @@ export class IntegrationCatalogService {
     return withTenantTransaction(actor, async (tx) => {
       const existing = await tx.integrationCatalogEntry.findUnique({
         where: { integrationId: manifest.integrationId },
-        select: { id: true },
+        include: { versions: { select: { version: true } } },
       });
-      if (existing) throw new Error("INTEGRATION_ALREADY_REGISTERED");
 
-      const entry = await tx.integrationCatalogEntry.create({
-        data: {
-          integrationId: manifest.integrationId,
-          displayName: manifest.displayName,
-          integrationType: manifest.integrationType,
-          publisher: manifest.publisher,
-          sourceRepositoryUrl: manifest.source.repositoryUrl,
-          catalogState: "DISCOVERED",
-          versions: {
-            create: {
-              version: manifest.version,
-              commitSha: manifest.source.commitSha,
-              digest: manifest.source.archiveSha256 ?? null,
-              manifest: toPrismaJson(manifest),
-              licenseEvidence: toPrismaJson({
-                spdxId: manifest.license.spdxId,
-                licenseUrl: manifest.license.licenseUrl ?? null,
-                reviewedAt: manifest.license.reviewedAt ?? null,
-                evidenceRef: manifest.license.evidenceRef ?? null,
-              }),
-              reviewEvidence: toPrismaJson({}),
-              lifecycleState: "DISCOVERED",
-            },
+      if (existing && (
+        existing.sourceRepositoryUrl !== manifest.source.repositoryUrl ||
+        existing.integrationType !== manifest.integrationType ||
+        existing.publisher !== manifest.publisher
+      )) {
+        throw new Error("INTEGRATION_SOURCE_IDENTITY_MISMATCH");
+      }
+      if (existing?.versions.some((version) => version.version === manifest.version)) {
+        throw new Error("INTEGRATION_VERSION_ALREADY_REGISTERED");
+      }
+
+      const versionData = {
+        version: manifest.version,
+        commitSha: manifest.source.commitSha,
+        digest: manifest.source.archiveSha256 ?? null,
+        manifest: toPrismaJson(manifest),
+        licenseEvidence: toPrismaJson({
+          spdxId: manifest.license.spdxId,
+          licenseUrl: manifest.license.licenseUrl ?? null,
+          reviewedAt: manifest.license.reviewedAt ?? null,
+          evidenceRef: manifest.license.evidenceRef ?? null,
+        }),
+        reviewEvidence: toPrismaJson({}),
+        lifecycleState: "DISCOVERED",
+      };
+
+      let catalogEntryId: string;
+      if (existing) {
+        catalogEntryId = existing.id;
+        await tx.integrationVersion.create({
+          data: { catalogEntryId, ...versionData },
+        });
+      } else {
+        const created = await tx.integrationCatalogEntry.create({
+          data: {
+            integrationId: manifest.integrationId,
+            displayName: manifest.displayName,
+            integrationType: manifest.integrationType,
+            publisher: manifest.publisher,
+            sourceRepositoryUrl: manifest.source.repositoryUrl,
+            catalogState: "DISCOVERED",
+            versions: { create: versionData },
           },
-        },
+          select: { id: true },
+        });
+        catalogEntryId = created.id;
+      }
+
+      const entry = await tx.integrationCatalogEntry.findUniqueOrThrow({
+        where: { id: catalogEntryId },
         include: {
           versions: {
+            orderBy: { createdAt: "desc" },
             select: {
               id: true,
               version: true,
