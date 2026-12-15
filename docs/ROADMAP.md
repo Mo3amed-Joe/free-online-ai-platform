@@ -13,7 +13,7 @@
 
 The implementation specification is [External Tools, Skills, and Agent Integrations](architecture/EXTERNAL-TOOLS-SKILLS-INTEGRATION.md). The following work is planned and is not yet production-implemented:
 
-1. Verify exact canonical upstream sources, immutable revisions, licenses, notices, dependency graphs, install scripts, protocol versions, and maintenance status for all ten candidate projects. Resolve the FFmpeg source identity before inclusion.
+1. Verify exact canonical upstream sources, immutable revisions, licenses, notices, dependency graphs, install scripts, protocol versions, and maintenance status for all ten candidate projects. The initial commit pins and compatibility findings are recorded in [External Tools Source Review](integrations/EXTERNAL-TOOLS-SOURCE-REVIEW.md); refresh the snapshot before staging.
 2. Add a validated, versioned integration manifest and metadata-only catalog; do not execute third-party code during discovery or review.
 3. Implement delegated server-side Tool Grants and a typed, isolated Runtime tool bridge before enabling tool-declaring agents.
 4. Add lifecycle controls for staging, installation, configuration, verification, enablement, disablement, quarantine, revocation, and rollback.
