@@ -29,6 +29,7 @@ CREATE TABLE "integration_versions" (
 CREATE TABLE "tenant_integrations" (
   "id" TEXT NOT NULL,
   "tenant_id" UUID NOT NULL,
+  "project_tenant_id" UUID,
   "project_id" TEXT,
   "integration_version_id" TEXT NOT NULL,
   "state" TEXT NOT NULL DEFAULT 'DISABLED',
@@ -98,8 +99,10 @@ ALTER TABLE "integration_versions" ADD CONSTRAINT "integration_versions_catalog_
   FOREIGN KEY ("catalog_entry_id") REFERENCES "integration_catalog_entries"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_tenant_id_fkey"
   FOREIGN KEY ("tenant_id") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_project_id_fkey"
-  FOREIGN KEY ("project_id") REFERENCES "project_workspaces"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_project_scope_fkey"
+  FOREIGN KEY ("project_tenant_id", "project_id") REFERENCES "project_workspaces"("tenantId", "id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_project_scope_check"
+  CHECK (("project_tenant_id" IS NULL AND "project_id" IS NULL) OR ("project_tenant_id" = "tenant_id" AND "project_id" IS NOT NULL));
 ALTER TABLE "tenant_integrations" ADD CONSTRAINT "tenant_integrations_integration_version_id_fkey"
   FOREIGN KEY ("integration_version_id") REFERENCES "integration_versions"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "tool_grants" ADD CONSTRAINT "tool_grants_tenant_id_fkey"
