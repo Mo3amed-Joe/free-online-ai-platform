@@ -1184,6 +1184,7 @@ model IntegrationVersion {
 model TenantIntegration {
   id String @id @default(cuid())
   tenantId String @db.Uuid @map("tenant_id")
+  projectTenantId String? @db.Uuid @map("project_tenant_id")
   projectId String? @map("project_id")
   integrationVersionId String @map("integration_version_id")
   state String @default("DISABLED")
@@ -1193,7 +1194,7 @@ model TenantIntegration {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  project ProjectWorkspace? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace? @relation(fields: [projectTenantId, projectId], references: [tenantId, id], onDelete: Cascade)
   integrationVersion IntegrationVersion @relation(fields: [integrationVersionId], references: [id], onDelete: Restrict)
   @@unique([tenantId, projectId, integrationVersionId])
   @@index([tenantId, state, createdAt])
