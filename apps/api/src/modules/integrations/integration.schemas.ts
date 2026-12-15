@@ -116,8 +116,8 @@ export const IntegrationManifestSchema = z.object({
     if (capability.riskTier === "R4_NETWORK" && capability.networkDestinations.length === 0) {
       context.addIssue({ code: "custom", path: ["capabilities", index, "networkDestinations"], message: "NETWORK_CAPABILITY_REQUIRES_EXPLICIT_DESTINATIONS" });
     }
-    if (capability.riskTier === "R5_SENSITIVE" && !capability.requiresApproval) {
-      context.addIssue({ code: "custom", path: ["capabilities", index, "requiresApproval"], message: "SENSITIVE_CAPABILITY_REQUIRES_HUMAN_APPROVAL" });
+    if (["R3_LOCAL_PROCESS", "R4_NETWORK", "R5_SENSITIVE"].includes(capability.riskTier) && !capability.requiresApproval) {
+      context.addIssue({ code: "custom", path: ["capabilities", index, "requiresApproval"], message: "PROCESS_NETWORK_AND_SENSITIVE_CAPABILITIES_REQUIRE_HUMAN_APPROVAL" });
     }
   }
   if (manifest.integrationType === "CLI_TOOL" && manifest.executableEntrypoints.length === 0) {
