@@ -140,6 +140,8 @@ model User {
   runtimeDevices RuntimeDevice[] @relation("RuntimeDeviceOwner")
   devicePairings DevicePairing[] @relation("DevicePairingOwner")
   requestedRuntimeJobs RuntimeJob[] @relation("RuntimeJobRequester")
+  requestedToolGrants ToolGrant[] @relation("ToolGrantRequester")
+  approvedToolGrants ToolGrant[] @relation("ToolGrantApprover")
 
   @@unique([tenantId, normalizedEmail])
   @@unique([tenantId, normalizedUsername])
@@ -1219,6 +1221,7 @@ model ToolGrant {
   maxOutputBytes Int @map("max_output_bytes")
   networkDestinations String[] @default([]) @map("network_destinations")
   requestedById String @db.Uuid @map("requested_by_id")
+  grantedByTenantId String? @db.Uuid @map("granted_by_tenant_id")
   grantedById String? @db.Uuid @map("granted_by_id")
   approvedAt DateTime? @map("approved_at")
   revokedAt DateTime? @map("revoked_at")
@@ -1227,6 +1230,8 @@ model ToolGrant {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
   integrationVersion IntegrationVersion @relation(fields: [integrationVersionId], references: [id], onDelete: Restrict)
+  requester User @relation("ToolGrantRequester", fields: [tenantId, requestedById], references: [tenantId, id], onDelete: Restrict)
+  approver User? @relation("ToolGrantApprover", fields: [grantedByTenantId, grantedById], references: [tenantId, id], onDelete: Restrict)
   invocations ToolInvocation[]
   @@unique([tenantId, id])
   @@index([tenantId, projectId, state, expiresAt])
