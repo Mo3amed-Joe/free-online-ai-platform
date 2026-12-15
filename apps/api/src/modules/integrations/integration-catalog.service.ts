@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
@@ -75,7 +76,8 @@ export class IntegrationCatalogService {
 
   async registerDiscovered(actor: IntegrationCatalogActor, raw: unknown) {
     const manifest = IntegrationManifestSchema.parse(raw);
-    return withTenantTransaction(actor, async (tx) => {
+    try {
+      return await withTenantTransaction(actor, async (tx) => {
       const existing = await tx.integrationCatalogEntry.findUnique({
         where: { integrationId: manifest.integrationId },
         include: { versions: { select: { version: true } } },
@@ -164,6 +166,12 @@ export class IntegrationCatalogService {
       });
 
       return entry;
-    });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new Error("INTEGRATION_VERSION_ALREADY_REGISTERED");
+      }
+      throw error;
+    }
   }
 }
