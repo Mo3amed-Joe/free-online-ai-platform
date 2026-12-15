@@ -79,7 +79,7 @@ export const IntegrationManifestSchema = z.object({
     inputSchema: z.record(z.string(), z.unknown()),
     outputSchema: z.record(z.string(), z.unknown()),
     requiresApproval: z.boolean(),
-    networkDestinations: z.array(z.string().regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}(?::[0-9]{1,5})?$/i)).max(50),
+    networkDestinations: z.array(z.string().regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::[0-9]{1,5})?$/i)).max(50),
   }).strict()).min(1).max(100),
   executableEntrypoints: z.array(z.object({
     key: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_-]*$/),
@@ -98,7 +98,7 @@ export const IntegrationManifestSchema = z.object({
     dataClasses: z.array(z.string().min(1).max(80)).max(50),
     retention: z.string().min(1).max(500),
     telemetry: z.enum(["NONE", "LOCAL_ONLY", "EXTERNAL"]),
-    externalDestinations: z.array(z.string().regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}(?::[0-9]{1,5})?$/i)).max(50),
+    externalDestinations: z.array(z.string().regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::[0-9]{1,5})?$/i)).max(50),
   }).strict(),
 }).strict().superRefine((manifest, context) => {
   const capabilityIds = new Set<string>();
