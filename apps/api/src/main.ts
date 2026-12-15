@@ -99,6 +99,7 @@ const openApi = {
     "/api/v1/models/route-preview": { post: { security: [{ bearerAuth: [] }], summary: "Select a compatible model without calling its provider", responses: { "200": { description: "Selection and decision reasons" } } } },
     "/api/v1/projects/{projectId}/ai/execute": { post: { security: [{ bearerAuth: [] }], summary: "Execute a project-scoped request through central model routing and the provider gateway", responses: { "200": { description: "Model output and routing evidence" }, "403": { description: "Project or execution permission denied" } } } },
     "/api/v1/integrations/catalog": { get: { security: [{ bearerAuth: [] }], summary: "List external integration catalog metadata", responses: { "200": { description: "Catalog entries and immutable versions" } } }, post: { security: [{ bearerAuth: [] }], summary: "Register a metadata-only discovered integration version; does not install or enable code", responses: { "201": { description: "Integration registered in DISCOVERED state" }, "409": { description: "Integration version already exists or source identity conflicts" } } } },
+    "/api/v1/integrations/versions/{versionId}/review": { post: { security: [{ bearerAuth: [] }], summary: "Record platform-owner source, license, dependency, security, and compatibility review evidence", responses: { "200": { description: "Integration version approved for staging review; no code is installed or executed" }, "409": { description: "Version is rejected, quarantined, or removed" } } } },
     "/api/v1/agents": { get: { security: [{ bearerAuth: [] }], summary: "List agents", responses: { "200": { description: "Tenant-scoped agent registry" } } }, post: { security: [{ bearerAuth: [] }], summary: "Create an agent and immutable initial version", responses: { "201": { description: "Agent created" } } } },
     "/api/v1/agents/{agentId}/versions": { post: { security: [{ bearerAuth: [] }], summary: "Publish an immutable draft version", responses: { "201": { description: "Version created" } } } },
     "/api/v1/agents/{agentId}/evaluations": { get: { security: [{ bearerAuth: [] }], summary: "Read agent evaluation records", responses: { "200": { description: "Evaluation records" } } }, post: { security: [{ bearerAuth: [] }], summary: "Record a scored agent evaluation", responses: { "201": { description: "Evaluation recorded" } } } },
@@ -178,6 +179,9 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     AGENT_VERSION_EVALUATION_REQUIRED: 409,
     INTEGRATION_VERSION_ALREADY_REGISTERED: 409,
     INTEGRATION_SOURCE_IDENTITY_MISMATCH: 409,
+    INTEGRATION_VERSION_NOT_FOUND: 404,
+    INTEGRATION_VERSION_REVIEW_BLOCKED: 409,
+    INTEGRATION_REVIEW_TIMESTAMP_INVALID: 400,
     PROVIDER_CANCELLED: 409,
     APPROVAL_NOT_FOUND: 404,
     APPROVAL_ALREADY_DECIDED: 409,
@@ -593,6 +597,12 @@ async function route(request: IncomingMessage, response: ServerResponse, request
   const runtimeJobCancelMatch = path.match(/^\/api\/v1\/runtime\/jobs\/([a-f0-9-]+)\/cancel$/i);
   if (runtimeJobCancelMatch && method === "POST") {
     send(response, 200, await runtimeManagement.cancelJob(actor, runtimeJobCancelMatch[1]!), requestId);
+    return;
+  }
+  const integrationReviewMatch = path.match(/^\/api\/v1\/integrations\/versions\/([a-zA-Z0-9_-]+)\/review$/);
+  if (integrationReviewMatch && method === "POST") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "platform.manage");
+    send(response, 200, await integrationCatalog.recordReview(actor, integrationReviewMatch[1]!, await readJson(request)), requestId);
     return;
   }
   if (path === "/api/v1/integrations/catalog" && method === "GET") {
