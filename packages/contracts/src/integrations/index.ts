@@ -2,7 +2,10 @@ export type IntegrationType =
   | "SKILL"
   | "MCP_SERVER"
   | "CLI_TOOL"
+  | "TOOL_CATALOG"
   | "DESKTOP_CONNECTOR"
+  | "REVIEW_CONNECTOR"
+  | "CONTEXT_ADAPTER"
   | "AGENT_CLIENT"
   | "RESEARCH_CONNECTOR"
   | "DESIGN_ASSET"
@@ -82,7 +85,18 @@ export interface ExternalIntegrationManifest {
     node?: string;
     python?: string;
     mcpProtocol?: string;
+    bun?: string;
+    ffmpeg?: string;
+    blender?: string;
   };
+  dependencies: Array<{
+    name: string;
+    kind: "EXECUTABLE" | "APPLICATION" | "SERVICE" | "API";
+    versionRange?: string;
+    required: boolean;
+    provisioning: "USER_MANAGED" | "RUNTIME_MANAGED" | "OPTIONAL";
+    costClass: "FREE" | "PAID_OR_UNKNOWN" | "USER_OWNED";
+  }>;
   capabilities: IntegrationCapability[];
   executableEntrypoints: Array<{
     key: string;
