@@ -126,7 +126,9 @@ export interface IntegrationReviewEvidence {
 export interface ToolGrantScope {
   tenantId: string;
   projectId: string;
-  actorUserId: string;
+  requestedByUserId: string;
+  approvedByUserId?: string;
+  approvedAt?: string;
   agentId: string;
   agentVersionId: string;
   integrationId: string;
