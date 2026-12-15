@@ -78,6 +78,9 @@ model Tenant {
   localRuntimeWorkspaces LocalRuntimeWorkspace[]
   runtimeJobs RuntimeJob[]
   runtimeLogs RuntimeLog[]
+  tenantIntegrations TenantIntegration[]
+  toolGrants ToolGrant[]
+  toolInvocations ToolInvocation[]
 
   @@map("tenants")
 }
@@ -137,6 +140,8 @@ model User {
   runtimeDevices RuntimeDevice[] @relation("RuntimeDeviceOwner")
   devicePairings DevicePairing[] @relation("DevicePairingOwner")
   requestedRuntimeJobs RuntimeJob[] @relation("RuntimeJobRequester")
+  requestedToolGrants ToolGrant[] @relation("ToolGrantRequester")
+  approvedToolGrants ToolGrant[] @relation("ToolGrantApprover")
 
   @@unique([tenantId, normalizedEmail])
   @@unique([tenantId, normalizedUsername])
@@ -487,6 +492,9 @@ model ProjectWorkspace {
   deviceProjectGrants DeviceProjectGrant[]
   localRuntimeWorkspaces LocalRuntimeWorkspace[]
   runtimeJobs RuntimeJob[]
+  tenantIntegrations TenantIntegration[]
+  toolGrants ToolGrant[]
+  toolInvocations ToolInvocation[]
   @@unique([tenantId, key])
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -1139,4 +1147,118 @@ model RuntimeLog {
 
   @@index([tenantId, deviceId, createdAt])
   @@map("runtime_logs")
+}
+
+model IntegrationCatalogEntry {
+  id String @id @default(cuid())
+  integrationId String @unique @map("integration_id")
+  displayName String @map("display_name")
+  integrationType String @map("integration_type")
+  publisher String
+  sourceRepositoryUrl String @map("source_repository_url")
+  catalogState String @default("DISCOVERED") @map("catalog_state")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  versions IntegrationVersion[]
+  @@index([integrationType, catalogState])
+  @@map("integration_catalog_entries")
+}
+
+model IntegrationVersion {
+  id String @id @default(cuid())
+  catalogEntryId String @map("catalog_entry_id")
+  version String
+  commitSha String @map("commit_sha")
+  digest String?
+  manifest Json
+  licenseEvidence Json @default("{}") @map("license_evidence")
+  reviewEvidence Json @default("{}") @map("review_evidence")
+  lifecycleState String @default("DISCOVERED") @map("lifecycle_state")
+  createdAt DateTime @default(now()) @map("created_at")
+  catalogEntry IntegrationCatalogEntry @relation(fields: [catalogEntryId], references: [id], onDelete: Cascade)
+  tenantInstalls TenantIntegration[]
+  toolGrants ToolGrant[]
+  @@unique([catalogEntryId, version])
+  @@index([lifecycleState, createdAt])
+  @@map("integration_versions")
+}
+
+model TenantIntegration {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid @map("tenant_id")
+  projectTenantId String? @db.Uuid @map("project_tenant_id")
+  projectId String? @map("project_id")
+  integrationVersionId String @map("integration_version_id")
+  state String @default("DISABLED")
+  configuration Json @default("{}")
+  secretReferences Json @default("[]") @map("secret_references")
+  createdById String? @db.Uuid @map("created_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace? @relation(fields: [projectTenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  integrationVersion IntegrationVersion @relation(fields: [integrationVersionId], references: [id], onDelete: Restrict)
+  @@unique([tenantId, projectId, integrationVersionId])
+  @@index([tenantId, state, createdAt])
+  @@map("tenant_integrations")
+}
+
+model ToolGrant {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid @map("tenant_id")
+  projectId String @map("project_id")
+  agentId String @map("agent_id")
+  agentVersionId String @map("agent_version_id")
+  integrationVersionId String @map("integration_version_id")
+  integrationDigest String @map("integration_digest")
+  capabilityId String @map("capability_id")
+  riskTier String @map("risk_tier")
+  state String @default("PENDING")
+  approvalRequired Boolean @default(true) @map("approval_required")
+  expiresAt DateTime @map("expires_at")
+  maxCalls Int @map("max_calls")
+  callsUsed Int @default(0) @map("calls_used")
+  maxOutputBytes Int @map("max_output_bytes")
+  networkDestinations String[] @default([]) @map("network_destinations")
+  requestedById String @db.Uuid @map("requested_by_id")
+  grantedByTenantId String? @db.Uuid @map("granted_by_tenant_id")
+  grantedById String? @db.Uuid @map("granted_by_id")
+  approvedAt DateTime? @map("approved_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  integrationVersion IntegrationVersion @relation(fields: [integrationVersionId], references: [id], onDelete: Restrict)
+  requester User @relation("ToolGrantRequester", fields: [tenantId, requestedById], references: [tenantId, id], onDelete: Restrict)
+  approver User? @relation("ToolGrantApprover", fields: [grantedByTenantId, grantedById], references: [tenantId, id], onDelete: Restrict)
+  invocations ToolInvocation[]
+  @@unique([tenantId, id])
+  @@index([tenantId, projectId, state, expiresAt])
+  @@index([agentId, agentVersionId, capabilityId])
+  @@map("tool_grants")
+}
+
+model ToolInvocation {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @db.Uuid @map("tenant_id")
+  projectId String @map("project_id")
+  toolGrantId String @db.Uuid @map("tool_grant_id")
+  workflowRunId String? @map("workflow_run_id")
+  runtimeJobId String? @db.Uuid @map("runtime_job_id")
+  idempotencyKey String @map("idempotency_key")
+  status String @default("QUEUED")
+  inputDigest String @map("input_digest")
+  outputDigest String? @map("output_digest")
+  errorCode String? @map("error_code")
+  startedAt DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project ProjectWorkspace @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  toolGrant ToolGrant @relation(fields: [tenantId, toolGrantId], references: [tenantId, id], onDelete: Restrict)
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, projectId, createdAt])
+  @@index([toolGrantId, status])
+  @@map("tool_invocations")
 }

@@ -2,7 +2,7 @@ import { providerIdentityRegistry, providerIdentity, providerMark } from "./prov
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
 import { providerDirectory, connectorDirectory, integrationDirectory } from "./ecosystem-catalog.js";
 
-const pages = ["dashboard", "projects", "agents", "provider-directory", "models", "providers", "connectors", "integrations", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
+const pages = ["dashboard", "projects", "agents", "provider-directory", "models", "providers", "connectors", "integrations", "external-tools", "routing", "executions", "devices", "workspaces", "workflows", "monitoring", "users", "roles", "sessions", "settings"];
 const publicPageData = {
   home: { title: "Free Online AI Platform", description: "A self-hosted control plane for AI projects, providers, models, agents, workflows, and local execution.", eyebrow: "SELF-HOSTED AI OPERATIONS", heading: "Build your AI workspace on your terms.", body: "Free Online AI Platform brings project coordination, model policy, provider connections, agent definitions, workflow orchestration, and runtime operations into one self-hosted workspace.", cards: [["Projects and tasks", "Organize requests, tasks, decisions, and deliverables within project boundaries."], ["Models and providers", "Review connection health, capabilities, privacy, and pricing policy before use."], ["Agents and workflows", "Manage versioned agents and workflow runs with explicit permissions and approvals."], ["Local runtime", "Connect runtime devices for isolated execution paths managed by platform policy."]] },
   about: { title: "About", description: "Learn about the architecture and goals of Free Online AI Platform.", eyebrow: "ABOUT THE PLATFORM", heading: "A control plane for AI work", body: "Free Online AI Platform is a self-hosted, general-purpose AI operations platform. It is designed around a modular control plane and a separately bounded execution plane, with project isolation and centralized provider access." },
@@ -29,10 +29,10 @@ const copy = {
   },
 };
 
-Object.assign(copy.en, { providerDirectory: "Provider directory", connectors: "Connectors", integrations: "Integrations" });
+Object.assign(copy.en, { providerDirectory: "Provider directory", connectors: "Connectors", integrations: "Integrations", externalTools: "External tools", externalToolsDesc: "Review source-pinned skills, tools, and external clients. Catalog records do not install or execute packages." });
 
 const pageMeta = {
-  "provider-directory": ["providerDirectory", "◈"], connectors: ["connectors", "⌘"], integrations: ["integrations", "⌬"], dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
+  "provider-directory": ["providerDirectory", "◈"], connectors: ["connectors", "⌘"], integrations: ["integrations", "⌬"], "external-tools": ["externalTools", "⚒"], dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
 };
 
 const extraCopy = {
@@ -97,7 +97,7 @@ function render() {
   document.querySelectorAll(".nav a[data-page]").forEach((link) => link.classList.toggle("active", link.dataset.page === page));
   document.querySelector("#breadcrumb-current").textContent = title;
   document.title = `${title} — Free Online AI Platform`;
-  if (page === "provider-directory") void renderEcosystemDirectory("providers"); else if (page === "connectors") void renderEcosystemDirectory("connectors"); else if (page === "integrations") void renderEcosystemDirectory("integrations"); else if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
+  if (page === "provider-directory") void renderEcosystemDirectory("providers"); else if (page === "connectors") void renderEcosystemDirectory("connectors"); else if (page === "integrations") void renderEcosystemDirectory("integrations"); else if (page === "external-tools") void renderExternalTools(); else if (page === "dashboard") renderDashboard(); else if (page === "settings") renderSettings(); else if (page === "projects") void renderProjects(); else if (page === "providers") void renderProviders(); else if (page === "models") void renderModels(); else if (page === "agents") void renderAgents(); else if (page === "workflows") void renderWorkflows(); else if (page === "devices") void renderDevices(); else if (page === "workspaces") void renderWorkspaces(); else if (page === "executions") void renderRuntimeJobs(); else if (page === "users") void renderUsers(); else if (page === "roles") void renderRoles(); else if (page === "sessions") void renderSessions(); else renderSection(page, title, icon);
   updateAccountButton();
 }
 
@@ -213,6 +213,57 @@ async function renderRuntimeJobs() {
   const refresh = async () => { const result = await apiRequest("/api/v1/runtime/jobs"); if (list.isConnected) list.innerHTML = result.items.length ? result.items.map((job) => `<article class="provider-card"><strong>${escapeHtml(job.kind)} · ${escapeHtml(job.status)}</strong><small>${escapeHtml(job.id)} · ${escapeHtml(job.projectId)}</small></article>`).join("") : `<p>${escapeHtml(t("noData"))}</p>`; };
   content.querySelector("#runtime-job-refresh").addEventListener("click", () => refresh().catch((error) => { list.textContent = error.message; }));
   try { await refresh(); } catch (error) { list.textContent = error.message; }
+}
+
+
+async function renderExternalTools() {
+  renderSection("external-tools", t("externalTools"), "⚒");
+  content.querySelector(".info-panel")?.remove();
+  const section = content.querySelector(".section-status");
+  if (!authState) {
+    section.innerHTML = `<h2>Sign in to view the governed tool catalog</h2><button class="primary-button" id="external-tools-sign-in">${escapeHtml(t("signIn"))}</button>`;
+    section.querySelector("#external-tools-sign-in").addEventListener("click", () => openAuth("login"));
+    return;
+  }
+  section.innerHTML = `
+    <div class="ecosystem-toolbar">
+      <label class="ecosystem-search"><span>⌕</span><input id="external-tools-search" type="search" placeholder="Search tools, skills, publishers, and source repositories…" autocomplete="off"/></label>
+      <label class="ecosystem-filter-label"><span>Lifecycle</span><select id="external-tools-filter"><option value="all">All states</option><option>DISCOVERED</option><option>SOURCE_REVIEW</option><option>SECURITY_REVIEW</option><option>LICENSE_REVIEW</option><option>COMPATIBILITY_REVIEW</option><option>APPROVED</option><option>STAGED</option><option>INSTALLED</option><option>CONFIGURED</option><option>VERIFIED</option><option>ENABLED</option><option>DEGRADED</option><option>DISABLED</option><option>BLOCKED</option><option>QUARANTINED</option><option>REJECTED</option><option>REMOVED</option></select></label>
+    </div>
+    <div id="external-tools-summary" class="section-connection"><span class="status-dot"></span><span>Loading catalog metadata…</span></div>
+    <div id="external-tools-list"><p>${escapeHtml(t("loading"))}</p></div>
+    <p class="ecosystem-disclaimer">Catalog metadata does not mean a package is installed, verified, or executable. Installation and execution controls remain unavailable until the isolated Runtime tool bridge and security acceptance gates are complete.</p>`;
+  const list = section.querySelector("#external-tools-list");
+  const search = section.querySelector("#external-tools-search");
+  const filter = section.querySelector("#external-tools-filter");
+  try {
+    const result = await apiRequest("/api/v1/integrations/catalog");
+    if (!section.isConnected) return;
+    const entries = Array.isArray(result.items) ? result.items : [];
+    const summary = section.querySelector("#external-tools-summary");
+    summary.innerHTML = `<span class="status-dot"></span><span>${entries.length} catalog entries · metadata only · no packages executed</span>`;
+    const renderItems = () => {
+      const term = search.value.trim().toLowerCase();
+      const state = filter.value;
+      const filtered = entries.filter((entry) => {
+        const versions = Array.isArray(entry.versions) ? entry.versions : [];
+        const text = [entry.displayName, entry.integrationId, entry.integrationType, entry.publisher, entry.sourceRepositoryUrl, ...versions.map((version) => version.version + " " + version.lifecycleState)].join(" ").toLowerCase();
+        return (state === "all" || versions.some((version) => version.lifecycleState === state) || entry.catalogState === state) && text.includes(term);
+      });
+      list.innerHTML = filtered.length ? `<div class="provider-list">${filtered.map((entry) => {
+        const versions = Array.isArray(entry.versions) ? entry.versions : [];
+        const versionText = versions.length ? versions.map((version) => `<span class="status-pill">${escapeHtml(version.version)} · ${escapeHtml(version.lifecycleState)} · ${escapeHtml(String(version.commitSha || "").slice(0, 7))} · ${version.digest ? "artifact digest recorded" : "artifact digest pending"}</span>`).join(" ") : "<span class=\"status-pill\">No versions</span>";
+        const sourceUrl = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(entry.sourceRepositoryUrl || "")) ? escapeHtml(entry.sourceRepositoryUrl) : "";
+        const sourceLink = sourceUrl ? `<a href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Open canonical source ↗</a>` : "<span class=\"muted-copy\">Source URL is not verified</span>";
+        return `<article class="provider-card"><div class="provider-card-heading"><strong>${escapeHtml(entry.displayName)}</strong><span class="status-pill">${escapeHtml(entry.catalogState)}</span></div><small>${escapeHtml(entry.integrationType)} · ${escapeHtml(entry.publisher)}</small><p>${versionText}</p>${sourceLink}<p class="muted-copy">Catalog record only. Installation and tool execution are not enabled.</p></article>`;
+      }).join("")}</div>` : `<div class="panel ecosystem-empty"><h2>No matching external tools</h2><p>Change the search or lifecycle filter. Catalog discovery does not install third-party software.</p></div>`;
+    };
+    renderItems();
+    search.addEventListener("input", renderItems);
+    filter.addEventListener("change", renderItems);
+  } catch (error) {
+    if (section.isConnected) list.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p><p>Check the integration.read permission and API connection.</p>`;
+  }
 }
 
 async function renderAgents() {

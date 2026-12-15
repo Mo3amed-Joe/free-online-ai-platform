@@ -26,6 +26,7 @@ check [current status](STATUS.md) before relying on them.
 ## Architecture
 
 - [Architecture overview](ARCHITECTURE.md)
+- [External tools, skills, and agent integrations](architecture/EXTERNAL-TOOLS-SKILLS-INTEGRATION.md)
 - [Current module boundaries](17-architecture/module-boundaries.md)
 - [Deployment topology](17-architecture/deployment-topology.md)
 - [Data isolation](18-data-design/project-isolation.md)
@@ -40,6 +41,7 @@ check [current status](STATUS.md) before relying on them.
 ## Integrations
 
 - [AI gateway and provider connector compatibility](integrations/AI-GATEWAY-COMPATIBILITY.md)
+- [External tools upstream source and compatibility review](integrations/EXTERNAL-TOOLS-SOURCE-REVIEW.md)
 - [LiteLLM gateway integration](integrations/LITELLM.md)
 - [Bifrost gateway integration](integrations/BIFROST.md)
 - [FreeLLMAPI local aggregator integration](integrations/FREELLMAPI.md)

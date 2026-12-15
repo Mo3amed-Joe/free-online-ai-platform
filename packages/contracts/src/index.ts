@@ -8,3 +8,4 @@ export * from "./audit/index.js";
 export * from "./storage/index.js";
 export * from "./events/index.js";
 export * from "./observability/index.js";
+export * from "./integrations/index.js";
