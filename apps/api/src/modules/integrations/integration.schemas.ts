@@ -53,7 +53,8 @@ export const IntegrationManifestSchema = z.object({
   source: z.object({
     repositoryUrl: z.string().url().max(500).refine((value) => {
       const url = new URL(value);
-      return url.protocol === "https:" && url.hostname === "github.com" && url.username === "" && url.password === "";
+      const segments = url.pathname.split("/").filter(Boolean);
+      return url.protocol === "https:" && url.hostname === "github.com" && url.username === "" && url.password === "" && !url.search && !url.hash && segments.length === 2 && segments.every((segment) => /^[A-Za-z0-9_.-]+$/.test(segment));
     }, "SOURCE_REPOSITORY_MUST_BE_CANONICAL_HTTPS_GITHUB_URL"),
     commitSha: ImmutableCommitSchema,
     releaseTag: z.string().max(160).optional(),
@@ -78,7 +79,7 @@ export const IntegrationManifestSchema = z.object({
     inputSchema: z.record(z.string(), z.unknown()),
     outputSchema: z.record(z.string(), z.unknown()),
     requiresApproval: z.boolean(),
-    networkDestinations: z.array(z.string().max(253)).max(50),
+    networkDestinations: z.array(z.string().regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}(?::[0-9]{1,5})?$/i)).max(50),
   }).strict()).min(1).max(100),
   executableEntrypoints: z.array(z.object({
     key: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_-]*$/),
@@ -97,7 +98,7 @@ export const IntegrationManifestSchema = z.object({
     dataClasses: z.array(z.string().min(1).max(80)).max(50),
     retention: z.string().min(1).max(500),
     telemetry: z.enum(["NONE", "LOCAL_ONLY", "EXTERNAL"]),
-    externalDestinations: z.array(z.string().max(253)).max(50),
+    externalDestinations: z.array(z.string().regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}(?::[0-9]{1,5})?$/i)).max(50),
   }).strict(),
 }).strict().superRefine((manifest, context) => {
   const capabilityIds = new Set<string>();
@@ -109,12 +110,21 @@ export const IntegrationManifestSchema = z.object({
     if (capability.riskTier === "R0_STATIC_READ" && capability.networkDestinations.length > 0) {
       context.addIssue({ code: "custom", path: ["capabilities", index, "networkDestinations"], message: "STATIC_READ_CAPABILITY_MUST_NOT_HAVE_NETWORK_ACCESS" });
     }
+    if (capability.riskTier !== "R4_NETWORK" && capability.riskTier !== "R5_SENSITIVE" && capability.networkDestinations.length > 0) {
+      context.addIssue({ code: "custom", path: ["capabilities", index, "networkDestinations"], message: "NETWORK_DESTINATIONS_REQUIRE_NETWORK_OR_SENSITIVE_RISK_TIER" });
+    }
     if (capability.riskTier === "R4_NETWORK" && capability.networkDestinations.length === 0) {
       context.addIssue({ code: "custom", path: ["capabilities", index, "networkDestinations"], message: "NETWORK_CAPABILITY_REQUIRES_EXPLICIT_DESTINATIONS" });
     }
     if (capability.riskTier === "R5_SENSITIVE" && !capability.requiresApproval) {
       context.addIssue({ code: "custom", path: ["capabilities", index, "requiresApproval"], message: "SENSITIVE_CAPABILITY_REQUIRES_HUMAN_APPROVAL" });
     }
+  }
+  if (manifest.integrationType === "CLI_TOOL" && manifest.executableEntrypoints.length === 0) {
+    context.addIssue({ code: "custom", path: ["executableEntrypoints"], message: "CLI_TOOL_REQUIRES_PINNED_EXECUTABLE_ENTRYPOINT" });
+  }
+  if (["SKILL", "DESIGN_ASSET", "WORKFLOW_TEMPLATE"].includes(manifest.integrationType) && manifest.executableEntrypoints.length > 0) {
+    context.addIssue({ code: "custom", path: ["executableEntrypoints"], message: "STATIC_INTEGRATION_MUST_NOT_DECLARE_EXECUTABLE_ENTRYPOINTS" });
   }
   const entrypointKeys = new Set<string>();
   for (const [index, entrypoint] of manifest.executableEntrypoints.entries()) {
