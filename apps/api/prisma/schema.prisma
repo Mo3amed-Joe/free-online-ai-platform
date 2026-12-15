@@ -1193,7 +1193,7 @@ model TenantIntegration {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  project ProjectWorkspace? @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Cascade)
+  project ProjectWorkspace? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   integrationVersion IntegrationVersion @relation(fields: [integrationVersionId], references: [id], onDelete: Restrict)
   @@unique([tenantId, projectId, integrationVersionId])
   @@index([tenantId, state, createdAt])
