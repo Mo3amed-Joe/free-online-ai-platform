@@ -172,7 +172,10 @@ ALTER TABLE "tool_grants"
   CHECK ("max_calls" > 0 AND "calls_used" >= 0 AND "calls_used" <= "max_calls" AND "max_output_bytes" > 0);
 ALTER TABLE "tool_grants"
   ADD CONSTRAINT "tool_grants_integration_digest_check"
-  CHECK ("integration_digest" ~ '^[a-f0-9]{64}
+  CHECK (length("integration_digest") = 64 AND "integration_digest" !~ '[^a-f0-9]');
+ALTER TABLE "tool_grants"
+  ADD CONSTRAINT "tool_grants_approval_actor_check"
+  CHECK (("granted_by_tenant_id" IS NULL AND "granted_by_id" IS NULL AND "approved_at" IS NULL) OR ("granted_by_tenant_id" = "tenant_id" AND "granted_by_id" IS NOT NULL AND "approved_at" IS NOT NULL));
 ALTER TABLE "tool_invocations"
   ADD CONSTRAINT "tool_invocations_status_check"
   CHECK ("status" IN ('QUEUED','WAITING_APPROVAL','RUNNING','SUCCEEDED','FAILED','CANCELLED','REJECTED','QUARANTINED'));
