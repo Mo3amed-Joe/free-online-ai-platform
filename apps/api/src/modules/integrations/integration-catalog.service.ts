@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { prisma } from "../../infrastructure/database/prisma";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
 import { IntegrationManifestSchema } from "./integration.schemas";
