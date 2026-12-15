@@ -242,3 +242,7 @@ html[data-theme=light] .ecosystem-status.is-partial{color:#8c641b;background:#ff
 
 .ecosystem-commercial-state{margin-top:7px;padding-top:6px;border-top:1px solid var(--line);font-size:9px;line-height:1.5;color:var(--soft);overflow-wrap:anywhere}
 .ecosystem-commercial-state span{color:var(--muted)}
+
+
+/* Governed external tools catalog */
+.provider-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}.provider-card a{font-size:11px;color:var(--accent);text-decoration:none}.provider-card a:hover{text-decoration:underline}.muted-copy{color:var(--muted);font-size:10px;line-height:1.5}
