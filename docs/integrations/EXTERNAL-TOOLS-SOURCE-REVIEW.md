@@ -4,7 +4,7 @@ Review snapshot: **15 December 2026**
 Purpose: immutable source identity and first-pass compatibility/license triage.  
 Status: **not a legal opinion, security approval, package verification, or production enablement.**
 
-All revisions below are the exact `main` branch heads returned by GitHub when this register was prepared. They are recorded to make review reproducible; they are not automatically approved for installation. Recheck for new upstream commits before staging.
+All revisions below are the exact `main` branch heads returned by GitHub when this register was prepared. They are recorded to make review reproducible; the migration seeds these ten snapshots into the global catalog in the `DISCOVERED` state only. They are not approved for installation or execution. Recheck for new upstream commits before staging.
 
 | Project | Canonical repository | Pinned `main` commit | First-pass license | Initial disposition |
 |---|---|---|---|---|
