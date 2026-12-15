@@ -4,7 +4,7 @@ Status: **Approved implementation specification; implementation and production a
 Branch: `feat/external-tools-skills-integration`
 Architecture: modular monolith control plane + separately bounded Linux execution Runtime.
 
-This document is the source of truth for integrating the ten reviewed external projects. It does not claim that any third-party project is installed, verified, or production-ready.
+This document is the source of truth for integrating the ten reviewed external projects. The immutable upstream snapshot and first-pass compatibility findings are in [External Tools — Upstream Source Review Register](../integrations/EXTERNAL-TOOLS-SOURCE-REVIEW.md). It does not claim that any third-party project is installed, verified, or production-ready.
 
 ## 1. Goals and non-goals
 
@@ -168,7 +168,7 @@ These are integration strategies, not claims that source repositories have passe
 | pingdotgg/t3code | AGENT_CLIENT/DESKTOP_CLIENT | No second platform workspace or orchestration plane | Optional client interoperability; no duplicated project, agent, permission, or workflow authority |
 
 ### Source identity and first-pass upstream findings
-The canonical FFmpeg source is confirmed as `https://github.com/kajisho5/ffmpeg-skill`. Do not substitute the similarly named `dqfront/kajisho5-ffmpeg-skill` fork. The earlier FFmpeg URL ambiguity is resolved at repository-identity level; immutable commit/release pinning and package provenance are still pending.
+The canonical FFmpeg source is confirmed as `https://github.com/kajisho5/ffmpeg-skill`; its exact mainline commit is pinned in the source review register. Do not substitute the similarly named `dqfront/kajisho5-ffmpeg-skill` fork. Immutable pinning is recorded, while release artifact hashes and package provenance remain pending.
 
 First-pass findings from the upstream repositories (not a completed legal/security approval):
 - `awesome-design-md`: repository declares MIT. Treat every included design file as a separate asset for attribution, provenance, brand/trademark, and third-party-content review; do not scrape/copy all files blindly.
@@ -182,7 +182,7 @@ First-pass findings from the upstream repositories (not a completed legal/securi
 - `Orca`: repository declares MIT, but describes a substantial external agent control plane (including Slack/Linear/GitHub and remote hosts) and links to privacy/telemetry documentation. It is not a core dependency; any optional client evaluation must review outbound data flows and disable/opt out of telemetry where supported.
 - `T3 Code`: repository declares MIT for source, but explicitly reserves its name, wordmark, logos, icons, and trade dress. Any interoperability must use Free AI branding and must not imply affiliation or endorsement. It is an external coding-agent control plane that expects already installed/authenticated agents, so it must not replace the platform gateway or project authority.
 
-The same exact-repository check applies to all ten projects, including redirects, archived status, publisher identity, default branch, immutable release/commit, nested licenses, dependencies, and release provenance. No manifest may advance beyond `DISCOVERED` until the required evidence is attached.
+The same exact-repository check applies to all ten projects, including redirects, archived status, publisher identity, default branch, nested licenses, dependencies, and release provenance. The recorded commits are review snapshots, not permanent authorization to track upstream changes. No manifest may advance beyond `DISCOVERED` until the required evidence is attached.
 
 ## 9. Compatibility and version policy
 
