@@ -52,8 +52,11 @@ Every integration is assigned exactly one primary type. A project may expose mul
 | SKILL | Versioned instruction/workflow package for an agent | Agent context; no implicit process execution |
 | MCP_SERVER | Tool/resource/prompt server using a declared MCP transport | Isolated Runtime |
 | CLI_TOOL | Explicit executable and argument contract | Isolated Runtime |
+| TOOL_CATALOG | Catalog/installer for independently reviewed tools; never trusted to install automatically | Metadata catalog only; selected tools get their own Runtime manifests |
+| CONTEXT_ADAPTER | Context transformation or retrieval adapter | Agent context boundary; no memory authority |
 | DESKTOP_CONNECTOR | Adapter to a user-installed desktop application | Isolated Runtime or local paired desktop bridge |
 | AGENT_CLIENT | External agent interface/client | External process; platform remains control plane |
+| REVIEW_CONNECTOR | External plan/diff review interface | Optional review surface; platform remains approval authority |
 | RESEARCH_CONNECTOR | Read-only source retrieval with provenance | Isolated Runtime or approved remote adapter |
 | DESIGN_ASSET | Static design tokens, templates, or reference documents | Project artifact store |
 | WORKFLOW_TEMPLATE | Reviewed workflow definition or skill sequence | Existing Workflow engine |
