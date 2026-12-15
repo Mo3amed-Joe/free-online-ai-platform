@@ -176,6 +176,12 @@ ALTER TABLE "tool_grants"
 ALTER TABLE "tool_grants"
   ADD CONSTRAINT "tool_grants_approval_actor_check"
   CHECK (("granted_by_tenant_id" IS NULL AND "granted_by_id" IS NULL AND "approved_at" IS NULL) OR ("granted_by_tenant_id" = "tenant_id" AND "granted_by_id" IS NOT NULL AND "approved_at" IS NOT NULL));
+ALTER TABLE "tool_grants"
+  ADD CONSTRAINT "tool_grants_active_requires_approval_check"
+  CHECK ("state" <> 'ACTIVE' OR ("granted_by_tenant_id" = "tenant_id" AND "granted_by_id" IS NOT NULL AND "approved_at" IS NOT NULL));
+ALTER TABLE "tool_grants"
+  ADD CONSTRAINT "tool_grants_pending_has_no_approval_check"
+  CHECK ("state" <> 'PENDING' OR ("granted_by_tenant_id" IS NULL AND "granted_by_id" IS NULL AND "approved_at" IS NULL));
 ALTER TABLE "tool_invocations"
   ADD CONSTRAINT "tool_invocations_status_check"
   CHECK ("status" IN ('QUEUED','WAITING_APPROVAL','RUNNING','SUCCEEDED','FAILED','CANCELLED','REJECTED','QUARANTINED'));
