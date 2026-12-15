@@ -29,7 +29,7 @@ const copy = {
   },
 };
 
-Object.assign(copy.en, { providerDirectory: "Provider directory", connectors: "Connectors", integrations: "Integrations", externalTools: "External tools" });
+Object.assign(copy.en, { providerDirectory: "Provider directory", connectors: "Connectors", integrations: "Integrations", externalTools: "External tools", externalToolsDesc: "Review source-pinned skills, tools, and external clients. Catalog records do not install or execute packages." });
 
 const pageMeta = {
   "provider-directory": ["providerDirectory", "◈"], connectors: ["connectors", "⌘"], integrations: ["integrations", "⌬"], "external-tools": ["externalTools", "⚒"], dashboard: ["overview", "⌂"], projects: ["projectTitle", "▦"], agents: ["agentTitle", "✳"], models: ["modelTitle", "◈"], providers: ["providerTitle", "⌘"], routing: ["routingTitle", "⤳"], executions: ["executionsTitle", "▷"], devices: ["devices", "⌁"], workspaces: ["workspaces", "▣"], workflows: ["workflowsTitle", "⑂"], monitoring: ["monitoringTitle", "⌁"], users: ["usersTitle", "♙"], roles: ["rolesTitle", "⊞"], sessions: ["sessionsTitle", "◷"], settings: ["settingsTitle", "⚙"]
