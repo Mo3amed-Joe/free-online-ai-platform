@@ -167,8 +167,22 @@ These are integration strategies, not claims that source repositories have passe
 | stablyai/orca | AGENT_CLIENT | No embedded orchestrator | Optional external client integration only if stable documented API/protocol and security model are proven |
 | pingdotgg/t3code | AGENT_CLIENT/DESKTOP_CLIENT | No second platform workspace or orchestration plane | Optional client interoperability; no duplicated project, agent, permission, or workflow authority |
 
-### Source identity exception
-The FFmpeg project name/owner in the initial request must be resolved against the exact canonical GitHub URL before any manifest is approved. Do not silently substitute a similarly named repository. The same exact-repository check applies to all ten projects, including case, redirects, archived status, publisher identity, default branch, and release provenance.
+### Source identity and first-pass upstream findings
+The canonical FFmpeg source is confirmed as `https://github.com/kajisho5/ffmpeg-skill`. Do not substitute the similarly named `dqfront/kajisho5-ffmpeg-skill` fork. The earlier FFmpeg URL ambiguity is resolved at repository-identity level; immutable commit/release pinning and package provenance are still pending.
+
+First-pass findings from the upstream repositories (not a completed legal/security approval):
+- `awesome-design-md`: repository declares MIT. Treat every included design file as a separate asset for attribution, provenance, brand/trademark, and third-party-content review; do not scrape/copy all files blindly.
+- `ffmpeg-skill`: repository declares MIT, provides a local Agent Skill and MCP interface, and invokes FFmpeg as a separate executable. FFmpeg's own build license is independent: GPL components and `--enable-nonfree` builds change redistribution/commercial constraints. The upstream README currently describes a changing tool count; consume its pinned machine-readable tool contract rather than hardcoding a count. The published install route is `npx ffmpeg-skill`; it is not permission to execute it during discovery.
+- `blender-skills`: repository declares MIT and its skills expect Blender plus a Blender MCP/add-on connection. Stage skill text only after review; do not install Blender, enable add-ons, or launch scripts automatically.
+- `last30days-skill`: repository declares MIT and documents Python 3.12+, yt-dlp, and ScrapeCreators API usage for some source coverage. The previously reported user environment has Python 3.11.13, so this must not run in the base Runtime. It needs an isolated compatible environment and a source-by-source egress/API-cost review. Do not inherit arbitrary shell API keys for reranking; provider use must go through the platform gateway or remain disabled.
+- `superpowers`: repository declares MIT. Its optional visual companion can load a remote logo/telemetry signal; disable that optional feature in platform-managed use and preserve its attribution.
+- `plannotator`: repository states dual Apache-2.0/MIT licensing. Keep it as an optional review surface; approval authority and audit remain in Free AI.
+- `context-mode`: current package metadata reports version 2.2.20, Node.js `>=24.15.0`, and Elastic License 2.0. The platform baseline is Node.js >=22, so it is incompatible with the current baseline. ELv2 also restricts offering the software as a hosted/managed service that provides a substantial part of its functionality. Keep it blocked from bundled/managed-service distribution pending a specific legal review; a separately user-operated local component is a different deployment model but still requires review.
+- `CLI-Anything`: repository declares Apache-2.0. CLI-Hub installs and launches many separate CLIs; review the manager and every selected/generated harness independently. A harness may carry upstream target-software dependencies and license obligations not covered by the generator's Apache license.
+- `Orca`: repository declares MIT, but describes a substantial external agent control plane (including Slack/Linear/GitHub and remote hosts) and links to privacy/telemetry documentation. It is not a core dependency; any optional client evaluation must review outbound data flows and disable/opt out of telemetry where supported.
+- `T3 Code`: repository declares MIT for source, but explicitly reserves its name, wordmark, logos, icons, and trade dress. Any interoperability must use Free AI branding and must not imply affiliation or endorsement. It is an external coding-agent control plane that expects already installed/authenticated agents, so it must not replace the platform gateway or project authority.
+
+The same exact-repository check applies to all ten projects, including redirects, archived status, publisher identity, default branch, immutable release/commit, nested licenses, dependencies, and release provenance. No manifest may advance beyond `DISCOVERED` until the required evidence is attached.
 
 ## 9. Compatibility and version policy
 
