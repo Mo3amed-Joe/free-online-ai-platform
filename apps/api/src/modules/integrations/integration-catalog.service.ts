@@ -40,6 +40,8 @@ export class IntegrationCatalogService {
         include: { catalogEntry: { select: { id: true, integrationId: true } } },
       });
       if (!version) throw new Error("INTEGRATION_VERSION_NOT_FOUND");
+      const parsedManifest = IntegrationManifestSchema.safeParse(version.manifest);
+      if (!parsedManifest.success || parsedManifest.data.capabilities.length === 0) throw new Error("INTEGRATION_CAPABILITIES_REQUIRED");
       if (["REJECTED", "QUARANTINED", "REMOVED"].includes(version.lifecycleState)) {
         throw new Error("INTEGRATION_VERSION_REVIEW_BLOCKED");
       }
