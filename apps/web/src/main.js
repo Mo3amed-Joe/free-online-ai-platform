@@ -252,7 +252,7 @@ async function renderExternalTools() {
       });
       list.innerHTML = filtered.length ? `<div class="provider-list">${filtered.map((entry) => {
         const versions = Array.isArray(entry.versions) ? entry.versions : [];
-        const versionText = versions.length ? versions.map((version) => `<span class="status-pill">${escapeHtml(version.version)} · ${escapeHtml(version.lifecycleState)}</span>`).join(" ") : "<span class=\"status-pill\">No versions</span>";
+        const versionText = versions.length ? versions.map((version) => `<span class="status-pill">${escapeHtml(version.version)} · ${escapeHtml(version.lifecycleState)} · ${escapeHtml(String(version.commitSha || "").slice(0, 7))} · ${version.digest ? "artifact digest recorded" : "artifact digest pending"}</span>`).join(" ") : "<span class=\"status-pill\">No versions</span>";
         return `<article class="provider-card"><div class="provider-card-heading"><strong>${escapeHtml(entry.displayName)}</strong><span class="status-pill">${escapeHtml(entry.catalogState)}</span></div><small>${escapeHtml(entry.integrationType)} · ${escapeHtml(entry.publisher)}</small><p>${versionText}</p><a href="${escapeHtml(entry.sourceRepositoryUrl)}" target="_blank" rel="noopener noreferrer">Open canonical source ↗</a><p class="muted-copy">Catalog record only. Installation and tool execution are not enabled.</p></article>`;
       }).join("")}</div>` : `<div class="panel ecosystem-empty"><h2>No matching external tools</h2><p>Change the search or lifecycle filter. Catalog discovery does not install third-party software.</p></div>`;
     };
