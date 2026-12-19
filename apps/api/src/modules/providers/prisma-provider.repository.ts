@@ -59,11 +59,15 @@ export class PrismaProviderRepository implements ProviderRepository {
         freeTierStatus: true,
         contextWindow: true,
         maxOutputTokens: true,
+        inputPricePerMillion: true,
+        outputPricePerMillion: true,
       },
     }));
     if (!model) return null;
     return {
       ...model,
+      inputPricePerMillion: model.inputPricePerMillion === null ? null : Number(model.inputPricePerMillion),
+      outputPricePerMillion: model.outputPricePerMillion === null ? null : Number(model.outputPricePerMillion),
       capabilities: Array.isArray(model.capabilities)
         ? model.capabilities.filter((value): value is string => typeof value === "string")
         : [],
@@ -87,6 +91,7 @@ function toProviderRecord(row: ProviderConnection & { healthChecks: ProviderHeal
     billingMode: row.billingMode as ProviderRecord["billingMode"],
     freeTierStatus: row.freeTierStatus as ProviderRecord["freeTierStatus"],
     timeoutMs: row.timeoutMs,
+    ...(row.apiVersion ? { apiVersion: row.apiVersion } : {}),
     providerType: row.providerType,
     secretReference: row.credentialId
       ? `provider-secret:/${row.tenantId}/${row.scopeKey}/${row.credentialId}`

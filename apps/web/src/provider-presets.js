@@ -1,4 +1,4 @@
-// Curated connection presets for the generic OpenAI-compatible adapter.
+// Curated connection presets. Native paid presets (Anthropic, OpenAI) use their own adapters.
 // Presets identify endpoint configuration only; they do not imply free pricing,
 // feature parity, availability, or a native provider-specific integration.
 export const providerPresets = Object.freeze([
@@ -192,6 +192,26 @@ export const providerPresets = Object.freeze([
     requiresApiKey: true,
     pricingMode: "UNKNOWN",
     freeTierStatus: "UNKNOWN",
+  }),
+  Object.freeze({
+    key: "anthropic",
+    name: "Anthropic (paid, native Messages API)",
+    providerType: "ANTHROPIC_MESSAGES",
+    baseUrl: "https://api.anthropic.com",
+    documentationUrl: "https://docs.anthropic.com/en/api/messages",
+    requiresApiKey: true,
+    pricingMode: "PAY_PER_TOKEN",
+    freeTierStatus: "PAID",
+  }),
+  Object.freeze({
+    key: "openai",
+    name: "OpenAI (paid, native Responses API)",
+    providerType: "OPENAI_RESPONSES",
+    baseUrl: "https://api.openai.com",
+    documentationUrl: "https://platform.openai.com/docs/api-reference/responses",
+    requiresApiKey: true,
+    pricingMode: "PAY_PER_TOKEN",
+    freeTierStatus: "PAID",
   }),
 ]);
 

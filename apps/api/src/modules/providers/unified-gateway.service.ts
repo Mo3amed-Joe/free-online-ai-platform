@@ -8,6 +8,8 @@ import type {
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
 import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
+import { actualCostUsd, modelTier, worstCaseCostUsd } from "./model-tier";
+import { DenyPaidSpendGuard, type PaidSpendGuard } from "./paid-spend.guard";
 
 export interface GatewayUsageRecorder {
   record(input: {
@@ -23,6 +25,9 @@ export interface GatewayUsageRecorder {
     usage?: ProviderExecutionResult["usage"];
     routing?: ProviderExecutionResult["routing"];
     errorCode?: string;
+    tier?: "FREE" | "PAID";
+    costUsd?: number;
+    costEstimated?: boolean;
   }): Promise<void>;
 }
 
@@ -47,6 +52,7 @@ export class UnifiedGatewayService {
     private readonly credentials: CredentialResolver,
     private readonly usage: GatewayUsageRecorder,
     private readonly costPolicy: ProviderCostPolicy = new FreeOnlyProviderPolicy(),
+    private readonly spendGuard: PaidSpendGuard = new DenyPaidSpendGuard(),
   ) {}
 
   async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
@@ -70,7 +76,11 @@ export class UnifiedGatewayService {
     if (isLocalAggregatorProviderKey(provider.key) && model.billingMode === "SELF_HOSTED") {
       throw new Error("AGGREGATOR_UPSTREAM_MODEL_CANNOT_BE_SELF_HOSTED");
     }
-    if (!isFreeModel(model)) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
+    // Two strictly separated sections. A request names its tier and a model of the
+    // other tier is never used, so there is no silent free-to-paid fallback.
+    const tier = modelTier(model);
+    if (tier === "BLOCKED") throw new Error(input.tier === "FREE" ? "MODEL_BLOCKED_BY_FREE_ONLY_POLICY" : "MODEL_NOT_ELIGIBLE_FOR_PAID_TIER");
+    if (tier !== input.tier) throw new Error("MODEL_TIER_MISMATCH");
     const requiredCapability: Record<string, string[]> = {
       CHAT: ["TEXT_GENERATION"],
       STRUCTURED: ["STRUCTURED_OUTPUT"],
@@ -85,6 +95,16 @@ export class UnifiedGatewayService {
     const outputLimit = input.parameters.max_tokens ?? input.parameters.max_completion_tokens;
     if (typeof outputLimit === "number" && model.maxOutputTokens !== null && outputLimit > model.maxOutputTokens) {
       throw new Error("MODEL_OUTPUT_LIMIT_EXCEEDED");
+    }
+
+    let paidPrices: { inputPricePerMillion: number; outputPricePerMillion: number } | undefined;
+    let worstCase = 0;
+    if (tier === "PAID") {
+      if (model.inputPricePerMillion === null || model.outputPricePerMillion === null) throw new Error("PAID_MODEL_PRICING_REQUIRED");
+      const maxOutput = typeof outputLimit === "number" ? outputLimit : model.maxOutputTokens;
+      if (maxOutput === null || maxOutput === undefined) throw new Error("PAID_MAX_OUTPUT_REQUIRED");
+      paidPrices = { inputPricePerMillion: model.inputPricePerMillion, outputPricePerMillion: model.outputPricePerMillion };
+      worstCase = worstCaseCostUsd({ promptCharacters: promptCharacters(input), maxOutputTokens: maxOutput, ...paidPrices });
     }
 
     const credential = await this.credentials.resolve(provider.secretReference, scope);
@@ -103,6 +123,7 @@ export class UnifiedGatewayService {
       requestId: input.requestId,
     };
 
+    const release = tier === "PAID" ? await this.spendGuard.reserve(scope, worstCase) : undefined;
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
@@ -120,6 +141,31 @@ export class UnifiedGatewayService {
         : controller.signal.aborted
           ? new Error("PROVIDER_TIMEOUT")
           : error;
+      try {
+        await this.usage.record({
+          scope,
+          requestId: input.requestId,
+          providerId: provider.id,
+          providerKey: provider.key,
+          modelKey: input.modelKey,
+          operation: input.operation,
+          ...(scope.taskId ? { taskId: scope.taskId } : {}),
+          success: false,
+          durationMs: Date.now() - started,
+          tier,
+          errorCode: normalizedError instanceof Error
+            ? normalizedError.message
+            : "UNKNOWN_ERROR",
+        });
+      } finally { release?.(); }
+      throw normalizedError;
+    } finally {
+      clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
+    }
+    // Paid calls are metered: actual cost from provider-reported tokens, else the worst case.
+    const exactCost = paidPrices ? actualCostUsd(result.usage, paidPrices) : null;
+    try {
       await this.usage.record({
         scope,
         requestId: input.requestId,
@@ -128,35 +174,19 @@ export class UnifiedGatewayService {
         modelKey: input.modelKey,
         operation: input.operation,
         ...(scope.taskId ? { taskId: scope.taskId } : {}),
-        success: false,
+        success: true,
         durationMs: Date.now() - started,
-        errorCode: normalizedError instanceof Error
-          ? normalizedError.message
-          : "UNKNOWN_ERROR",
+        tier,
+        ...(paidPrices ? { costUsd: exactCost ?? worstCase, costEstimated: exactCost === null } : {}),
+        ...(result.usage ? { usage: result.usage } : {}),
+        ...(result.routing ? { routing: result.routing } : {}),
       });
-      throw normalizedError;
-    } finally {
-      clearTimeout(timeout);
-      externalSignal?.removeEventListener("abort", abortFromCaller);
-    }
-    await this.usage.record({
-      scope,
-      requestId: input.requestId,
-      providerId: provider.id,
-      providerKey: provider.key,
-      modelKey: input.modelKey,
-      operation: input.operation,
-      ...(scope.taskId ? { taskId: scope.taskId } : {}),
-      success: true,
-      durationMs: Date.now() - started,
-      ...(result.usage ? { usage: result.usage } : {}),
-      ...(result.routing ? { routing: result.routing } : {}),
-    });
+    } finally { release?.(); }
     return result;
   }
 }
 
-function isFreeModel(model: import("./provider.types").ProviderModelRecord) {
-  return model.billingMode === "SELF_HOSTED" ||
-    (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
+function promptCharacters(input: { messages?: Array<{ content?: unknown }> | undefined; input?: unknown }): number {
+  const measure = (value: unknown) => (typeof value === "string" ? value.length : (JSON.stringify(value ?? "") ?? "").length);
+  return (input.messages ?? []).reduce((sum, message) => sum + measure(message.content), 0) + measure(input.input);
 }

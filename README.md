@@ -20,7 +20,7 @@
   <a href="#how-it-works">How it works</a>
 </p>
 
-> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** A self-hosted API, web console, PostgreSQL persistence, a free-only provider gateway and an npm-managed CLI exist. The npm package is not yet published, desktop installers are not certified, and live vendor inference has not been verified. See [Limits](#limits) before relying on it.
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** A self-hosted API, web console, PostgreSQL persistence, a provider gateway with separate FREE and PAID sections and an npm-managed CLI exist. The npm package is not yet published, desktop installers are not certified, and live vendor inference has not been verified. See [Limits](#limits) before relying on it.
 
 ## What this platform does
 
@@ -28,7 +28,7 @@ Connect AI services you already have — direct provider APIs, hosted gateways, 
 
 - **One integration workspace:** organize provider connections, gateway endpoints and local runtimes.
 - **Model-aware routing:** evaluate model eligibility and route according to configured policy.
-- **Free-first safeguards:** paid, trial and unknown-cost offers must not be treated as free; no silent paid fallback.
+- **Two separate sections:** a 100% free section (default) and an opt-in paid section. Paid, trial and unknown-cost offers are never treated as free, and a free request never falls back to a paid model.
 - **Credential protection:** provider secrets are stored server-side using the platform's encryption facilities.
 - **Governed execution foundations:** project, permission and approval controls are part of the platform design.
 - **Self-hosted operation:** installed and managed with one npm CLI (`free-ai`); PostgreSQL is the only external dependency.
@@ -41,7 +41,7 @@ A provider preset or directory entry is not proof of a completed integration, a 
 
 1. A user, a workflow step or an agent submits a request to a project (`POST /api/v1/projects/{projectId}/ai/execute`).
 2. The **model selector** filters the registered models by required capability (chat, structured output, embeddings…), context window and privacy approval, then ranks them with weighted quality, reliability, latency and cost scores (modes: best quality, best speed, lowest cost, balanced).
-3. The **gateway** re-checks the chosen model before any network call: provider active and healthy, model enabled and privacy-approved, capability and output-limit match, and the **free-only rule** — only models classified `SELF_HOSTED`, or `FREE` with a `VERIFIED_FREE` status, may run. Paid, trial, limited and unknown-cost models are blocked.
+3. The **gateway** re-checks the chosen model before any network call: provider active and healthy, model enabled and privacy-approved, capability and output-limit match, and the **tier rule** — every request names a tier (`FREE` by default). `FREE` runs only `SELF_HOSTED`, or `FREE` with a `VERIFIED_FREE` status. `PAID` runs only `PAY_PER_TOKEN` models classified `PAID` with known prices. Trial, limited, subscription and unknown-cost models are blocked in both tiers.
 4. The provider's API key is decrypted server-side only for that call, the request is sent through the matching adapter, and the outcome is recorded.
 5. On a retryable failure the router excludes that model and tries the next best one, up to the request's `maxFallbacks`; the response lists the selection and fallback reasons.
 
@@ -155,12 +155,23 @@ Backups and restores need a dedicated PostgreSQL role with `BYPASSRLS` (tenant t
 
 The repository includes the brand banner, logo assets and architecture/installation diagrams shown above. The diagrams explain intended flows; they are not evidence of a live provider connection. Add screenshots only when captured from a reproducible, real application build, with secrets and personal data removed. Do not use mock screens as proof of implemented functionality.
 
+## Paid API section
+
+Paid models (Anthropic via the native Messages API, OpenAI via the native Responses API, or any OpenAI-compatible paid endpoint such as DeepSeek) are **off by default** and kept apart from the free section.
+
+1. Add the provider with its own API key (preset **Anthropic** or **OpenAI**; billing `PAY_PER_TOKEN`, free-tier status `PAID`) and add its models with their **input and output price per million tokens**. A paid model cannot be enabled without both prices.
+2. In **Models → Platform-wide policy**, enable paid models, set a **monthly cost limit (USD)** and tick **Authorize paid spending**. Authorization is refused without a positive limit.
+3. Send requests with `"tier": "PAID"` and an explicit `max_tokens`. Before each call the gateway reserves the worst-case cost (prompt size plus the full output allowance) and refuses the call if month-to-date spend plus in-flight reservations would pass the limit.
+4. The actual cost (provider-reported tokens × your prices) is stored per request in `provider_usage.cost`; if a provider omits token counts the worst case is recorded and flagged as an estimate.
+
+Limits: prices are entered by you and not fetched; streaming and tool use are not supported on the native adapters; in-flight reservations are tracked in memory (single API process).
+
 ## Limits
 
 - **Release:** pre-release; no production certification or stable release.
 - **npm CLI:** implemented in `packages/cli`, not yet published or verified on clean Linux, macOS and Windows machines.
 - **Desktop:** packaging targets exist, but the first-run flow cannot provision a database and installers are unsigned.
-- **Providers:** most presets use the generic OpenAI-compatible adapter; live vendor verification, streaming and vendor-specific protocols are incomplete.
+- **Providers:** native Anthropic and OpenAI Responses adapters exist but have not been verified against the live vendor APIs; other presets use the generic OpenAI-compatible adapter. Streaming and tools are not supported.
 - **Quotas:** no platform-side token quota ledger yet (see Token accounting).
 - **Projects:** no chat workspace and no automatic language or framework detection yet; projects are created and described by you.
 - **Agents:** model-only steps; no tool grants and no autonomous multi-agent workforce yet.

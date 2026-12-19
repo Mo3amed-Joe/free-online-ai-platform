@@ -11,6 +11,7 @@ const SmartRequestSchema = z.object({
   parameters: z.record(z.string(), z.unknown()).default({}),
   requestId: z.string().min(1).max(160),
   maxFallbacks: z.number().int().min(0).max(2).default(0),
+  tier: z.enum(["FREE", "PAID"]).default("FREE"),
 }).strict();
 
 const RETRYABLE = new Set([
@@ -45,6 +46,7 @@ export class SmartModelRouterService {
     for (let attempt = 0; attempt <= input.maxFallbacks; attempt += 1) {
       const selection = await this.selection.select({
         ...input.selection,
+        tier: input.tier,
         capabilities: [
           ...(Array.isArray(input.selection.capabilities)
             ? input.selection.capabilities.filter((item): item is string => typeof item === "string")
@@ -65,6 +67,7 @@ export class SmartModelRouterService {
           providerKey,
           modelKey: selection.model.key,
           operation: input.operation,
+          tier: input.tier,
           ...(input.messages ? { messages: input.messages } : {}),
           ...(input.input !== undefined ? { input: input.input } : {}),
           parameters: input.parameters,

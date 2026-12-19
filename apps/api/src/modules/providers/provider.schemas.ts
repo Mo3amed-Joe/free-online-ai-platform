@@ -18,7 +18,7 @@ export const ProviderFreeTierStatusSchema = z.enum([
 const ProviderDefinitionFieldsSchema = z.object({
   key: z.string().min(2).max(100).regex(/^[a-z0-9._-]+$/),
   name: z.string().min(2).max(160),
-  providerType: z.enum(["OPENAI_COMPATIBLE", "LOCAL_OPENAI_COMPATIBLE"]),
+  providerType: z.enum(["OPENAI_COMPATIBLE", "LOCAL_OPENAI_COMPATIBLE", "ANTHROPIC_MESSAGES", "OPENAI_RESPONSES"]),
   baseUrl: z.string().url().superRefine((value, context) => {
     let url: URL;
     try {
@@ -96,6 +96,7 @@ export const GatewayRequestSchema = z.object({
   input: z.unknown().optional(),
   parameters: z.record(z.string(), z.unknown()).default({}),
   requestId: z.string().min(1),
+  tier: z.enum(["FREE", "PAID"]).default("FREE"),
 }).strict().superRefine((value, context) => {
   const maxTokens = value.parameters.max_tokens;
   const maxCompletionTokens = value.parameters.max_completion_tokens;

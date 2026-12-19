@@ -16,6 +16,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
   readonly providerKey: string;
   private readonly operations = new Set(["CHAT", "STRUCTURED", "EMBEDDINGS"]);
   private readonly baseUrl: URL;
+  private readonly timeoutMs: number;
 
   constructor(
     providerKey: string,
@@ -26,6 +27,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       customHeaders?: Record<string, string>;
       allowLocal?: boolean;
       modelDiscoveryQuery?: Record<string, string>;
+      timeoutMs?: number;
     } = {},
     private readonly resolveHost: (hostname: string) => Promise<string[]> = async (hostname) =>
       (await lookup(hostname, { all: true, verbatim: true })).map((entry) => entry.address),
@@ -45,6 +47,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     if (!optionsSafeHeaders(this.options.customHeaders ?? {})) {
       throw new Error("PROVIDER_HEADERS_INVALID");
     }
+    this.timeoutMs = options.timeoutMs !== undefined && options.timeoutMs >= 1_000 && options.timeoutMs <= 300_000 ? options.timeoutMs : 15_000;
     this.providerKey = providerKey;
     url.pathname = url.pathname.replace(/\/$/, "");
     this.baseUrl = url;
@@ -149,7 +152,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       ...(this.options.authenticationType === "NONE" ? {} : { authorization: `Bearer ${credential}` }),
       ...(method === "POST" ? { "content-type": "application/json" } : {}),
     };
-    const timeoutSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000);
+    const timeoutSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs);
     let status: number;
     let responseBody: string;
     let responseHeaders: Record<string, string> = {};
@@ -163,7 +166,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
         responseBody = await response.text();
         responseHeaders = Object.fromEntries(response.headers.entries());
       } else {
-        const response = await requestPinnedDestination(url, destination, method, headers, method === "POST" ? JSON.stringify(body) : undefined, timeoutSignal);
+        const response = await requestPinnedDestination(url, destination, method, headers, method === "POST" ? JSON.stringify(body) : undefined, timeoutSignal, this.timeoutMs);
         status = response.status;
         responseBody = response.body;
         responseHeaders = response.headers;
@@ -195,7 +198,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
   }
 }
 
-async function resolveSafeProviderDestination(
+export async function resolveSafeProviderDestination(
   url: URL,
   resolver: (hostname: string) => Promise<string[]>,
   allowLocal: boolean,
@@ -212,13 +215,14 @@ async function resolveSafeProviderDestination(
   return addresses;
 }
 
-async function requestPinnedDestination(
+export async function requestPinnedDestination(
   url: URL,
   address: string,
   method: "GET" | "POST",
   headers: Record<string, string>,
   body: string | undefined,
   signal: AbortSignal,
+  timeoutMs = 15_000,
 ): Promise<{ status: number; body: string; headers: Record<string, string> }> {
   const request = url.protocol === "https:" ? httpsRequest : httpRequest;
   const pinnedLookup: LookupFunction = (_hostname, options, callback) => {
@@ -227,7 +231,7 @@ async function requestPinnedDestination(
     else callback(null, address, family);
   };
   return await new Promise((resolve, reject) => {
-    const requestOptions = { method, headers, lookup: pinnedLookup, agent: false, signal, timeout: 15_000 };
+    const requestOptions = { method, headers, lookup: pinnedLookup, agent: false, signal, timeout: timeoutMs };
     const outgoing = request(url, requestOptions, (incoming) => {
       const chunks: Buffer[] = [];
       let bytes = 0;
@@ -336,15 +340,15 @@ function parseFreeLLMAPIUsage(value: Record<string, unknown>): FreeLLMAPIUsageSn
   return { month, resetsAt, requests: requests as number, tokens: tokens as number, byPlatform, byKey };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function object(value: unknown): Record<string, unknown> {
+export function object(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
-function array(value: unknown): unknown[] {
+export function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
