@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
-  anthropicErrorBody, anthropicResponse, anthropicStream, CompatError, fromAnthropic, fromOpenAI,
-  openAIErrorBody, openAIResponse, openAIStream, outcomeText, type CompatChat, type CompatOutcome,
+  anthropicErrorBody, anthropicResponse, anthropicStream, CompatError, fromAnthropic, fromOpenAI, fromResponses,
+  openAIErrorBody, openAIResponse, openAIStream, outcomeText, responsesResponse, responsesStream, type CompatChat, type CompatOutcome,
 } from "./compat-protocol";
 
 export interface CompatPrincipal { tenantId: string; userId: string; projectId: string }
@@ -76,14 +76,15 @@ async function run(chat: CompatChat, principal: CompatPrincipal, requestId: stri
   };
 }
 
-/** Handles /v1/models, /v1/chat/completions and /v1/messages. Returns false for any other path. */
+/** Handles /v1/models, /v1/chat/completions, /v1/responses and /v1/messages. Returns false for any other path. */
 export async function handleCompat(
   request: IncomingMessage, response: ServerResponse, path: string, method: string, requestId: string, deps: CompatDeps,
 ): Promise<boolean> {
   const isModels = path === "/v1/models" && method === "GET";
   const isOpenAI = path === "/v1/chat/completions" && method === "POST";
   const isAnthropic = path === "/v1/messages" && method === "POST";
-  if (!isModels && !isOpenAI && !isAnthropic) return false;
+  const isResponses = path === "/v1/responses" && method === "POST";
+  if (!isModels && !isOpenAI && !isAnthropic && !isResponses) return false;
   const anthropicDialect = isAnthropic || request.headers["anthropic-version"] !== undefined;
   try {
     const key = presentedKey(request);
@@ -102,7 +103,8 @@ export async function handleCompat(
       return true;
     }
 
-    const chat = isAnthropic ? fromAnthropic(await deps.readJson(request)) : fromOpenAI(await deps.readJson(request));
+    const body = await deps.readJson(request);
+    const chat = isAnthropic ? fromAnthropic(body) : isResponses ? fromResponses(body) : fromOpenAI(body);
     const outcome = await run(chat, principal, requestId, deps);
     const modelName = `${outcome.providerKey}/${outcome.modelKey}`;
     const created = Math.floor(Date.now() / 1000);
@@ -110,6 +112,10 @@ export async function handleCompat(
       const id = `msg_${requestId.replace(/-/g, "")}`;
       if (chat.stream) sendStream(response, anthropicStream(id, modelName, outcome), requestId);
       else sendJson(response, 200, anthropicResponse(id, modelName, outcome), requestId);
+    } else if (isResponses) {
+      const id = `resp_${requestId.replace(/-/g, "")}`;
+      if (chat.stream) sendStream(response, responsesStream(id, created, modelName, outcome), requestId);
+      else sendJson(response, 200, responsesResponse(id, created, modelName, outcome), requestId);
     } else {
       const id = `chatcmpl-${requestId.replace(/-/g, "")}`;
       if (chat.stream) sendStream(response, openAIStream(id, created, modelName, outcome), requestId);
