@@ -16,6 +16,7 @@ const SmartRequestSchema = z.object({
 
 const RETRYABLE = new Set([
   "PROVIDER_NETWORK_ERROR", "PROVIDER_TIMEOUT", "PROVIDER_UPSTREAM_UNAVAILABLE", "PROVIDER_RATE_LIMITED",
+  "FREE_QUOTA_EXCEEDED",
 ]);
 
 export interface SmartModelRouterResult {

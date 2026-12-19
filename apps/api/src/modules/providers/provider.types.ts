@@ -21,6 +21,8 @@ export interface ProviderRecord {
 }
 
 export interface ProviderModelRecord {
+  id: string;
+  rateLimits: unknown;
   modelId: string;
   capabilities: string[];
   enabled: boolean;

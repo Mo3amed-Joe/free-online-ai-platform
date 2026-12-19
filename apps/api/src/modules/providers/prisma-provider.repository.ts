@@ -51,6 +51,8 @@ export class PrismaProviderRepository implements ProviderRepository {
         },
       },
       select: {
+        id: true,
+        rateLimits: true,
         modelId: true,
         capabilities: true,
         enabled: true,

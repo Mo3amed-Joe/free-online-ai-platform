@@ -131,6 +131,13 @@ export const ProviderModelDefinitionSchema = z.object({
   features: z.record(z.string(), z.boolean()).default({}),
   billingMode: ProviderBillingModeSchema.default("UNKNOWN"),
   freeTierStatus: ProviderFreeTierStatusSchema.default("UNKNOWN"),
+  quota: z.object({
+    requestsPerMinute: z.number().int().positive().optional(),
+    requestsPerDay: z.number().int().positive().optional(),
+    requestsPerMonth: z.number().int().positive().optional(),
+    tokensPerDay: z.number().int().positive().optional(),
+    tokensPerMonth: z.number().int().positive().optional(),
+  }).strict().optional(),
   inputPricePerMillion: z.number().nonnegative().nullable().optional(),
   outputPricePerMillion: z.number().nonnegative().nullable().optional(),
   privacyApproved: z.boolean().default(false),
