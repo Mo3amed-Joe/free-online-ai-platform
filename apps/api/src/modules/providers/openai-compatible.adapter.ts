@@ -3,6 +3,9 @@ import type {
   ProviderExecutionRequest,
   ProviderExecutionResult,
   FreeLLMAPIUsageSnapshot,
+  ProviderChatMessage,
+  ToolCall,
+  ToolChoice,
 } from "./provider.types";
 import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
@@ -69,17 +72,26 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       }
       const envelope = await this.request("chat/completions", {
         model: request.model,
-        messages: request.messages,
+        messages: request.messages.map(toWireMessage),
         ...parameters,
+        ...(request.tools?.length ? {
+          tools: request.tools.map((tool) => ({
+            type: "function",
+            function: { name: tool.name, ...(tool.description ? { description: tool.description } : {}), parameters: tool.parameters },
+          })),
+          ...(request.toolChoice ? { tool_choice: toWireToolChoice(request.toolChoice) } : {}),
+        } : {}),
       }, credential, request.signal);
       const response = envelope.payload;
       const choice = object(array(object(response).choices)[0]);
       const message = object(choice.message);
+      const toolCalls = readToolCalls(message.tool_calls);
       const usage = object(response.usage);
       const normalizedUsage = numericUsage(usage);
       const routing = normalizeRoutingMetadata(envelope.headers);
       return {
-        output: message.content ?? message,
+        output: message.content ?? (toolCalls.length ? "" : message),
+        ...(toolCalls.length ? { toolCalls } : {}),
         ...(typeof response.id === "string" ? { providerRequestId: response.id } : {}),
         ...(typeof choice.finish_reason === "string" ? { finishReason: choice.finish_reason } : {}),
         ...(normalizedUsage ? { usage: normalizedUsage } : {}),
@@ -402,4 +414,33 @@ function safeFallbackTrail(value: string | undefined, maxLength: number): string
     return undefined;
   }
   return normalized;
+}
+
+export function toWireMessage(message: ProviderChatMessage): Record<string, unknown> {
+  if (message.role === "tool") return { role: "tool", tool_call_id: message.toolCallId, content: message.content ?? "" };
+  if (message.role === "assistant" && message.toolCalls?.length) {
+    return {
+      role: "assistant",
+      content: message.content ?? null,
+      tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: "function", function: { name: call.name, arguments: call.arguments } })),
+    };
+  }
+  return { role: message.role, content: message.content };
+}
+
+export function toWireToolChoice(choice: ToolChoice): unknown {
+  return typeof choice === "string" ? choice : { type: "function", function: { name: choice.name } };
+}
+
+/** Keeps only well-formed tool calls; a malformed one is dropped rather than forwarded to the caller. */
+export function readToolCalls(value: unknown): ToolCall[] {
+  const calls: ToolCall[] = [];
+  for (const entry of array(value)) {
+    const call = object(entry);
+    const fn = object(call.function);
+    if (typeof call.id === "string" && call.id && typeof fn.name === "string" && /^[a-zA-Z0-9_.-]{1,64}$/.test(fn.name) && typeof fn.arguments === "string") {
+      calls.push({ id: call.id.slice(0, 200), name: fn.name, arguments: fn.arguments });
+    }
+  }
+  return calls;
 }

@@ -657,7 +657,7 @@ export class ProviderManagementService {
         }
       } else if (!freeVerified) throw new Error("MODEL_BLOCKED_BY_FREE_ONLY_POLICY");
       const availableCapabilities = new Set([
-        "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "STRUCTURED_OUTPUT",
+        "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "STRUCTURED_OUTPUT", "TOOL_CALLING",
       ]);
       const capabilities = Array.isArray(model.capabilities)
         ? model.capabilities.filter((value): value is string => typeof value === "string")

@@ -64,10 +64,35 @@ export interface ProviderAdapter {
   getUsage?(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot>;
 }
 
+export interface ToolDefinition {
+  name: string;
+  description?: string | undefined;
+  /** JSON Schema of the arguments object. */
+  parameters: Record<string, unknown>;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  /** Arguments as the JSON text the model produced. */
+  arguments: string;
+}
+
+export type ToolChoice = "auto" | "none" | "required" | { name: string };
+
+export interface ProviderChatMessage {
+  role: string;
+  content: unknown;
+  toolCalls?: ToolCall[] | undefined;
+  toolCallId?: string | undefined;
+}
+
 export interface ProviderExecutionRequest {
   model: string;
   operation: string;
-  messages?: Array<{ role: string; content: unknown }>;
+  messages?: ProviderChatMessage[];
+  tools?: ToolDefinition[] | undefined;
+  toolChoice?: ToolChoice | undefined;
   input?: unknown;
   parameters: Record<string, unknown>;
   requestId: string;
@@ -76,6 +101,7 @@ export interface ProviderExecutionRequest {
 
 export interface ProviderExecutionResult {
   output: unknown;
+  toolCalls?: ToolCall[] | undefined;
   usage?: {
     inputTokens?: number;
     outputTokens?: number;

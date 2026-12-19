@@ -178,7 +178,9 @@ Tools that speak the OpenAI or Anthropic chat protocol can use the platform as t
 
 Every call is checked again against the key owner's permission and project role, runs in the project's scope, and is recorded in `provider_usage` like any other call. Requests run in the FREE tier only.
 
-**What is not supported yet** (requests that use it get a clear `400 unsupported_feature`, never a silent drop): tool/function calling, images and other non-text content, `n > 1`, `response_format`, stop sequences, the OpenAI Responses API and Anthropic token counting. Streaming is emulated: the platform completes the call first and then replays the answer as a stream. Because coding agents such as Claude Code, Codex and OpenCode depend on tool calling, they cannot run through this endpoint until tool-call pass-through is added; plain chat clients can.
+**Tool calling.** Function/tool calling passes through for OpenAI-compatible providers (including local OpenAI-compatible servers): `tools`, `tool_choice`, assistant `tool_calls` and `tool` results in the OpenAI format, and `tools`, `tool_choice`, `tool_use` and `tool_result` blocks in the Anthropic format. A request that uses tools is routed only to models whose capabilities include `TOOL_CALLING`, which you set per model after checking the provider's documentation; the platform never assumes a model supports tools. The Anthropic and OpenAI Responses native (paid) adapters do not support tools and refuse such requests.
+
+**What is not supported yet** (requests that use it get a clear `400 unsupported_feature`, never a silent drop): images and other non-text content, built-in Anthropic or OpenAI tools (web search, bash, computer use), `n > 1`, `response_format`, stop sequences, extended thinking, the OpenAI Responses API and Anthropic token counting. Streaming is emulated: the platform completes the call first and then replays the answer as a stream, so a long answer arrives all at once. Coding agents such as Claude Code, Codex and OpenCode have not been run against this endpoint; whether they work depends on the models you enable and on features of theirs not listed here.
 
 ## Limits
 

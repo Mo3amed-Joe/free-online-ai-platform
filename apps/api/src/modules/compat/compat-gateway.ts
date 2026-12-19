@@ -11,7 +11,7 @@ export interface CompatDeps {
   /** Re-checks that the key owner still may execute in the project. Throws if not. */
   authorize(principal: CompatPrincipal): Promise<void>;
   execute(raw: unknown, scope: { tenantId: string; projectId: string }): Promise<{
-    result: { output: unknown; usage?: { inputTokens?: number; outputTokens?: number }; finishReason?: string };
+    result: { output: unknown; toolCalls?: Array<{ id: string; name: string; arguments: string }> | undefined; usage?: { inputTokens?: number; outputTokens?: number }; finishReason?: string };
     providerKey: string;
     modelKey: string;
   }>;
@@ -58,6 +58,8 @@ async function run(chat: CompatChat, principal: CompatPrincipal, requestId: stri
     selection: chat.selection,
     operation: "CHAT",
     messages: chat.messages,
+    ...(chat.tools.length ? { tools: chat.tools } : {}),
+    ...(chat.tools.length && chat.toolChoice ? { toolChoice: chat.toolChoice } : {}),
     parameters: chat.parameters,
     requestId: `compat-${requestId}`,
     maxFallbacks: 2,
@@ -65,6 +67,7 @@ async function run(chat: CompatChat, principal: CompatPrincipal, requestId: stri
   }, { tenantId: principal.tenantId, projectId: principal.projectId });
   return {
     text: outcomeText(executed.result.output),
+    toolCalls: executed.result.toolCalls ?? [],
     finishReason: executed.result.finishReason,
     inputTokens: executed.result.usage?.inputTokens ?? 0,
     outputTokens: executed.result.usage?.outputTokens ?? 0,

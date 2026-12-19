@@ -111,6 +111,9 @@ export class AnthropicMessagesAdapter extends NativeChatAdapter {
 
   async execute(request: ProviderExecutionRequest, credential: string): Promise<ProviderExecutionResult> {
     if (!this.supports(request.operation)) throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
+    if (request.tools?.length || request.messages?.some((message) => message.toolCalls?.length || message.toolCallId)) {
+      throw new Error("PROVIDER_TOOLS_UNSUPPORTED");
+    }
     if (!request.messages?.length) throw new Error("PROVIDER_MESSAGES_REQUIRED");
     const system = request.messages.filter((m) => m.role === "system").map((m) => textOf(m.content)).join("\n\n");
     const messages = request.messages
@@ -158,6 +161,9 @@ export class OpenAIResponsesAdapter extends NativeChatAdapter {
 
   async execute(request: ProviderExecutionRequest, credential: string): Promise<ProviderExecutionResult> {
     if (!this.supports(request.operation)) throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
+    if (request.tools?.length || request.messages?.some((message) => message.toolCalls?.length || message.toolCallId)) {
+      throw new Error("PROVIDER_TOOLS_UNSUPPORTED");
+    }
     if (!request.messages?.length) throw new Error("PROVIDER_MESSAGES_REQUIRED");
     const { max_tokens, max_completion_tokens, max_output_tokens, ...rest } = request.parameters;
     const limit = max_output_tokens ?? max_tokens ?? max_completion_tokens;
