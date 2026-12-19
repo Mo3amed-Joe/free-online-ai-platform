@@ -15,13 +15,12 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="docs/USER-GUIDE.md">Complete user guide</a> ·
   <a href="#connect-ai-sources">Connect AI sources</a> ·
-  <a href="#terminal-commands">Terminal commands</a> ·
+  <a href="#command-reference">Commands</a> ·
   <a href="docs/STATUS.md">Release status</a>
 </p>
 
-> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The repository contains a self-hosted API, web console, PostgreSQL persistence, provider gateway foundations and source-evaluation setup scripts. The npm package is not published, desktop installers are not certified, and live vendor inference has not been verified. Review [what is implemented and what remains](docs/STATUS.md) before using this for important workloads.
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The repository contains a self-hosted API, web console, PostgreSQL persistence, provider gateway foundations and an npm-managed CLI (`free-ai`). The npm package is not published, desktop installers are not certified, and live vendor inference has not been verified. Review [what is implemented and what remains](docs/STATUS.md) before using this for important workloads.
 
 ## What this platform does
 
@@ -32,7 +31,7 @@ Connect AI services you already have — direct provider APIs, hosted gateways, 
 - **Free-first safeguards:** paid, trial and unknown-cost offers must not be treated as free; no silent paid fallback.
 - **Credential protection:** provider secrets are stored server-side using the platform's encryption facilities.
 - **Governed execution foundations:** project, permission and approval controls are part of the platform design.
-- **Self-hosted operation:** the current evaluation stack uses Docker Compose and PostgreSQL.
+- **Self-hosted operation:** installed and managed with one npm CLI (`free-ai`); PostgreSQL is the only external dependency. No Docker.
 
 A provider preset or directory entry is not proof of a completed integration, a working credential, live model access or a free quota. Verify each connection and the provider's current terms.
 
@@ -58,68 +57,28 @@ Provider marks are first-party visual identifiers, not official vendor logos. Co
 
 ## Quick start
 
-The supported repository workflow is currently a **source-evaluation installation**. It requires Docker Compose v2 and uses the scripts in the repository. It is not yet a signed one-click installer or a published npm package.
-
-### Requirements
-
-| Operating system | Required tools |
-| --- | --- |
-| Linux | Docker Engine, Docker Compose v2, Git, OpenSSL and curl |
-| macOS | Docker Desktop with Linux containers, Docker Compose v2, Git and a terminal |
-| Windows 10/11 | PowerShell 7, Git, Docker Desktop using Linux containers and WSL 2 integration |
-
-The API, web console and PostgreSQL run as containers. Windows/macOS installation does not mean the execution Runtime is native on those systems; the current sandbox Runtime is Linux-based. See [system requirements and limitations](docs/USER-GUIDE.md#1-choose-how-to-run-the-platform).
-
-### Linux
+Requirements (Linux, macOS and Windows): **Node.js 22+**, **npm**, and a **PostgreSQL** server you control (local or remote). The CLI never installs PostgreSQL, never downloads AI models and never uses Docker.
 
 ```bash
-git clone https://github.com/online-life/free-online-ai-platform.git
-cd free-online-ai-platform
-chmod +x scripts/free-ai
-./scripts/free-ai doctor
-./scripts/free-ai install
-./scripts/free-ai url
+npm install --global free-online-ai-platform   # not published yet; see "Current status"
+free-ai install --admin-database-url "postgresql://admin:PASSWORD@127.0.0.1:5432/free_ai_platform"
+free-ai start
+free-ai url                                      # open the web console
+free-ai config get BOOTSTRAP_TOKEN --reveal      # one-time first-owner setup token
 ```
 
-### macOS
+`install` uses the admin URL once (it is not stored) to create a restricted `freeai_app` role, applies database migrations and writes a private configuration file with generated secrets. If you already have a restricted role, pass `--database-url` instead. The application refuses to run as a PostgreSQL superuser or `BYPASSRLS` role because that would disable tenant isolation.
+
+After first-owner setup, remove nothing from the database; keep a secure copy of `SECRETS_MASTER_KEY` (`free-ai config get SECRETS_MASTER_KEY --reveal`), because encrypted provider keys cannot be recovered without it. Never commit configuration files, API keys, passwords or tokens.
+
+### From source
 
 ```bash
-git clone https://github.com/online-life/free-online-ai-platform.git
-cd free-online-ai-platform
-chmod +x scripts/free-ai
-./scripts/free-ai doctor
-./scripts/free-ai install
-./scripts/free-ai url
+pnpm install --frozen-lockfile
+pnpm cli:build
+node packages/cli/bin/free-ai.js install --admin-database-url "postgresql://..."
+node packages/cli/bin/free-ai.js start
 ```
-
-Keep Docker Desktop running while using the platform.
-
-### Windows PowerShell
-
-```powershell
-git clone https://github.com/online-life/free-online-ai-platform.git
-Set-Location free-online-ai-platform
-.\scripts\free-ai.ps1 doctor
-.\scripts\free-ai.ps1 install
-.\scripts\free-ai.ps1 url
-```
-
-If local script execution is blocked, use a process-scoped policy change rather than changing the machine-wide policy:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\free-ai.ps1 install
-```
-
-### First launch
-
-1. Open the local URL printed by the command.
-2. Complete the first-owner bootstrap screen.
-3. Retrieve the one-time bootstrap token from the private `.env` file as described in the [first-launch guide](docs/USER-GUIDE.md#2-first-launch-and-owner-setup).
-4. Create the owner account and store the generated credentials securely.
-5. Remove the bootstrap token after setup; preserve a secure backup of the encryption master key.
-
-Never commit `.env`, API keys, passwords, bootstrap tokens or encryption keys.
 
 ## Connect AI sources
 
@@ -143,7 +102,7 @@ The platform distinguishes several source types because they have different conn
 6. Select eligible models for a project or routing policy.
 7. Send a controlled test request and inspect the recorded outcome.
 
-The complete illustrated walkthrough, supported fields, terminal operations and troubleshooting steps are in the [English user guide](docs/USER-GUIDE.md).
+Run `free-ai doctor` if a connection cannot be created.
 
 ### Provider and connector identity
 
@@ -157,24 +116,24 @@ The visual system uses distinct colours and compact monograms to help users scan
 
 A discovered model is not necessarily callable. A successful health check is not the same as a successful authenticated inference request. Provider quotas, pricing, regions and terms can change.
 
-## Terminal commands
+## Command reference
 
-After cloning the repository, use the matching script for your shell.
+| Command | Purpose |
+| --- | --- |
+| `free-ai install` | Configure, create the restricted DB role, migrate (`--admin-database-url`, `--database-url`, `--api-port`, `--web-port`) |
+| `free-ai start` / `stop` / `restart` | Run API and web under a supervisor that restarts crashed services |
+| `free-ai status` | Supervisor, API and web health (non-zero exit when unhealthy) |
+| `free-ai update` | Update from npm with a verified pre-update backup and automatic rollback of the application files (`--check`, `--no-backup`) |
+| `free-ai rollback` | Reinstall the version recorded before the last update |
+| `free-ai doctor` | Check Node/npm, database role safety, tools, configuration and available updates |
+| `free-ai logs [api\|web]` | Show or follow service logs (`--lines N`, `--follow`) |
+| `free-ai config` | `show`, `get KEY [--reveal]`, `set KEY VALUE`, `path` |
+| `free-ai backup` / `restore` | Verified PostgreSQL backup / restore into a new empty database (needs `pg_dump`, `pg_restore`, `psql`) |
+| `free-ai uninstall` | Remove the npm package; `--purge` also deletes local configuration, keys and logs. The database is never dropped |
 
-| Command | Linux / macOS | Windows PowerShell | Purpose |
-| --- | --- | --- | --- |
-| Diagnose | `./scripts/free-ai doctor` | ` .\scripts\free-ai.ps1 doctor` | Check prerequisites and service health |
-| Install / start | `./scripts/free-ai install` | ` .\scripts\free-ai.ps1 install` | Build and start the evaluation stack |
-| Status | `./scripts/free-ai status` | ` .\scripts\free-ai.ps1 status` | Show containers and health |
-| Stop | `./scripts/free-ai stop` | ` .\scripts\free-ai.ps1 stop` | Stop services; preserve database volume |
-| Restart | `./scripts/free-ai restart` | ` .\scripts\free-ai.ps1 restart` | Restart API and web |
-| Logs | `./scripts/free-ai logs` | ` .\scripts\free-ai.ps1 logs` | Follow service logs |
-| Backup | `./scripts/free-ai backup` | ` .\scripts\free-ai.ps1 backup` | Create and verify a database backup |
-| URL | `./scripts/free-ai url` | ` .\scripts\free-ai.ps1 url` | Print the local console URL |
-| Configuration | `./scripts/free-ai config` | ` .\scripts\free-ai.ps1 config` | Validate Docker Compose |
-| Uninstall | `./scripts/free-ai uninstall` | ` .\scripts\free-ai.ps1 uninstall` | Remove app files; preserve database volume |
+Local data lives in `%LOCALAPPDATA%\FreeAI` (Windows), `~/Library/Application Support/FreeAI` (macOS) or `~/.local/share/free-ai` (Linux); override with `FREE_AI_HOME`. Updates replace only the npm package, so configuration, provider keys and project data are preserved.
 
-For command details and troubleshooting, see [Terminal and operations](docs/USER-GUIDE.md#7-terminal-operations-and-maintenance).
+Backups and restores need a dedicated PostgreSQL role with `BYPASSRLS` (tenant tables use forced row-level security): `free-ai config set BACKUP_DATABASE_URL <url>`. Database migrations are forward-only; `rollback` reverts application files, not the schema, which is why `update` takes a backup first.
 
 ## Screenshots and visual assets
 
@@ -183,7 +142,7 @@ The repository includes the brand banner, logo assets and architecture/installat
 ## Current status and important limits
 
 - **Release:** pre-release; no production certification or stable release.
-- **npm CLI:** source exists, but the package is not published. Do not use `npm install -g free-online-ai-platform` yet.
+- **npm CLI:** the Docker-free CLI is implemented in `packages/cli` but not yet published or verified on a clean machine; install from source until the first release.
 - **Desktop:** packaging targets exist, but installers are not yet certified for end users.
 - **Provider integrations:** most catalog presets use generic compatibility paths; live vendor verification is not established.
 - **Runtime:** Linux-focused execution foundations; not a cross-platform native execution environment.
@@ -193,16 +152,9 @@ Read the [release status and evidence](docs/STATUS.md) before deployment.
 
 ## Documentation
 
-- [Complete English user guide](docs/USER-GUIDE.md)
-- [Installation and first launch](docs/getting-started/system-installation.md)
-- [Documentation index](docs/README.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Provider setup and execution](docs/13-operations/provider-setup-and-execution.md)
-- [Provider presets and gateway connectors](docs/integrations/PROVIDER-PRESETS.md)
+- [Release status — what works and what does not](docs/STATUS.md)
 - [Security policy](SECURITY.md)
 - [Privacy policy](PRIVACY.md)
-- [Release status](docs/STATUS.md)
-- [Contributing](CONTRIBUTING.md)
 
 ## License
 

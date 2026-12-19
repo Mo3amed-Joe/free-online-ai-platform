@@ -8,7 +8,7 @@ database, model provider, or execution environment.
 
 ## Non-Negotiable Rules
 
-1. Read the relevant project documentation before editing.
+1. Read `README.md`, `docs/STATUS.md` and the relevant code before editing.
 2. Never change project scope without explicit authorization.
 3. Never invent completed work, test results, or capabilities.
 4. Never delete existing functionality without approval.
@@ -19,7 +19,7 @@ database, model provider, or execution environment.
 9. All provider communication must pass through the approved gateway.
 10. Paid models and paid services must not be routed or exposed.
 11. Verify current pricing and licensing before enabling any service.
-12. Every component needs technical specifications and explicit acceptance criteria.
+12. Every component needs explicit acceptance criteria.
 13. Run the available build, type, dependency, and security validations after each implementation task. The owner has explicitly removed automated test files and suites; do not recreate them without approval, and document the resulting regression risk.
 14. Report failures honestly.
 15. Record incomplete work and unresolved risks.
@@ -55,8 +55,9 @@ A task is not complete merely because code was written.
 It is complete only after its acceptance criteria pass.
 
 ## Engineering Standards
-Follow `docs/16-standards/engineering-standards.md`,
-`docs/17-architecture/architecture-overview.md`,
-and the relevant data, contract, security, and module specifications.
-Proposed ADRs are not approved technology decisions.
+Follow `README.md` and `docs/STATUS.md` (the current feature and limitation record).
+The detailed specification and ADR documents were removed by the owner; the code and
+`docs/STATUS.md` are the source of truth. Do not reintroduce specification documents
+without approval.
+Distribution and operation are npm-only (`packages/cli`, command `free-ai`); Docker is not used.
 Do not download models, activate providers, or start services without explicit approval.
