@@ -172,7 +172,7 @@ Limits: prices are entered by you and not fetched; streaming and tool use are no
 - **npm CLI:** implemented in `packages/cli`, not yet published or verified on clean Linux, macOS and Windows machines.
 - **Desktop:** packaging targets exist, but the first-run flow cannot provision a database and installers are unsigned.
 - **Providers:** native Anthropic and OpenAI Responses adapters exist but have not been verified against the live vendor APIs; other presets use the generic OpenAI-compatible adapter. Streaming and tools are not supported.
-- **Quotas:** the free quota is enforced per tenant and model only, from limits you enter; there is no per-user, per-key or per-agent ledger and no UI field for the limits yet (see Token accounting).
+- **Quotas:** the free quota is enforced per tenant and model only, from limits you enter; there is no per-user, per-key or per-agent ledger (the limits are entered in the model form of the Providers page; the counter logic was exercised only against an in-memory stand-in for the database, not live PostgreSQL; see Token accounting).
 - **Projects:** no chat workspace and no automatic language or framework detection yet; projects are created and described by you.
 - **Agents:** model-only steps; no tool grants and no autonomous multi-agent workforce yet.
 - **Runtime:** Linux only. Windows and macOS do not run the sandboxed execution runtime.
