@@ -17,10 +17,10 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#connect-ai-sources">Connect AI sources</a> ·
   <a href="#command-reference">Commands</a> ·
-  <a href="docs/STATUS.md">Release status</a>
+  <a href="#how-it-works">How it works</a>
 </p>
 
-> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** The repository contains a self-hosted API, web console, PostgreSQL persistence, provider gateway foundations and an npm-managed CLI (`free-ai`). The npm package is not published, desktop installers are not certified, and live vendor inference has not been verified. Review [what is implemented and what remains](docs/STATUS.md) before using this for important workloads.
+> **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** A self-hosted API, web console, PostgreSQL persistence, a free-only provider gateway and an npm-managed CLI exist. The npm package is not yet published, desktop installers are not certified, and live vendor inference has not been verified. See [Limits](#limits) before relying on it.
 
 ## What this platform does
 
@@ -34,6 +34,26 @@ Connect AI services you already have — direct provider APIs, hosted gateways, 
 - **Self-hosted operation:** installed and managed with one npm CLI (`free-ai`); PostgreSQL is the only external dependency.
 
 A provider preset or directory entry is not proof of a completed integration, a working credential, live model access or a free quota. Verify each connection and the provider's current terms.
+
+## How it works
+
+**Request path.** Every AI call goes through one gateway; nothing talks to a provider directly (agents included).
+
+1. A user, a workflow step or an agent submits a request to a project (`POST /api/v1/projects/{projectId}/ai/execute`).
+2. The **model selector** filters the registered models by required capability (chat, structured output, embeddings…), context window and privacy approval, then ranks them with weighted quality, reliability, latency and cost scores (modes: best quality, best speed, lowest cost, balanced).
+3. The **gateway** re-checks the chosen model before any network call: provider active and healthy, model enabled and privacy-approved, capability and output-limit match, and the **free-only rule** — only models classified `SELF_HOSTED`, or `FREE` with a `VERIFIED_FREE` status, may run. Paid, trial, limited and unknown-cost models are blocked.
+4. The provider's API key is decrypted server-side only for that call, the request is sent through the matching adapter, and the outcome is recorded.
+5. On a retryable failure the router excludes that model and tries the next best one, up to the request's `maxFallbacks`; the response lists the selection and fallback reasons.
+
+**Projects.** A project is a workspace inside a tenant, identified by a unique project key and ID, with its own members and roles, tasks, requirements, files, context entries, comments and workflows. Isolation is enforced by PostgreSQL row-level security: each request opens a transaction that sets the tenant, project and user, and rows outside that scope are invisible even to a buggy query. Provider usage, workflow runs and agent memory are all recorded per project.
+
+**Projects versus agents.** Projects hold the work. **Agents** are reusable, versioned definitions owned by the tenant (key, system instructions, capabilities such as planning, coding, research, writing and analysis, quality evaluations). Agents are not projects and have no access to a project until a workflow in that project runs them. Selection picks the active agent with the required capabilities and the best quality score. An agent's memory is stored per project, so what it learns in one project is not visible in another. Workflows chain agent steps, with approvals, pause/resume and leases so a run is owned by one worker at a time. Today agent steps are model-only: tool use is rejected until scoped tool grants and the isolated runtime bridge exist.
+
+**Local execution.** Optional paired runtime devices (Linux only) run approved workspace operations and sandboxed processes for a project that explicitly grants the device access.
+
+**Provider keys.** You add a provider connection (endpoint plus your own API key) in the web console. The key is encrypted with AES-256-GCM under `SECRETS_MASTER_KEY` and stored server-side; it is not placed in configuration files and is decrypted server-side only for the upstream call. Keep a backup of the master key: without it stored keys cannot be decrypted.
+
+**Token accounting.** Each gateway call records the provider's reported input and output tokens, duration, status, error code and routing metadata against the project (and task, if any) in `provider_usage`. Usage is viewable per provider. For free providers, the quota that actually limits you is the one your provider account has: the platform does not mint or pool free capacity. A platform-side quota ledger that reserves and settles tokens per user, key, model, agent, project and tenant is **not implemented yet**, so today the platform cannot stop you from exhausting a provider's free allowance; it records usage and falls back to another eligible model when the provider rejects a request.
 
 ## See how the platform fits together
 
@@ -135,20 +155,21 @@ Backups and restores need a dedicated PostgreSQL role with `BYPASSRLS` (tenant t
 
 The repository includes the brand banner, logo assets and architecture/installation diagrams shown above. The diagrams explain intended flows; they are not evidence of a live provider connection. Add screenshots only when captured from a reproducible, real application build, with secrets and personal data removed. Do not use mock screens as proof of implemented functionality.
 
-## Current status and important limits
+## Limits
 
 - **Release:** pre-release; no production certification or stable release.
-- **npm CLI:** the CLI is implemented in `packages/cli` but not yet published or verified on a clean machine; install from source until the first release.
-- **Desktop:** packaging targets exist, but installers are not yet certified for end users.
-- **Provider integrations:** most catalog presets use generic compatibility paths; live vendor verification is not established.
-- **Runtime:** Linux-focused execution foundations; not a cross-platform native execution environment.
-- **High availability:** Kubernetes, multi-node failover and production HA are not supported release claims.
-
-Read the [release status and evidence](docs/STATUS.md) before deployment.
+- **npm CLI:** implemented in `packages/cli`, not yet published or verified on clean Linux, macOS and Windows machines.
+- **Desktop:** packaging targets exist, but the first-run flow cannot provision a database and installers are unsigned.
+- **Providers:** most presets use the generic OpenAI-compatible adapter; live vendor verification, streaming and vendor-specific protocols are incomplete.
+- **Quotas:** no platform-side token quota ledger yet (see Token accounting).
+- **Projects:** no chat workspace and no automatic language or framework detection yet; projects are created and described by you.
+- **Agents:** model-only steps; no tool grants and no autonomous multi-agent workforce yet.
+- **Runtime:** Linux only. Windows and macOS do not run the sandboxed execution runtime.
+- **Tests:** the owner removed all automated tests, so regressions are not caught automatically.
+- **High availability:** no multi-node or failover support.
 
 ## Documentation
 
-- [Release status — what works and what does not](docs/STATUS.md)
 - [Security policy](SECURITY.md)
 - [Privacy policy](PRIVACY.md)
 

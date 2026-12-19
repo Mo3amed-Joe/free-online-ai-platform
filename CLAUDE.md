@@ -8,7 +8,7 @@ database, model provider, or execution environment.
 
 ## Non-Negotiable Rules
 
-1. Read `README.md`, `docs/STATUS.md` and the relevant code before editing.
+1. Read `README.md` and the relevant code before editing.
 2. Never change project scope without explicit authorization.
 3. Never invent completed work, test results, or capabilities.
 4. Never delete existing functionality without approval.
@@ -55,9 +55,9 @@ A task is not complete merely because code was written.
 It is complete only after its acceptance criteria pass.
 
 ## Engineering Standards
-Follow `README.md` and `docs/STATUS.md` (the current feature and limitation record).
-The detailed specification and ADR documents were removed by the owner; the code and
-`docs/STATUS.md` are the source of truth. Do not reintroduce specification documents
+Follow `README.md` (features and limits).
+The specification, ADR and status documents were removed by the owner; the code and
+`README.md` are the source of truth. Do not reintroduce specification documents
 without approval.
 Distribution and operation are npm-only (`packages/cli`, command `free-ai`).
 Do not download models, activate providers, or start services without explicit approval.
