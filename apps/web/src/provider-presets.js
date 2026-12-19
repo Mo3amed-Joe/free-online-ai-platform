@@ -1,7 +1,17 @@
 // Curated connection presets. Native paid presets (Anthropic, OpenAI) use their own adapters.
+// Optional registry fields on a preset:
+//   company, country, category (one of REGISTRY_CATEGORIES), byok, unifiedApi,
+//   freeTier: { status, summary, conditions, verifiedAt (YYYY-MM-DD), sourceUrl }.
+// A preset without freeTier has unverified pricing. freeTier.status is VERIFIED_FREE only when the
+// provider's own documentation states the access is free without payment or a consumable credit.
+export const REGISTRY_CATEGORIES = Object.freeze([
+  "Direct Model Providers", "API Aggregators", "API Gateways", "Free-Tier Aggregators",
+  "Inference Providers", "Cloud AI Platforms", "Self-hosted Gateways", "Local Model Servers",
+  "Image/Video/Audio APIs", "Coding Agent Gateways", "MCP/A2A Gateways",
+]);
 // Presets identify endpoint configuration only; they do not imply free pricing,
 // feature parity, availability, or a native provider-specific integration.
-export const providerPresets = Object.freeze([
+const basePresets = Object.freeze([
   Object.freeze({
     key: "openrouter",
     name: "OpenRouter",
@@ -364,6 +374,61 @@ export const providerPresets = Object.freeze([
     freeTierStatus: "UNKNOWN",
   }),
 ]);
+
+// Free-tier records verified against each provider's official documentation. status:
+// FREE_NO_PAYMENT = key works without payment or credit; usage limits are listed in summary.
+// These are informational: the runtime still blocks limited-free models until a quota ledger exists.
+const freeTierRecords = {
+  "google-ai-studio": {
+    status: "FREE_NO_PAYMENT",
+    summary: "Gemini 2.5 Pro/Flash/Flash-Lite, Gemini 3 Flash preview and Gemma 4 list free input and output; rate limits are on a separate page.",
+    conditions: "Free-tier data is used to improve Google products; preview models have stricter limits; Search/Maps grounding mostly unavailable.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+  },
+  openrouter: {
+    status: "FREE_NO_PAYMENT",
+    summary: "Models with the :free suffix: 20 requests/min and 50 requests/day (1,000/day after purchasing 10+ credits).",
+    conditions: "Only :free model variants; a negative balance can cause errors.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://openrouter.ai/docs/api-reference/limits",
+  },
+  "cloudflare-workers-ai": {
+    status: "FREE_NO_PAYMENT",
+    summary: "10,000 Neurons per day at no charge, reset daily at 00:00 UTC; further requests fail.",
+    conditions: "Some models (Kimi, GLM, DeepSeek) need a paid billing method.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+  },
+  zai: {
+    status: "FREE_NO_PAYMENT",
+    summary: "GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash are listed at price Free.",
+    conditions: "The pricing page gives no rate limits or conditions; all other models are paid.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://docs.z.ai/guides/overview/pricing",
+  },
+  sambanova: {
+    status: "FREE_NO_PAYMENT",
+    summary: "A Free Tier applies when no payment method is linked, with a tokens-per-day cap.",
+    conditions: "Exact free-tier numbers were not readable on the docs page; check the rate-limits page.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://docs.sambanova.ai/docs/en/models/rate-limits",
+  },
+  cohere: {
+    status: "FREE_NO_PAYMENT",
+    summary: "Trial key: 20 chat requests/min and 1,000 API calls per month.",
+    conditions: "The docs page does not state whether commercial use is allowed.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://docs.cohere.com/docs/rate-limits",
+  },
+};
+
+export const providerPresets = Object.freeze(
+  basePresets.map((preset) => {
+    const freeTier = freeTierRecords[preset.key];
+    return freeTier ? Object.freeze({ ...preset, freeTier: Object.freeze(freeTier) }) : preset;
+  }),
+);
 
 export function getProviderPreset(key) {
   return providerPresets.find((preset) => preset.key === key) ?? null;
