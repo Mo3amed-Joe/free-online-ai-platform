@@ -1,7 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ProviderStreamEvent } from "../providers/provider.types";
 import {
-  anthropicErrorBody, anthropicResponse, anthropicStream, CompatError, fromAnthropic, fromOpenAI, fromResponses,
-  openAIErrorBody, openAIResponse, openAIStream, outcomeText, responsesResponse, responsesStream, type CompatChat, type CompatOutcome,
+  anthropicEncoder, anthropicErrorBody, anthropicResponse, CompatError, fromAnthropic, fromOpenAI, fromResponses,
+  openAIEncoder, openAIErrorBody, openAIResponse, outcomeText, responsesEncoder, responsesResponse,
+  type CompatChat, type CompatOutcome, type StreamEncoder, type StreamFinal,
 } from "./compat-protocol";
 
 export interface CompatPrincipal { tenantId: string; userId: string; projectId: string }
@@ -15,13 +17,18 @@ export interface CompatDeps {
     providerKey: string;
     modelKey: string;
   }>;
+  stream(raw: unknown, scope: { tenantId: string; projectId: string }, signal: AbortSignal): Promise<{
+    events: AsyncIterable<ProviderStreamEvent> & { close(): Promise<void> };
+    providerKey: string;
+    modelKey: string;
+  }>;
   listModels(principal: CompatPrincipal): Promise<Array<{ providerKey: string | undefined; key: string }>>;
   readJson(request: IncomingMessage): Promise<unknown>;
 }
 
 const STATUS: Record<string, number> = {
   UNAUTHENTICATED: 401, FORBIDDEN: 403, PROJECT_ACCESS_DENIED: 403,
-  FREE_QUOTA_EXCEEDED: 429, PROVIDER_RATE_LIMITED: 429, NO_COMPATIBLE_MODEL: 404,
+  FREE_QUOTA_EXCEEDED: 429, PROVIDER_STREAM_TRUNCATED: 502, PROVIDER_RESPONSE_INVALID: 502, PROVIDER_RESPONSE_TOO_LARGE: 502, PROVIDER_CANCELLED: 499, PROVIDER_RATE_LIMITED: 429, NO_COMPATIBLE_MODEL: 404,
   MODEL_NOT_AVAILABLE: 404, PROVIDER_NOT_FOUND: 404, INVALID_JSON: 400, CONTENT_TYPE_JSON_REQUIRED: 415,
   REQUEST_BODY_TOO_LARGE: 413, PROVIDER_TIMEOUT: 504, PROVIDER_NETWORK_ERROR: 502, PROVIDER_UPSTREAM_UNAVAILABLE: 502,
   MODEL_OUTPUT_LIMIT_EXCEEDED: 400,
@@ -47,14 +54,8 @@ function sendJson(response: ServerResponse, status: number, body: unknown, reque
   response.end(JSON.stringify(body));
 }
 
-function sendStream(response: ServerResponse, chunks: string[], requestId: string) {
-  response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", Connection: "keep-alive", "X-Request-Id": requestId });
-  for (const chunk of chunks) response.write(chunk);
-  response.end();
-}
-
-async function run(chat: CompatChat, principal: CompatPrincipal, requestId: string, deps: CompatDeps): Promise<CompatOutcome> {
-  const executed = await deps.execute({
+function routerRequest(chat: CompatChat, requestId: string) {
+  return {
     selection: chat.selection,
     operation: "CHAT",
     messages: chat.messages,
@@ -64,7 +65,51 @@ async function run(chat: CompatChat, principal: CompatPrincipal, requestId: stri
     requestId: `compat-${requestId}`,
     maxFallbacks: 2,
     tier: "FREE",
-  }, { tenantId: principal.tenantId, projectId: principal.projectId });
+  };
+}
+
+/** True streaming: events are encoded and written as the model produces them. */
+async function streamOut(
+  chat: CompatChat, principal: CompatPrincipal, requestId: string, deps: CompatDeps, response: ServerResponse,
+  makeEncoder: (modelName: string) => StreamEncoder,
+) {
+  const controller = new AbortController();
+  response.once("close", () => { if (!response.writableEnded) controller.abort(); });
+  const routed = await deps.stream(routerRequest(chat, requestId), { tenantId: principal.tenantId, projectId: principal.projectId }, controller.signal);
+  const encoder = makeEncoder(`${routed.providerKey}/${routed.modelKey}`);
+  const write = async (chunks: string[]) => {
+    for (const chunk of chunks) {
+      if (response.destroyed || response.writableEnded) return;
+      if (!response.write(chunk)) {
+        await new Promise<void>((resolve) => {
+          const done = () => { response.off("drain", done); response.off("close", done); resolve(); };
+          response.once("drain", done);
+          response.once("close", done);
+        });
+      }
+    }
+  };
+  response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no", "X-Request-Id": requestId });
+  try {
+    await write(encoder.start());
+    let final: StreamFinal = {};
+    for await (const event of routed.events) {
+      if (response.destroyed) break;
+      if (event.type === "text") await write(encoder.text(event.text));
+      else if (event.type === "toolCallDelta") await write(encoder.toolDelta(event));
+      else final = { finishReason: event.finishReason, usage: event.usage };
+    }
+    await write(encoder.end(final));
+  } catch (error) {
+    await write(encoder.error(toCompatError(error)));
+  } finally {
+    await routed.events.close();
+    if (!response.writableEnded) response.end();
+  }
+}
+
+async function run(chat: CompatChat, principal: CompatPrincipal, requestId: string, deps: CompatDeps): Promise<CompatOutcome> {
+  const executed = await deps.execute(routerRequest(chat, requestId), { tenantId: principal.tenantId, projectId: principal.projectId });
   return {
     text: outcomeText(executed.result.output),
     toolCalls: executed.result.toolCalls ?? [],
@@ -105,24 +150,22 @@ export async function handleCompat(
 
     const body = await deps.readJson(request);
     const chat = isAnthropic ? fromAnthropic(body) : isResponses ? fromResponses(body) : fromOpenAI(body);
+    const created = Math.floor(Date.now() / 1000);
+    const compact = requestId.replace(/-/g, "");
+    if (chat.stream) {
+      await streamOut(chat, principal, requestId, deps, response, (modelName) => isAnthropic
+        ? anthropicEncoder(`msg_${compact}`, modelName)
+        : isResponses ? responsesEncoder(`resp_${compact}`, created, modelName) : openAIEncoder(`chatcmpl-${compact}`, created, modelName));
+      return true;
+    }
     const outcome = await run(chat, principal, requestId, deps);
     const modelName = `${outcome.providerKey}/${outcome.modelKey}`;
-    const created = Math.floor(Date.now() / 1000);
-    if (isAnthropic) {
-      const id = `msg_${requestId.replace(/-/g, "")}`;
-      if (chat.stream) sendStream(response, anthropicStream(id, modelName, outcome), requestId);
-      else sendJson(response, 200, anthropicResponse(id, modelName, outcome), requestId);
-    } else if (isResponses) {
-      const id = `resp_${requestId.replace(/-/g, "")}`;
-      if (chat.stream) sendStream(response, responsesStream(id, created, modelName, outcome), requestId);
-      else sendJson(response, 200, responsesResponse(id, created, modelName, outcome), requestId);
-    } else {
-      const id = `chatcmpl-${requestId.replace(/-/g, "")}`;
-      if (chat.stream) sendStream(response, openAIStream(id, created, modelName, outcome), requestId);
-      else sendJson(response, 200, openAIResponse(id, created, modelName, outcome), requestId);
-    }
+    if (isAnthropic) sendJson(response, 200, anthropicResponse(`msg_${compact}`, modelName, outcome), requestId);
+    else if (isResponses) sendJson(response, 200, responsesResponse(`resp_${compact}`, created, modelName, outcome), requestId);
+    else sendJson(response, 200, openAIResponse(`chatcmpl-${compact}`, created, modelName, outcome), requestId);
   } catch (error) {
     const compat = toCompatError(error);
+    if (response.headersSent) { if (!response.writableEnded) response.end(); return true; }
     sendJson(response, compat.status, anthropicDialect ? anthropicErrorBody(compat) : openAIErrorBody(compat), requestId);
   }
   return true;

@@ -182,7 +182,16 @@ Every call is checked again against the key owner's permission and project role,
 
 **Tool calling.** Function/tool calling passes through for OpenAI-compatible providers (including local OpenAI-compatible servers): `tools`, `tool_choice`, assistant `tool_calls` and `tool` results in the OpenAI format, and `tools`, `tool_choice`, `tool_use` and `tool_result` blocks in the Anthropic format. A request that uses tools is routed only to models whose capabilities include `TOOL_CALLING`, which you set per model after checking the provider's documentation; the platform never assumes a model supports tools. The Anthropic and OpenAI Responses native (paid) adapters do not support tools and refuse such requests.
 
-**What is not supported yet** (requests that use it get a clear `400 unsupported_feature`, never a silent drop): images and other non-text content, built-in Anthropic or OpenAI tools (web search, bash, computer use), `n > 1`, `response_format`, stop sequences, extended thinking, Responses-API features beyond text and function tools (`previous_response_id`, reasoning items, structured output, built-in tools) and Anthropic token counting. Streaming is emulated: the platform completes the call first and then replays the answer as a stream, so a long answer arrives all at once. Coding agents such as Claude Code, Codex and OpenCode have not been run against this endpoint; whether they work depends on the models you enable and on features of theirs not listed here.
+**Streaming.** `stream: true` is a real stream on all three endpoints for OpenAI-compatible providers: text and tool-call fragments are forwarded as the model produces them. Details that matter:
+
+- The request to the provider carries `stream_options.include_usage`; a provider that rejects that option will fail streamed calls (non-streamed calls are unaffected).
+- A fallback to another model happens only before the provider accepts the request. After the first byte, a failure is reported as an error event inside the stream.
+- Silence from the provider is cut off by the connection's idle timeout (15 s for free providers); the whole stream is capped at 10 minutes.
+- Closing the client connection cancels the upstream call; it is recorded as a cancelled call and its reservations are released.
+- Anthropic-format tool calls are sent as one complete block at the end of the answer, never as broken partial JSON.
+- Providers whose adapter has no native streaming (the native Anthropic and OpenAI Responses adapters) still answer streamed requests: the completed answer is replayed as events.
+
+**What is not supported yet** (requests that use it get a clear `400 unsupported_feature`, never a silent drop): images and other non-text content, built-in Anthropic or OpenAI tools (web search, bash, computer use), `n > 1`, `response_format`, stop sequences, extended thinking, Responses-API features beyond text and function tools (`previous_response_id`, reasoning items, structured output, built-in tools) and Anthropic token counting.  Coding agents such as Claude Code, Codex and OpenCode have not been run against this endpoint; whether they work depends on the models you enable and on features of theirs not listed here.
 
 ## Limits
 

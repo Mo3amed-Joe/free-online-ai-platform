@@ -5,6 +5,7 @@ import type {
   ProviderExecutionRequest,
   ProviderExecutionResult,
   ProviderRequestScope,
+  ProviderStreamEvent,
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
 import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
@@ -57,7 +58,8 @@ export class UnifiedGatewayService {
     private readonly quotaGuard: FreeQuotaGuard = new DenyFreeQuotaGuard(),
   ) {}
 
-  async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
+  /** All admission checks and reservations. The caller owns `release` from here on and must call it exactly once. */
+  private async prepare(raw: unknown, scope: ProviderRequestScope) {
     const input = GatewayRequestSchema.parse(raw);
     if (!scope.tenantId || !scope.projectId) throw new Error("PROVIDER_SCOPE_REQUIRED");
     const started = Date.now();
@@ -154,6 +156,28 @@ export class UnifiedGatewayService {
       throw error;
     }
     const release = () => { releaseSpend?.(); releaseQuota?.(); };
+    return { input, provider, model, adapter, tier, paidPrices, worstCase, request, credential, release, started };
+  }
+
+  private recordFailure(p: { input: { requestId: string; modelKey: string; operation: string }; provider: { id: string; key: string }; tier: "FREE" | "PAID"; started: number }, scope: ProviderRequestScope, errorCode: string) {
+    return this.usage.record({
+      scope,
+      requestId: p.input.requestId,
+      providerId: p.provider.id,
+      providerKey: p.provider.key,
+      modelKey: p.input.modelKey,
+      operation: p.input.operation,
+      ...(scope.taskId ? { taskId: scope.taskId } : {}),
+      success: false,
+      durationMs: Date.now() - p.started,
+      tier: p.tier,
+      errorCode,
+    });
+  }
+
+  async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
+    const prepared = await this.prepare(raw, scope);
+    const { input, provider, adapter, tier, paidPrices, worstCase, request, credential, release, started } = prepared;
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
@@ -214,6 +238,102 @@ export class UnifiedGatewayService {
     } finally { release(); }
     return result;
   }
+
+  /**
+   * Streaming variant of execute() for CHAT. Resolves once the upstream accepted the request, so the
+   * router can still fall back before any byte reaches the caller. Usage is recorded and reservations
+   * are released when the stream ends, fails or is closed; closing early counts as a cancelled call.
+   */
+  async stream(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<AsyncIterable<ProviderStreamEvent> & { close(): Promise<void> }> {
+    const prepared = await this.prepare(raw, scope);
+    const { input, provider, adapter, tier, paidPrices, worstCase, request, credential, release, started } = prepared;
+    const controller = new AbortController();
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+    // Hard ceiling for one streamed call; silence is bounded separately by the adapter's idle timeout.
+    const ceiling = setTimeout(() => controller.abort(), MAX_STREAM_MILLISECONDS);
+    const cleanup = () => { clearTimeout(ceiling); externalSignal?.removeEventListener("abort", abortFromCaller); };
+    const normalize = (error: unknown): Error => externalSignal?.aborted
+      ? new Error("PROVIDER_CANCELLED")
+      : controller.signal.aborted ? new Error("PROVIDER_TIMEOUT") : error instanceof Error ? error : new Error("UNKNOWN_ERROR");
+    if (input.operation !== "CHAT") {
+      cleanup(); release();
+      throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
+    }
+    let source: AsyncGenerator<ProviderStreamEvent, void>;
+    try {
+      source = adapter.stream
+        ? await adapter.stream({ ...request, signal: controller.signal }, credential)
+        : emulatedStream(await adapter.execute({ ...request, signal: controller.signal }, credential));
+    } catch (error) {
+      const normalized = normalize(error);
+      try { await this.recordFailure(prepared, scope, normalized.message); } finally { cleanup(); release(); }
+      throw normalized;
+    }
+    let usage: ProviderExecutionResult["usage"];
+    let ended = false;
+    const finish = async (errorCode?: string) => {
+      if (ended) return;
+      ended = true;
+      try {
+        if (errorCode) await this.recordFailure(prepared, scope, errorCode);
+        else {
+          const exactCost = paidPrices ? actualCostUsd(usage, paidPrices) : null;
+          await this.usage.record({
+            scope, requestId: input.requestId, providerId: provider.id, providerKey: provider.key,
+            modelKey: input.modelKey, operation: input.operation,
+            ...(scope.taskId ? { taskId: scope.taskId } : {}),
+            success: true, durationMs: Date.now() - started, tier,
+            ...(paidPrices ? { costUsd: exactCost ?? worstCase, costEstimated: exactCost === null } : {}),
+            ...(usage ? { usage } : {}),
+          });
+        }
+      } finally { cleanup(); release(); }
+    };
+    return {
+      [Symbol.asyncIterator]() {
+        return {
+          async next(): Promise<IteratorResult<ProviderStreamEvent>> {
+            if (ended) return { done: true, value: undefined };
+            try {
+              const step = await source.next();
+              if (step.done) { await finish(); return { done: true, value: undefined }; }
+              if (step.value.type === "done") usage = step.value.usage;
+              return step;
+            } catch (error) {
+              const normalized = normalize(error);
+              await finish(normalized.message);
+              throw normalized;
+            }
+          },
+          async return(): Promise<IteratorResult<ProviderStreamEvent>> {
+            await closeStream();
+            return { done: true, value: undefined };
+          },
+        };
+      },
+      close: () => closeStream(),
+    };
+    async function closeStream() {
+      if (ended) return;
+      controller.abort();
+      try { await source.return(undefined); } catch { /* already failed or closed */ }
+      await finish("PROVIDER_CANCELLED");
+    }
+  }
+}
+
+const MAX_STREAM_MILLISECONDS = 10 * 60_000;
+
+/** For adapters without native streaming: the completed answer replayed as one burst of events. */
+async function* emulatedStream(result: ProviderExecutionResult): AsyncGenerator<ProviderStreamEvent, void> {
+  if (typeof result.output === "string" && result.output) yield { type: "text", text: result.output };
+  else if (result.output !== null && result.output !== undefined && typeof result.output !== "string") yield { type: "text", text: JSON.stringify(result.output) };
+  for (const [index, call] of (result.toolCalls ?? []).entries()) {
+    yield { type: "toolCallDelta", index, id: call.id, name: call.name, arguments: call.arguments };
+  }
+  yield { type: "done", ...(result.finishReason ? { finishReason: result.finishReason } : {}), ...(result.usage ? { usage: result.usage } : {}) };
 }
 
 function promptCharacters(input: { messages?: Array<{ content?: unknown; toolCalls?: unknown }> | undefined; input?: unknown; tools?: unknown }): number {

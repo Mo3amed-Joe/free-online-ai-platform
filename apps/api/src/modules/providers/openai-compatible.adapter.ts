@@ -3,6 +3,7 @@ import type {
   ProviderExecutionRequest,
   ProviderExecutionResult,
   FreeLLMAPIUsageSnapshot,
+  ProviderStreamEvent,
   ProviderChatMessage,
   ToolCall,
   ToolChoice,
@@ -70,18 +71,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       if (request.operation === "STRUCTURED" && parameters.response_format === undefined) {
         parameters.response_format = { type: "json_object" };
       }
-      const envelope = await this.request("chat/completions", {
-        model: request.model,
-        messages: request.messages.map(toWireMessage),
-        ...parameters,
-        ...(request.tools?.length ? {
-          tools: request.tools.map((tool) => ({
-            type: "function",
-            function: { name: tool.name, ...(tool.description ? { description: tool.description } : {}), parameters: tool.parameters },
-          })),
-          ...(request.toolChoice ? { tool_choice: toWireToolChoice(request.toolChoice) } : {}),
-        } : {}),
-      }, credential, request.signal);
+      const envelope = await this.request("chat/completions", chatBody(request, parameters), credential, request.signal);
       const response = envelope.payload;
       const choice = object(array(object(response).choices)[0]);
       const message = object(choice.message);
@@ -123,6 +113,41 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
 
   supports(operation: string): boolean {
     return this.operations.has(operation);
+  }
+
+  async stream(request: ProviderExecutionRequest, credential: string): Promise<AsyncGenerator<ProviderStreamEvent, void>> {
+    if (this.options.authenticationType !== "NONE" && !credential.trim()) throw new Error("PROVIDER_CREDENTIAL_MISSING");
+    if (request.operation !== "CHAT") throw new Error("PROVIDER_OPERATION_UNSUPPORTED");
+    if (!request.messages?.length) throw new Error("PROVIDER_MESSAGES_REQUIRED");
+    const body = { ...chatBody(request, { ...request.parameters }), stream: true, stream_options: { include_usage: true } };
+    const url = new URL(`${this.baseUrl.toString().replace(/\/$/, "")}/chat/completions`);
+    let destination: string;
+    try {
+      destination = (await resolveSafeProviderDestination(url, this.resolveHost, this.options.allowLocal === true))[0]!;
+    } catch (error) {
+      if (error instanceof Error && error.message === "PROVIDER_DESTINATION_NOT_ALLOWED") throw error;
+      throw new Error("PROVIDER_DNS_RESOLUTION_FAILED");
+    }
+    const headers = {
+      ...this.options.customHeaders,
+      ...(this.options.authenticationType === "NONE" ? {} : { authorization: `Bearer ${credential}` }),
+      "content-type": "application/json",
+      accept: "text/event-stream",
+    };
+    let opened: { status: number; chunks: AsyncIterable<Buffer | Uint8Array>; close(): void };
+    try {
+      opened = this.fetcher
+        ? await openFetchStream(this.fetcher, url, headers, JSON.stringify(body), request.signal)
+        : await openPinnedStream(url, destination, headers, JSON.stringify(body), request.signal, this.timeoutMs);
+    } catch (error) {
+      if (request.signal?.aborted) throw new Error("PROVIDER_TIMEOUT");
+      throw new Error("PROVIDER_NETWORK_ERROR", { cause: error });
+    }
+    if (opened.status < 200 || opened.status >= 300) {
+      opened.close();
+      throw new Error(statusErrorCode(opened.status));
+    }
+    return readChatStream(opened, request.signal);
   }
 
   async discoverModels(credential: string, signal?: AbortSignal): Promise<string[]> {
@@ -188,16 +213,7 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
       throw new Error("PROVIDER_NETWORK_ERROR", { cause: error });
     }
 
-    if (status < 200 || status >= 300) {
-      const statusCode = status === 401 || status === 403
-        ? "PROVIDER_AUTHENTICATION_FAILED"
-        : status === 429
-          ? "PROVIDER_RATE_LIMITED"
-          : status >= 500
-            ? "PROVIDER_UPSTREAM_UNAVAILABLE"
-            : "PROVIDER_REQUEST_REJECTED";
-      throw new Error(statusCode);
-    }
+    if (status < 200 || status >= 300) throw new Error(statusErrorCode(status));
 
     let parsed: unknown;
     try {
@@ -208,6 +224,144 @@ export class OpenAICompatibleAdapter implements ProviderAdapter {
     if (!isRecord(parsed)) throw new Error("PROVIDER_RESPONSE_INVALID");
     return { payload: parsed, headers: responseHeaders };
   }
+}
+
+function statusErrorCode(status: number): string {
+  return status === 401 || status === 403
+    ? "PROVIDER_AUTHENTICATION_FAILED"
+    : status === 429
+      ? "PROVIDER_RATE_LIMITED"
+      : status >= 500
+        ? "PROVIDER_UPSTREAM_UNAVAILABLE"
+        : "PROVIDER_REQUEST_REJECTED";
+}
+
+function chatBody(request: ProviderExecutionRequest, parameters: Record<string, unknown>): Record<string, unknown> {
+  if (request.operation === "STRUCTURED" && parameters.response_format === undefined) {
+    parameters.response_format = { type: "json_object" };
+  }
+  return {
+    model: request.model,
+    messages: (request.messages ?? []).map(toWireMessage),
+    ...parameters,
+    ...(request.tools?.length ? {
+      tools: request.tools.map((tool) => ({
+        type: "function",
+        function: { name: tool.name, ...(tool.description ? { description: tool.description } : {}), parameters: tool.parameters },
+      })),
+      ...(request.toolChoice ? { tool_choice: toWireToolChoice(request.toolChoice) } : {}),
+    } : {}),
+  };
+}
+
+const TOOL_NAME = /^[a-zA-Z0-9_.-]{1,64}$/;
+const MAX_STREAM_BYTES = 64 * 1024 * 1024;
+const MAX_STREAM_LINE = 1024 * 1024;
+
+type OpenedStream = { status: number; chunks: AsyncIterable<Buffer | Uint8Array>; close(): void };
+
+async function openFetchStream(fetcher: FetchLike, url: URL, headers: Record<string, string>, body: string, signal: AbortSignal | undefined): Promise<OpenedStream> {
+  const response = await fetcher(url, { method: "POST", redirect: "error", headers, body, ...(signal ? { signal } : {}) });
+  const reader = response.body?.getReader();
+  return {
+    status: response.status,
+    close: () => { void reader?.cancel().catch(() => undefined); },
+    chunks: (async function* () {
+      if (!reader) return;
+      for (;;) {
+        const next = await reader.read();
+        if (next.done) return;
+        yield next.value;
+      }
+    })(),
+  };
+}
+
+/** Same destination pinning as requestPinnedDestination, but resolves on response headers and exposes the body as a stream. */
+export async function openPinnedStream(
+  url: URL, address: string, headers: Record<string, string>, body: string, signal: AbortSignal | undefined, idleTimeoutMs: number,
+): Promise<OpenedStream> {
+  const request = url.protocol === "https:" ? httpsRequest : httpRequest;
+  const pinnedLookup: LookupFunction = (_hostname, options, callback) => {
+    const family = isIP(address);
+    if (options.all) callback(null, [{ address, family }]);
+    else callback(null, address, family);
+  };
+  return await new Promise((resolve, reject) => {
+    const outgoing = request(url, { method: "POST", headers, lookup: pinnedLookup, agent: false, ...(signal ? { signal } : {}), timeout: idleTimeoutMs }, (incoming) => {
+      incoming.on("error", () => undefined);
+      resolve({ status: incoming.statusCode ?? 0, chunks: incoming, close: () => incoming.destroy() });
+    });
+    outgoing.once("error", reject);
+    // Socket inactivity timeout: a stream may run long, but it may not go silent.
+    outgoing.once("timeout", () => outgoing.destroy(new Error("PROVIDER_TIMEOUT")));
+    outgoing.write(body);
+    outgoing.end();
+  });
+}
+
+async function* readChatStream(opened: OpenedStream, signal: AbortSignal | undefined): AsyncGenerator<ProviderStreamEvent, void> {
+  const decoder = new TextDecoder();
+  const invalidNames = new Set<number>();
+  let buffer = "";
+  let bytes = 0;
+  let finishReason: string | undefined;
+  let usage: ReturnType<typeof numericUsage>;
+  let finished = false;
+  const handle = (line: string): ProviderStreamEvent[] => {
+    if (!line.startsWith("data:")) return [];
+    const data = line.slice(5).trim();
+    if (!data) return [];
+    if (data === "[DONE]") { finished = true; return []; }
+    let parsed: unknown;
+    try { parsed = JSON.parse(data); } catch { throw new Error("PROVIDER_RESPONSE_INVALID"); }
+    if (!isRecord(parsed)) throw new Error("PROVIDER_RESPONSE_INVALID");
+    if (isRecord(parsed.error)) throw new Error("PROVIDER_UPSTREAM_UNAVAILABLE");
+    const found = numericUsage(object(parsed.usage));
+    if (found) usage = found;
+    const choice = object(array(parsed.choices)[0]);
+    const delta = object(choice.delta);
+    const events: ProviderStreamEvent[] = [];
+    if (typeof delta.content === "string" && delta.content) events.push({ type: "text", text: delta.content });
+    for (const raw of array(delta.tool_calls)) {
+      const call = object(raw);
+      const fn = object(call.function);
+      const index = typeof call.index === "number" && Number.isSafeInteger(call.index) && call.index >= 0 && call.index < 128 ? call.index : 0;
+      if (typeof fn.name === "string" && !TOOL_NAME.test(fn.name)) invalidNames.add(index);
+      if (invalidNames.has(index)) continue;
+      events.push({
+        type: "toolCallDelta", index,
+        ...(typeof call.id === "string" && call.id ? { id: call.id } : {}),
+        ...(typeof fn.name === "string" ? { name: fn.name } : {}),
+        ...(typeof fn.arguments === "string" ? { arguments: fn.arguments } : {}),
+      });
+    }
+    if (typeof choice.finish_reason === "string") { finishReason = choice.finish_reason; finished = true; }
+    return events;
+  };
+  try {
+    for await (const chunk of opened.chunks) {
+      bytes += chunk.length;
+      if (bytes > MAX_STREAM_BYTES) throw new Error("PROVIDER_RESPONSE_TOO_LARGE");
+      buffer += decoder.decode(chunk, { stream: true });
+      let newline: number;
+      while ((newline = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, newline).replace(/\r$/, "");
+        buffer = buffer.slice(newline + 1);
+        for (const event of handle(line)) yield event;
+      }
+      if (buffer.length > MAX_STREAM_LINE) throw new Error("PROVIDER_RESPONSE_TOO_LARGE");
+    }
+    if (buffer.trim()) for (const event of handle(buffer.replace(/\r$/, ""))) yield event;
+  } catch (error) {
+    if (signal?.aborted) throw new Error("PROVIDER_TIMEOUT");
+    if (error instanceof Error && error.message.startsWith("PROVIDER_")) throw error;
+    throw new Error("PROVIDER_NETWORK_ERROR", { cause: error });
+  } finally {
+    opened.close();
+  }
+  if (!finished) throw new Error("PROVIDER_STREAM_TRUNCATED");
+  yield { type: "done", ...(finishReason ? { finishReason } : {}), ...(usage ? { usage } : {}) };
 }
 
 export async function resolveSafeProviderDestination(
