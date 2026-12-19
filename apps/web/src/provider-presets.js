@@ -379,6 +379,13 @@ const basePresets = Object.freeze([
 // FREE_NO_PAYMENT = key works without payment or credit; usage limits are listed in summary.
 // These are informational: the runtime still blocks limited-free models until a quota ledger exists.
 const freeTierRecords = {
+  groq: {
+    status: "FREE_NO_PAYMENT",
+    summary: "A Free tier exists; a payment method is only required to upgrade to the Developer plan. Free-tier limits are per model and are not stated clearly in the docs.",
+    conditions: "Exact free-tier numbers were not readable; check console settings for current limits.",
+    verifiedAt: "2026-12-20",
+    sourceUrl: "https://console.groq.com/docs/billing-faqs",
+  },
   "google-ai-studio": {
     status: "FREE_NO_PAYMENT",
     summary: "Gemini 2.5 Pro/Flash/Flash-Lite, Gemini 3 Flash preview and Gemma 4 list free input and output; rate limits are on a separate page.",
