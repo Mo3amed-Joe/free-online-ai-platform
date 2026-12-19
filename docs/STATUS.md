@@ -24,7 +24,7 @@ Do not advertise this repository as production-ready or publish a stable release
 - Model registry/health/evaluation metadata and constrained model-selection scoring.
 - Agent registry/versioning/evaluation and model-only workflow execution with database-backed leases/fencing.
 - Linux paired Runtime foundations, workspace operations and explicitly approved Bubblewrap process execution.
-- Docker-free npm CLI (`free-ai`, `packages/cli`): bundles the API, web console and migrations; manages install, supervised start/stop/restart/status, update with pre-update backup and application-file rollback, doctor, logs, config, backup/restore and uninstall. Implemented but not yet published to npm or verified on clean Linux/macOS/Windows machines; the API start path and migrations were not run in the review environment (Prisma engine downloads were blocked).
+- npm CLI (`free-ai`, `packages/cli`): bundles the API, web console and migrations; manages install, supervised start/stop/restart/status, update with pre-update backup and application-file rollback, doctor, logs, config, backup/restore and uninstall. Implemented but not yet published to npm or verified on clean Linux/macOS/Windows machines; the API start path and migrations were not run in the review environment (Prisma engine downloads were blocked).
 - Electron desktop shell and Windows NSIS, macOS DMG/ZIP and Linux AppImage/DEB/RPM build targets. PR #45's three desktop package jobs passed; outputs are unsigned CI artifacts, not certified installers.
 
 ## Confirmed limitations and release blockers
@@ -72,7 +72,7 @@ The npm package is not published, and no stable end-user installer is available 
 
 ## Repository hygiene and validation policy
 
-Repository cleanup (December 2026): Docker files and non-feature documentation were removed at the owner's direction; only this status record, the README and brand/diagram assets remain under `docs/`. The tree has no automated test files; the owner removed them deliberately, so regression risk is unmitigated and must be treated as a release blocker for production use.
+Repository cleanup (December 2026): Legacy container tooling and non-feature documentation were removed at the owner's direction; only this status record, the README and brand/diagram assets remain under `docs/`. The tree has no automated test files; the owner removed them deliberately, so regression risk is unmitigated and must be treated as a release blocker for production use.
 
 ## npm first-stable-release policy
 
@@ -80,7 +80,7 @@ The selected path is **first stable release**, not a public bootstrap/prerelease
 
 ## Required closure gates
 
-1. Verify the Docker-free CLI end to end on clean Linux, macOS and Windows hosts (install, start, update, rollback, uninstall) against a real PostgreSQL server.
+1. Verify the CLI end to end on clean Linux, macOS and Windows hosts (install, start, update, rollback, uninstall) against a real PostgreSQL server.
 2. Complete the persistent atomic quota ledger and integrate reservation, settlement, idempotency, cancellation and reconciliation into every provider request.
 3. Implement and verify dedicated connector adapters and truthful per-model free/trial/paid/unknown/self-hosted eligibility.
 4. Complete required streaming and coding-client protocol adapters.

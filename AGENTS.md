@@ -12,5 +12,5 @@ Follow `README.md` and `docs/STATUS.md` (the current feature and limitation reco
 The detailed specification and ADR documents were removed by the owner; the code and
 `docs/STATUS.md` are the source of truth. Do not reintroduce specification documents
 without approval.
-Distribution and operation are npm-only (`packages/cli`, command `free-ai`); Docker is not used.
+Distribution and operation are npm-only (`packages/cli`, command `free-ai`).
 Do not download models, activate providers, or start services without explicit approval.
