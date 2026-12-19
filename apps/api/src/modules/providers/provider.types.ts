@@ -12,6 +12,7 @@ export interface ProviderRecord {
   billingMode: "FREE" | "FREE_LIMITED" | "FREE_TRIAL" | "CREDITS" | "PAY_PER_TOKEN" | "PAY_PER_REQUEST" | "SUBSCRIPTION" | "SELF_HOSTED" | "UNKNOWN";
   freeTierStatus: "VERIFIED_FREE" | "VERIFIED_LIMITED" | "TRIAL" | "PAID" | "UNKNOWN";
   timeoutMs: number;
+  apiVersion?: string | null;
   secretReference: string;
   providerType: string;
   authenticationType: "BEARER" | "NONE";
@@ -28,6 +29,8 @@ export interface ProviderModelRecord {
   freeTierStatus: ProviderRecord["freeTierStatus"];
   contextWindow: number | null;
   maxOutputTokens: number | null;
+  inputPricePerMillion: number | null;
+  outputPricePerMillion: number | null;
 }
 
 export interface ProviderRequestScope {

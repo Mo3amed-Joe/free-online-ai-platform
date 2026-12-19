@@ -1,5 +1,6 @@
 import { ModelSelectionRequestSchema } from "./model.schemas";
 import type { ModelRecord, ModelRepository } from "./model.types";
+import { modelTier } from "../providers/model-tier";
 
 export interface ModelSelectionResult {
   model: ModelRecord;
@@ -30,11 +31,10 @@ export class ModelSelectionService {
     const eligible = models.filter((model) => {
       if (!model.enabled) return false;
       if (model.availability !== "AVAILABLE") return false;
-      const verifiedFreeExecution = model.billingMode === "SELF_HOSTED" ||
-        (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE");
-      if (!verifiedFreeExecution) return false;
+      // Strict sections: a FREE request never sees PAID models and vice versa.
+      if (modelTier(model) !== request.tier) return false;
       if (request.requirePrivacyApproved && model.privacyApproved !== true) return false;
-      if (request.requireFree && model.billingMode !== "SELF_HOSTED" && ![
+      if (request.tier === "FREE" && request.requireFree && model.billingMode !== "SELF_HOSTED" && ![
         "VERIFIED_FREE",
       ].includes(model.freeTierStatus ?? "UNKNOWN")) return false;
       if (request.excludedModels.includes(model.key) ||

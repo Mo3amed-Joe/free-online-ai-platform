@@ -1,6 +1,7 @@
 import type { ProviderAdapter } from "./provider.types";
 import type { ProviderRecord } from "./provider.types";
 import { OpenAICompatibleAdapter } from "./openai-compatible.adapter";
+import { AnthropicMessagesAdapter, OpenAIResponsesAdapter } from "./native-chat.adapter";
 
 export class ProviderAdapterRegistry {
   private readonly adapters = new Map<string, ProviderAdapter>();
@@ -15,11 +16,19 @@ export class ProviderAdapterRegistry {
         authenticationType: provider.authenticationType,
         customHeaders: provider.customHeaders,
         allowLocal: provider.providerType === "LOCAL_OPENAI_COMPATIBLE",
+        // Paid providers get their configured timeout; free providers keep the strict 15 s default.
+        ...(provider.billingMode === "PAY_PER_TOKEN" ? { timeoutMs: provider.timeoutMs } : {}),
         ...(provider.key === "freellmapi" ? { modelDiscoveryQuery: { execution_status: "ready" } } : {}),
       },
     );
     this.registerFactory("OPENAI_COMPATIBLE", compatibleFactory);
     this.registerFactory("LOCAL_OPENAI_COMPATIBLE", compatibleFactory);
+    this.registerFactory("ANTHROPIC_MESSAGES", (provider) => new AnthropicMessagesAdapter(
+      provider.key, provider.baseUrl, provider.timeoutMs ?? undefined, provider.apiVersion ?? undefined,
+    ));
+    this.registerFactory("OPENAI_RESPONSES", (provider) => new OpenAIResponsesAdapter(
+      provider.key, provider.baseUrl, provider.timeoutMs ?? undefined,
+    ));
   }
 
   register(adapter: ProviderAdapter) {
