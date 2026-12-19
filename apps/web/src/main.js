@@ -603,7 +603,56 @@ async function renderProjectDetail(projectId) {
     aiForm.addEventListener("submit", (event) => executeProjectRequest(event, projectId));
     document.querySelector("#project-ai-model-select").addEventListener("change", updateProjectModelMark);
     void loadProjectExecutionModels();
+    renderProjectApiKeysPanel(projectId);
   } catch (error) { content.innerHTML = `<section class="panel loading-state error-state">${escapeHtml(error.message)}</section><button class="text-button" id="back-projects">${escapeHtml(t("backProjects"))}</button>`; document.querySelector("#back-projects").addEventListener("click", () => { activeProjectId = null; void renderProjects(); }); }
+}
+
+function renderProjectApiKeysPanel(projectId) {
+  const base = `${API_BASE.replace(/\/+$/, "")}/v1`;
+  content.insertAdjacentHTML("beforeend", `<section class="panel tasks-panel" id="project-keys-panel"><div class="panel-heading"><div><div class="eyebrow">Gateway</div><h2>API keys</h2></div><span class="policy-tag">Free models only</span></div><p class="panel-description">Use a key to call this project's free models from OpenAI-compatible and Anthropic-compatible tools. Base URL: <code>${escapeHtml(base)}</code>. Endpoints: <code>/chat/completions</code>, <code>/responses</code>, <code>/messages</code>, <code>/models</code>. A key is shown once, when it is created.</p><form class="inline-task-form" id="project-key-form"><input name="name" required minlength="1" maxlength="80" placeholder="Key name" /><input name="expiresInDays" type="number" min="1" max="365" step="1" placeholder="Expires in days (optional)" /><button class="primary-button" type="submit">＋ Create key</button></form><section class="provider-card hidden" id="project-key-secret" aria-live="polite"><strong>Copy this key now — it will not be shown again</strong><pre id="project-key-value"></pre><button class="text-button" type="button" id="project-key-copy">Copy</button></section><div class="task-list" id="project-key-list"></div></section>`);
+  const list = document.querySelector("#project-key-list");
+  const secretBox = document.querySelector("#project-key-secret");
+  const refresh = async () => {
+    try {
+      const result = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/api-keys`);
+      if (!list.isConnected) return;
+      const now = Date.now();
+      list.innerHTML = result.items.length ? result.items.map((item) => {
+        const state = item.revokedAt ? "Revoked" : item.expiresAt && new Date(item.expiresAt).getTime() <= now ? "Expired" : "Active";
+        const detail = `${state} · created ${new Date(item.createdAt).toLocaleDateString()}${item.expiresAt ? ` · expires ${new Date(item.expiresAt).toLocaleDateString()}` : ""}${item.lastUsedAt ? ` · last used ${new Date(item.lastUsedAt).toLocaleDateString()}` : ""}`;
+        return `<article class="task-row"><span class="task-marker">${state === "Active" ? "✓" : "·"}</span><span><strong>${escapeHtml(item.name)} <code>fai_…${escapeHtml(item.keyPrefix)}</code></strong><small>${escapeHtml(detail)}</small></span>${state === "Active" ? `<button class="text-button" type="button" data-revoke="${escapeHtml(item.id)}">Revoke</button>` : ""}</article>`;
+      }).join("") : `<p class="empty-task">No API keys yet.</p>`;
+    } catch (error) { if (list.isConnected) list.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+  };
+  list.addEventListener("click", async (event) => {
+    const id = event.target instanceof Element ? event.target.getAttribute("data-revoke") : null;
+    if (!id || !window.confirm("Revoke this key? Tools using it will stop working immediately.")) return;
+    try { await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" }); showToast("Key revoked"); await refresh(); }
+    catch (error) { showToast(error.message); }
+  });
+  document.querySelector("#project-key-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const body = { name: String(values.get("name") || "").trim() };
+    const days = String(values.get("expiresInDays") || "").trim();
+    if (days) body.expiresInDays = Number(days);
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      const created = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/api-keys`, { method: "POST", body });
+      document.querySelector("#project-key-value").textContent = created.key;
+      secretBox.classList.remove("hidden");
+      form.reset();
+      await refresh();
+    } catch (error) { showToast(error.message); }
+    finally { button.disabled = false; }
+  });
+  document.querySelector("#project-key-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(document.querySelector("#project-key-value").textContent || ""); showToast("Key copied"); }
+    catch { showToast("Copy failed — select the key and copy it manually"); }
+  });
+  void refresh();
 }
 
 async function loadProjectExecutionModels() {
