@@ -204,7 +204,7 @@ export const providerPresets = Object.freeze([
     freeTierStatus: "PAID",
   }),
   Object.freeze({
-    key: "openai",
+    key: "openai-responses",
     name: "OpenAI (paid, native Responses API)",
     providerType: "OPENAI_RESPONSES",
     baseUrl: "https://api.openai.com",
