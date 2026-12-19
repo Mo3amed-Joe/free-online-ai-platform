@@ -215,6 +215,129 @@ export function fromAnthropic(raw: unknown): CompatChat {
   return { requestedModel: String(raw.model), selection: parseModelSelector(raw.model), messages, tools, ...(toolChoice ? { toolChoice } : {}), parameters, stream: raw.stream === true };
 }
 
+const RESPONSES_IGNORED = new Set(["store", "include", "parallel_tool_calls", "reasoning", "prompt_cache_key", "metadata", "user", "service_tier", "safety_identifier", "truncation"]);
+
+function responseParts(content: unknown, where: string): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) throw invalid(`Invalid content in ${where}`);
+  return content.map((part) => {
+    if (isRecord(part) && (part.type === "input_text" || part.type === "output_text" || part.type === "text") && typeof part.text === "string") return part.text;
+    throw unsupported(`Non-text content in ${where}`);
+  }).join("");
+}
+
+/** OpenAI Responses API (used by Codex). Stateless only: the client resends the whole conversation. */
+export function fromResponses(raw: unknown): CompatChat {
+  if (!isRecord(raw)) throw invalid("Body must be a JSON object");
+  rejectIfPresent(raw, ["previous_response_id", "background", "conversation", "prompt"]);
+  if (isRecord(raw.text) && isRecord(raw.text.format) && raw.text.format.type !== undefined && raw.text.format.type !== "text") throw unsupported('Structured output ("text.format")');
+  const messages: CompatMessage[] = [];
+  if (typeof raw.instructions === "string" && raw.instructions) messages.push({ role: "system", content: raw.instructions });
+  const input = raw.input;
+  if (typeof input === "string") messages.push({ role: "user", content: input });
+  else if (Array.isArray(input) && input.length > 0 && input.length <= 1000) {
+    for (const item of input) {
+      if (!isRecord(item)) throw invalid("Invalid input item");
+      const type = item.type ?? "message";
+      if (type === "message") {
+        const role = item.role === "developer" ? "system" : item.role;
+        if (role !== "system" && role !== "user" && role !== "assistant") throw invalid("Invalid message role");
+        messages.push({ role, content: responseParts(item.content, "message") });
+      } else if (type === "function_call") {
+        if (typeof item.call_id !== "string" || !item.call_id || typeof item.arguments !== "string") throw invalid("Invalid function_call item");
+        const call: CompatToolCall = { id: item.call_id, name: checkedName(item.name, "tool"), arguments: item.arguments };
+        const last = messages[messages.length - 1];
+        if (last && last.role === "assistant" && last.toolCalls) last.toolCalls.push(call);
+        else messages.push({ role: "assistant", content: null, toolCalls: [call] });
+      } else if (type === "function_call_output") {
+        if (typeof item.call_id !== "string" || !item.call_id) throw invalid("Invalid function_call_output item");
+        const output = typeof item.output === "string" ? item.output : responseParts(item.output, "function_call_output");
+        messages.push({ role: "tool", content: output, toolCallId: item.call_id });
+      } else throw unsupported(`Input item "${String(type)}"`);
+    }
+  } else throw invalid("input must be a string or a non-empty array");
+  if (!messages.some((message) => message.role !== "system")) throw invalid("input has no conversation content");
+  const tools: CompatTool[] = [];
+  if (raw.tools !== undefined && raw.tools !== null) {
+    if (!Array.isArray(raw.tools)) throw invalid("tools must be an array");
+    checkedTools(raw.tools.length);
+    for (const tool of raw.tools) {
+      if (!isRecord(tool) || tool.type !== "function") throw unsupported("Non-function tools");
+      tools.push({
+        name: checkedName(tool.name, "tool"),
+        ...(typeof tool.description === "string" ? { description: tool.description } : {}),
+        parameters: checkedSchema(tool.parameters),
+      });
+    }
+  }
+  let toolChoice: CompatToolChoice | undefined;
+  const choice = raw.tool_choice;
+  if (choice !== undefined && choice !== null) {
+    if (choice === "auto" || choice === "none" || choice === "required") toolChoice = choice;
+    else if (isRecord(choice) && choice.type === "function") {
+      const name = checkedName(choice.name, "tool");
+      if (!tools.some((tool) => tool.name === name)) throw invalid("tool_choice names an unknown tool");
+      toolChoice = { name };
+    } else throw invalid("Invalid tool_choice");
+  }
+  for (const key of Object.keys(raw)) {
+    if (!["model", "input", "instructions", "tools", "tool_choice", "stream", "max_output_tokens", "temperature", "top_p", "text", "previous_response_id", "background", "conversation", "prompt"].includes(key) && !RESPONSES_IGNORED.has(key)) throw unsupported(`Parameter "${key}"`);
+  }
+  const parameters: Record<string, number> = {};
+  const limit = raw.max_output_tokens;
+  if (limit !== undefined && limit !== null) {
+    if (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit <= 0) throw invalid("max_output_tokens must be a positive integer");
+    parameters.max_tokens = limit;
+  }
+  numberParameter(raw, "temperature", parameters, 0, 2);
+  numberParameter(raw, "top_p", parameters, 0, 1);
+  return { requestedModel: String(raw.model), selection: parseModelSelector(raw.model), messages, tools, ...(toolChoice ? { toolChoice } : {}), parameters, stream: raw.stream === true };
+}
+
+function responsesOutput(id: string, outcome: CompatOutcome): Array<Record<string, unknown>> {
+  const output: Array<Record<string, unknown>> = [];
+  if (outcome.text || !outcome.toolCalls.length) {
+    output.push({ id: `msg_${id}`, type: "message", status: "completed", role: "assistant", content: [{ type: "output_text", text: outcome.text, annotations: [] }] });
+  }
+  outcome.toolCalls.forEach((call, index) => output.push({ id: `fc_${id}_${index}`, type: "function_call", status: "completed", call_id: call.id, name: call.name, arguments: call.arguments }));
+  return output;
+}
+const responsesUsage = (outcome: CompatOutcome) => ({ input_tokens: outcome.inputTokens, output_tokens: outcome.outputTokens, total_tokens: outcome.inputTokens + outcome.outputTokens });
+const responsesStatus = (outcome: CompatOutcome) => (outcome.finishReason === "length" && !outcome.toolCalls.length ? { status: "incomplete", incomplete_details: { reason: "max_output_tokens" } } : { status: "completed", incomplete_details: null });
+
+export function responsesResponse(id: string, created: number, model: string, outcome: CompatOutcome) {
+  return { id, object: "response", created_at: created, model, ...responsesStatus(outcome), error: null, output: responsesOutput(id, outcome), usage: responsesUsage(outcome) };
+}
+
+export function responsesStream(id: string, created: number, model: string, outcome: CompatOutcome): string[] {
+  let sequence = 0;
+  const event = (type: string, data: Record<string, unknown>) => sse(type, { type, sequence_number: sequence++, ...data });
+  const shell = { id, object: "response", created_at: created, model, error: null };
+  const final = responsesResponse(id, created, model, outcome);
+  const events = [
+    event("response.created", { response: { ...shell, status: "in_progress", output: [] } }),
+    event("response.in_progress", { response: { ...shell, status: "in_progress", output: [] } }),
+  ];
+  final.output.forEach((item, index) => {
+    if (item.type === "message") {
+      const part = (item.content as Array<{ text: string }>)[0]!;
+      events.push(event("response.output_item.added", { output_index: index, item: { ...item, status: "in_progress", content: [] } }));
+      events.push(event("response.content_part.added", { item_id: item.id, output_index: index, content_index: 0, part: { type: "output_text", text: "", annotations: [] } }));
+      if (part.text) events.push(event("response.output_text.delta", { item_id: item.id, output_index: index, content_index: 0, delta: part.text }));
+      events.push(event("response.output_text.done", { item_id: item.id, output_index: index, content_index: 0, text: part.text }));
+      events.push(event("response.content_part.done", { item_id: item.id, output_index: index, content_index: 0, part: { type: "output_text", text: part.text, annotations: [] } }));
+      events.push(event("response.output_item.done", { output_index: index, item }));
+    } else {
+      events.push(event("response.output_item.added", { output_index: index, item: { ...item, status: "in_progress", arguments: "" } }));
+      events.push(event("response.function_call_arguments.delta", { item_id: item.id, output_index: index, delta: item.arguments }));
+      events.push(event("response.function_call_arguments.done", { item_id: item.id, output_index: index, arguments: item.arguments }));
+      events.push(event("response.output_item.done", { output_index: index, item }));
+    }
+  });
+  events.push(event(final.status === "completed" ? "response.completed" : "response.incomplete", { response: final }));
+  return events;
+}
+
 export function outcomeText(output: unknown): string {
   if (typeof output === "string") return output;
   if (output === null || output === undefined) return "";
