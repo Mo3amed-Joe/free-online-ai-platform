@@ -447,10 +447,10 @@ const basePresets = Object.freeze([
 const freeTierRecords = {
   llm7: {
     status: "COMMUNITY_REPORTED",
-    summary: "Listed as a free API by community directories; no official pricing or limit statement was verified.",
-    conditions: "Unverified. The base URL comes from a community list, not the provider's documentation. Do not rely on it until checked against the provider's own pages.",
+    summary: "Listed as a free API by community directories. The provider's own homepage states no free access, limits, key requirement or base URL.",
+    conditions: "Unverified. The base URL comes from a community list. Do not rely on it until the provider documents it.",
     verifiedAt: "2026-12-20",
-    sourceUrl: "https://github.com/open-free-llm-api/awesome-freellm-apis",
+    sourceUrl: "https://llm7.io/",
   },
   modelscope: {
     status: "COMMUNITY_REPORTED",
@@ -460,18 +460,18 @@ const freeTierRecords = {
     sourceUrl: "https://github.com/open-free-llm-api/awesome-freellm-apis",
   },
   kilo: {
-    status: "COMMUNITY_REPORTED",
-    summary: "Listed as a free API by community directories; no official pricing or limit statement was verified.",
-    conditions: "Unverified. The base URL comes from a community list, not the provider's documentation. Do not rely on it until checked against the provider's own pages.",
+    status: "FREE_NO_PAYMENT",
+    summary: "The gateway page lists a $0/forever free tier with access to 'default free models' and bring-your-own-key support.",
+    conditions: "The page names no free models and states no usage limits, and does not say whether a key is required for free models. Limits must be confirmed with the provider before entering quotas.",
     verifiedAt: "2026-12-20",
-    sourceUrl: "https://github.com/open-free-llm-api/awesome-freellm-apis",
+    sourceUrl: "https://kilo.ai/gateway",
   },
   "aion-labs": {
-    status: "COMMUNITY_REPORTED",
-    summary: "Listed as a free API by community directories; no official pricing or limit statement was verified.",
-    conditions: "Unverified. The base URL comes from a community list, not the provider's documentation. Do not rely on it until checked against the provider's own pages.",
+    status: "NOT_FREE_WITHOUT_PAYMENT_METHOD",
+    summary: "The site lists a free tier with a daily token allowance for the API, but a payment card must be verified to activate it (stated as never charged). The allowance size is not published on the page.",
+    conditions: "Paid prices apply beyond the allowance. Rate limits are on a separate docs page that was not read.",
     verifiedAt: "2026-12-20",
-    sourceUrl: "https://github.com/open-free-llm-api/awesome-freellm-apis",
+    sourceUrl: "https://www.aionlabs.ai/",
   },
   "nvidia-nim": {
     status: "FREE_NO_PAYMENT",
@@ -496,8 +496,8 @@ const freeTierRecords = {
   },
   siliconflow: {
     status: "COMMUNITY_REPORTED",
-    summary: "The rate-limit page says free models exist (for example DeepSeek-R1/V3 at 30 requests/hour) but does not list which models are free.",
-    conditions: "Check the provider's models page for the current free list.",
+    summary: "The rate-limit page says some free models exist but gives no limits for them and does not list which ones; paid tiers start at 1,000 requests/min and 40,000 tokens/min.",
+    conditions: "DeepSeek-R1 and DeepSeek-V3 are limited to 30 requests/hour for all users (100/day without identity verification); this is a cap, not a statement that they are free. Check the models page for the current free list.",
     verifiedAt: "2026-12-20",
     sourceUrl: "https://docs.siliconflow.com/en/userguide/rate-limits/rate-limit-and-upgradation",
   },
