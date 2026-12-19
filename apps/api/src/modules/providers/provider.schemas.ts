@@ -83,16 +83,37 @@ export const ProviderUpdateSchema = ProviderDefinitionFieldsSchema
     }
   });
 
+export const ToolCallSchema = z.object({
+  id: z.string().min(1).max(200),
+  name: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/),
+  arguments: z.string().max(200_000),
+}).strict();
+export const ToolDefinitionSchema = z.object({
+  name: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/),
+  description: z.string().max(10_000).optional(),
+  parameters: z.record(z.string(), z.unknown()),
+}).strict();
+export const ToolChoiceSchema = z.union([
+  z.enum(["auto", "none", "required"]),
+  z.object({ name: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/) }).strict(),
+]);
+export const ChatMessageSchema = z.object({
+  role: z.enum(["system", "user", "assistant", "tool"]),
+  content: z.unknown(),
+  toolCalls: z.array(ToolCallSchema).max(64).optional(),
+  toolCallId: z.string().min(1).max(200).optional(),
+});
+export const ToolsSchema = z.array(ToolDefinitionSchema).max(128);
+
 export const GatewayRequestSchema = z.object({
   providerKey: z.string().min(1),
   modelKey: z.string().min(1),
   operation: z.enum([
     "CHAT", "EMBEDDINGS", "IMAGE", "AUDIO", "STRUCTURED",
   ]),
-  messages: z.array(z.object({
-    role: z.enum(["system", "user", "assistant", "tool"]),
-    content: z.unknown(),
-  })).optional(),
+  messages: z.array(ChatMessageSchema).optional(),
+  tools: ToolsSchema.optional(),
+  toolChoice: ToolChoiceSchema.optional(),
   input: z.unknown().optional(),
   parameters: z.record(z.string(), z.unknown()).default({}),
   requestId: z.string().min(1),

@@ -94,6 +94,10 @@ export class UnifiedGatewayService {
     if (!acceptedCapabilities.some((capability) => model.capabilities.includes(capability))) {
       throw new Error("MODEL_CAPABILITY_MISMATCH");
     }
+    // Tool use needs a model verified for it; the check never relies on the model "probably" supporting tools.
+    const usesTools = Boolean(input.tools?.length) ||
+      Boolean(input.messages?.some((message) => message.toolCalls?.length || message.toolCallId));
+    if (usesTools && !model.capabilities.includes("TOOL_CALLING")) throw new Error("MODEL_CAPABILITY_MISMATCH");
     const outputLimit = input.parameters.max_tokens ?? input.parameters.max_completion_tokens;
     if (typeof outputLimit === "number" && model.maxOutputTokens !== null && outputLimit > model.maxOutputTokens) {
       throw new Error("MODEL_OUTPUT_LIMIT_EXCEEDED");
@@ -122,8 +126,12 @@ export class UnifiedGatewayService {
         ? { messages: input.messages.map((message) => ({
             role: message.role,
             content: message.content ?? null,
+            ...(message.toolCalls?.length ? { toolCalls: message.toolCalls } : {}),
+            ...(message.toolCallId ? { toolCallId: message.toolCallId } : {}),
           })) }
         : {}),
+      ...(input.tools?.length ? { tools: input.tools } : {}),
+      ...(input.tools?.length && input.toolChoice ? { toolChoice: input.toolChoice } : {}),
       ...(input.input !== undefined ? { input: input.input } : {}),
       parameters: input.parameters,
       requestId: input.requestId,
@@ -208,7 +216,8 @@ export class UnifiedGatewayService {
   }
 }
 
-function promptCharacters(input: { messages?: Array<{ content?: unknown }> | undefined; input?: unknown }): number {
+function promptCharacters(input: { messages?: Array<{ content?: unknown; toolCalls?: unknown }> | undefined; input?: unknown; tools?: unknown }): number {
   const measure = (value: unknown) => (typeof value === "string" ? value.length : (JSON.stringify(value ?? "") ?? "").length);
-  return (input.messages ?? []).reduce((sum, message) => sum + measure(message.content), 0) + measure(input.input);
+  return (input.messages ?? []).reduce((sum, message) => sum + measure(message.content) + measure(message.toolCalls ?? ""), 0) +
+    measure(input.input) + measure(input.tools ?? "");
 }
