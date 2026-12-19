@@ -53,6 +53,12 @@ export interface FreeLLMAPIUsageSnapshot {
   }>;
 }
 
+/** Incremental output of a streamed chat call. `done` is always the last event of a complete stream. */
+export type ProviderStreamEvent =
+  | { type: "text"; text: string }
+  | { type: "toolCallDelta"; index: number; id?: string; name?: string; arguments?: string }
+  | { type: "done"; finishReason?: string; usage?: ProviderExecutionResult["usage"] };
+
 export interface ProviderAdapter {
   readonly providerKey: string;
   supports(operation: string): boolean;
@@ -60,6 +66,14 @@ export interface ProviderAdapter {
     request: ProviderExecutionRequest,
     credential: string,
   ): Promise<ProviderExecutionResult>;
+  /**
+   * Optional true streaming for CHAT. Resolves once the upstream has accepted the request
+   * (so callers can still fall back to another model); errors after that surface while iterating.
+   */
+  stream?(
+    request: ProviderExecutionRequest,
+    credential: string,
+  ): Promise<AsyncGenerator<ProviderStreamEvent, void>>;
   discoverModels?(credential: string, signal?: AbortSignal): Promise<string[]>;
   getUsage?(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot>;
 }

@@ -309,35 +309,6 @@ export function responsesResponse(id: string, created: number, model: string, ou
   return { id, object: "response", created_at: created, model, ...responsesStatus(outcome), error: null, output: responsesOutput(id, outcome), usage: responsesUsage(outcome) };
 }
 
-export function responsesStream(id: string, created: number, model: string, outcome: CompatOutcome): string[] {
-  let sequence = 0;
-  const event = (type: string, data: Record<string, unknown>) => sse(type, { type, sequence_number: sequence++, ...data });
-  const shell = { id, object: "response", created_at: created, model, error: null };
-  const final = responsesResponse(id, created, model, outcome);
-  const events = [
-    event("response.created", { response: { ...shell, status: "in_progress", output: [] } }),
-    event("response.in_progress", { response: { ...shell, status: "in_progress", output: [] } }),
-  ];
-  final.output.forEach((item, index) => {
-    if (item.type === "message") {
-      const part = (item.content as Array<{ text: string }>)[0]!;
-      events.push(event("response.output_item.added", { output_index: index, item: { ...item, status: "in_progress", content: [] } }));
-      events.push(event("response.content_part.added", { item_id: item.id, output_index: index, content_index: 0, part: { type: "output_text", text: "", annotations: [] } }));
-      if (part.text) events.push(event("response.output_text.delta", { item_id: item.id, output_index: index, content_index: 0, delta: part.text }));
-      events.push(event("response.output_text.done", { item_id: item.id, output_index: index, content_index: 0, text: part.text }));
-      events.push(event("response.content_part.done", { item_id: item.id, output_index: index, content_index: 0, part: { type: "output_text", text: part.text, annotations: [] } }));
-      events.push(event("response.output_item.done", { output_index: index, item }));
-    } else {
-      events.push(event("response.output_item.added", { output_index: index, item: { ...item, status: "in_progress", arguments: "" } }));
-      events.push(event("response.function_call_arguments.delta", { item_id: item.id, output_index: index, delta: item.arguments }));
-      events.push(event("response.function_call_arguments.done", { item_id: item.id, output_index: index, arguments: item.arguments }));
-      events.push(event("response.output_item.done", { output_index: index, item }));
-    }
-  });
-  events.push(event(final.status === "completed" ? "response.completed" : "response.incomplete", { response: final }));
-  return events;
-}
-
 export function outcomeText(output: unknown): string {
   if (typeof output === "string") return output;
   if (output === null || output === undefined) return "";
@@ -368,19 +339,6 @@ export function openAIResponse(id: string, created: number, model: string, outco
   };
 }
 
-/** The platform completes the call first; the stream replays the finished answer in the expected event shape. */
-export function openAIStream(id: string, created: number, model: string, outcome: CompatOutcome): string[] {
-  const base = { id, object: "chat.completion.chunk", created, model };
-  const chunk = (delta: unknown, finish: string | null, extra: Record<string, unknown> = {}) => sse(undefined, { ...base, choices: [{ index: 0, delta, finish_reason: finish }], ...extra });
-  return [
-    chunk({ role: "assistant", content: "" }, null),
-    ...(outcome.text ? [chunk({ content: outcome.text }, null)] : []),
-    ...outcome.toolCalls.map((call, index) => chunk({ tool_calls: [{ index, id: call.id, type: "function", function: { name: call.name, arguments: call.arguments } }] }, null)),
-    chunk({}, openAIFinish(outcome), { usage: usageOf(outcome) }),
-    sse(undefined, "[DONE]"),
-  ];
-}
-
 export function anthropicResponse(id: string, model: string, outcome: CompatOutcome) {
   const content: unknown[] = [];
   if (outcome.text || !outcome.toolCalls.length) content.push({ type: "text", text: outcome.text });
@@ -392,26 +350,150 @@ export function anthropicResponse(id: string, model: string, outcome: CompatOutc
   };
 }
 
-export function anthropicStream(id: string, model: string, outcome: CompatOutcome): string[] {
-  const events = [
-    sse("message_start", { type: "message_start", message: { id, type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: outcome.inputTokens, output_tokens: 0 } } }),
-  ];
+/** Incremental stream encoders: provider events in, wire-format SSE chunks out. */
+export interface StreamFinal { finishReason?: string | undefined; usage?: { inputTokens?: number | undefined; outputTokens?: number | undefined } | undefined }
+export interface StreamEncoder {
+  start(): string[];
+  text(delta: string): string[];
+  toolDelta(delta: { index: number; id?: string | undefined; name?: string | undefined; arguments?: string | undefined }): string[];
+  end(final: StreamFinal): string[];
+  error(error: CompatError): string[];
+}
+const usageFrom = (final: StreamFinal) => ({ inputTokens: final.usage?.inputTokens ?? 0, outputTokens: final.usage?.outputTokens ?? 0 });
+
+export function openAIEncoder(id: string, created: number, model: string): StreamEncoder {
+  const base = { id, object: "chat.completion.chunk", created, model };
+  const chunk = (delta: unknown, finish: string | null, extra: Record<string, unknown> = {}) => sse(undefined, { ...base, choices: [{ index: 0, delta, finish_reason: finish }], ...extra });
+  let sawTool = false;
+  return {
+    start: () => [chunk({ role: "assistant", content: "" }, null)],
+    text: (delta) => [chunk({ content: delta }, null)],
+    toolDelta: (d) => {
+      sawTool = true;
+      const fn = { ...(d.name !== undefined ? { name: d.name } : {}), ...(d.arguments !== undefined ? { arguments: d.arguments } : d.id ? { arguments: "" } : {}) };
+      return [chunk({ tool_calls: [{ index: d.index, ...(d.id ? { id: d.id, type: "function" } : {}), function: fn }] }, null)];
+    },
+    end: (final) => {
+      const usage = usageFrom(final);
+      const finish = sawTool ? "tool_calls" : final.finishReason === "length" ? "length" : "stop";
+      return [chunk({}, finish, { usage: { prompt_tokens: usage.inputTokens, completion_tokens: usage.outputTokens, total_tokens: usage.inputTokens + usage.outputTokens } }), sse(undefined, "[DONE]")];
+    },
+    error: (error) => [sse(undefined, openAIErrorBody(error)), sse(undefined, "[DONE]")],
+  };
+}
+
+export function anthropicEncoder(id: string, model: string): StreamEncoder {
   let index = 0;
-  if (outcome.text || !outcome.toolCalls.length) {
-    events.push(sse("content_block_start", { type: "content_block_start", index, content_block: { type: "text", text: "" } }));
-    if (outcome.text) events.push(sse("content_block_delta", { type: "content_block_delta", index, delta: { type: "text_delta", text: outcome.text } }));
-    events.push(sse("content_block_stop", { type: "content_block_stop", index }));
-    index += 1;
-  }
-  for (const call of outcome.toolCalls) {
-    events.push(sse("content_block_start", { type: "content_block_start", index, content_block: { type: "tool_use", id: call.id, name: call.name, input: {} } }));
-    events.push(sse("content_block_delta", { type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(parseArguments(call.arguments)) } }));
-    events.push(sse("content_block_stop", { type: "content_block_stop", index }));
-    index += 1;
-  }
-  events.push(sse("message_delta", { type: "message_delta", delta: { stop_reason: anthropicStop(outcome), stop_sequence: null }, usage: { output_tokens: outcome.outputTokens } }));
-  events.push(sse("message_stop", { type: "message_stop" }));
-  return events;
+  let textOpen = false;
+  const tools = new Map<number, { id: string; name: string; args: string }>();
+  return {
+    start: () => [sse("message_start", { type: "message_start", message: { id, type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } } })],
+    text: (delta) => {
+      const out: string[] = [];
+      if (!textOpen) { out.push(sse("content_block_start", { type: "content_block_start", index, content_block: { type: "text", text: "" } })); textOpen = true; }
+      out.push(sse("content_block_delta", { type: "content_block_delta", index, delta: { type: "text_delta", text: delta } }));
+      return out;
+    },
+    // Tool arguments are collected and sent as one valid JSON block at the end, so a client never sees broken partial JSON.
+    toolDelta: (d) => {
+      const tool = tools.get(d.index) ?? { id: "", name: "", args: "" };
+      if (d.id) tool.id = d.id;
+      if (d.name && !tool.name) tool.name = d.name;
+      if (d.arguments) tool.args += d.arguments;
+      tools.set(d.index, tool);
+      return [];
+    },
+    end: (final) => {
+      const out: string[] = [];
+      const usage = usageFrom(final);
+      const calls = [...tools.entries()].sort((a, b) => a[0] - b[0]).map(([, tool], position) => ({ ...tool, id: tool.id || `toolu_${id}_${position}` })).filter((tool) => tool.name);
+      if (textOpen) { out.push(sse("content_block_stop", { type: "content_block_stop", index })); index += 1; }
+      else if (!calls.length) {
+        out.push(sse("content_block_start", { type: "content_block_start", index, content_block: { type: "text", text: "" } }));
+        out.push(sse("content_block_stop", { type: "content_block_stop", index }));
+        index += 1;
+      }
+      for (const call of calls) {
+        out.push(sse("content_block_start", { type: "content_block_start", index, content_block: { type: "tool_use", id: call.id, name: call.name, input: {} } }));
+        out.push(sse("content_block_delta", { type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(parseArguments(call.args)) } }));
+        out.push(sse("content_block_stop", { type: "content_block_stop", index }));
+        index += 1;
+      }
+      const stop = calls.length ? "tool_use" : final.finishReason === "length" || final.finishReason === "max_tokens" ? "max_tokens" : "end_turn";
+      out.push(sse("message_delta", { type: "message_delta", delta: { stop_reason: stop, stop_sequence: null }, usage: { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens } }));
+      out.push(sse("message_stop", { type: "message_stop" }));
+      return out;
+    },
+    error: (error) => [sse("error", anthropicErrorBody(error))],
+  };
+}
+
+export function responsesEncoder(id: string, created: number, model: string): StreamEncoder {
+  let sequence = 0;
+  const event = (type: string, data: Record<string, unknown>) => sse(type, { type, sequence_number: sequence++, ...data });
+  const shell = { id, object: "response", created_at: created, model, error: null };
+  let outputIndex = 0;
+  let message: { index: number; id: string; text: string } | null = null;
+  const tools = new Map<number, { index: number; itemId: string; callId: string; name: string; args: string }>();
+  const messageItem = (status: string) => ({ id: message!.id, type: "message", status, role: "assistant", content: status === "completed" ? [{ type: "output_text", text: message!.text, annotations: [] }] : [] });
+  const openMessage = (): string[] => {
+    message = { index: outputIndex++, id: `msg_${id}`, text: "" };
+    return [
+      event("response.output_item.added", { output_index: message.index, item: messageItem("in_progress") }),
+      event("response.content_part.added", { item_id: message.id, output_index: message.index, content_index: 0, part: { type: "output_text", text: "", annotations: [] } }),
+    ];
+  };
+  return {
+    start: () => [event("response.created", { response: { ...shell, status: "in_progress", output: [] } }), event("response.in_progress", { response: { ...shell, status: "in_progress", output: [] } })],
+    text: (delta) => {
+      const out = message ? [] : openMessage();
+      message!.text += delta;
+      out.push(event("response.output_text.delta", { item_id: message!.id, output_index: message!.index, content_index: 0, delta }));
+      return out;
+    },
+    toolDelta: (d) => {
+      const out: string[] = [];
+      let tool = tools.get(d.index);
+      if (!tool) {
+        if (!d.name) return out; // a call is announced only once its name is known
+        tool = { index: outputIndex++, itemId: `fc_${id}_${d.index}`, callId: d.id ?? `call_${id}_${d.index}`, name: d.name, args: "" };
+        tools.set(d.index, tool);
+        out.push(event("response.output_item.added", { output_index: tool.index, item: { id: tool.itemId, type: "function_call", status: "in_progress", call_id: tool.callId, name: tool.name, arguments: "" } }));
+      }
+      if (d.arguments) {
+        tool.args += d.arguments;
+        out.push(event("response.function_call_arguments.delta", { item_id: tool.itemId, output_index: tool.index, delta: d.arguments }));
+      }
+      return out;
+    },
+    end: (final) => {
+      const out: string[] = [];
+      const usage = usageFrom(final);
+      if (!message && tools.size === 0) out.push(...openMessage());
+      const output: Array<{ index: number; item: Record<string, unknown> }> = [];
+      if (message) {
+        out.push(event("response.output_text.done", { item_id: message.id, output_index: message.index, content_index: 0, text: message.text }));
+        out.push(event("response.content_part.done", { item_id: message.id, output_index: message.index, content_index: 0, part: { type: "output_text", text: message.text, annotations: [] } }));
+        out.push(event("response.output_item.done", { output_index: message.index, item: messageItem("completed") }));
+        output.push({ index: message.index, item: messageItem("completed") });
+      }
+      for (const tool of tools.values()) {
+        const item = { id: tool.itemId, type: "function_call", status: "completed", call_id: tool.callId, name: tool.name, arguments: tool.args };
+        out.push(event("response.function_call_arguments.done", { item_id: tool.itemId, output_index: tool.index, arguments: tool.args }));
+        out.push(event("response.output_item.done", { output_index: tool.index, item }));
+        output.push({ index: tool.index, item });
+      }
+      const incomplete = final.finishReason === "length" && tools.size === 0;
+      const response = {
+        ...shell, status: incomplete ? "incomplete" : "completed", incomplete_details: incomplete ? { reason: "max_output_tokens" } : null,
+        output: output.sort((a, b) => a.index - b.index).map((entry) => entry.item),
+        usage: { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, total_tokens: usage.inputTokens + usage.outputTokens },
+      };
+      out.push(event(incomplete ? "response.incomplete" : "response.completed", { response }));
+      return out;
+    },
+    error: (error) => [event("response.failed", { response: { ...shell, status: "failed", output: [], error: { code: error.code, message: error.message } } })],
+  };
 }
 
 export function openAIErrorBody(error: CompatError) {

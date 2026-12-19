@@ -352,6 +352,7 @@ async function route(request: IncomingMessage, response: ServerResponse, request
       await requireWorkflowProjectAccess({ tenantId: principal.tenantId, userId: principal.userId, projectId: principal.projectId } as never, principal.projectId, true);
     },
     execute: (raw, scope) => providerRouter.execute(raw, scope),
+    stream: (raw, scope, signal) => providerRouter.stream(raw, scope, signal),
     listModels: async (principal) => (await compatModels.listAvailable({ tenantId: principal.tenantId, projectId: principal.projectId }))
       .filter((model) => model.enabled && model.availability === "AVAILABLE" && modelTier(model) === "FREE")
       .map((model) => ({ providerKey: model.providerKey, key: model.key })),
