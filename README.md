@@ -170,7 +170,7 @@ Limits: prices are entered by you and not fetched; streaming and tool use are no
 
 Tools that speak the OpenAI or Anthropic chat protocol can use the platform as their model endpoint, so routing, free-quota enforcement and fallback happen in one place.
 
-1. Create a project API key: `POST /api/v1/projects/{projectId}/api-keys` with `{"name": "my tool"}` (optional `expiresInDays`, 1–365). The key (`fai_…`) is returned **once**; only its hash is stored. List with `GET`, revoke with `DELETE /api/v1/projects/{projectId}/api-keys/{id}`. At most 20 active keys per project.
+1. Create a project API key in the web console (project page, **API keys** panel), or with `POST /api/v1/projects/{projectId}/api-keys` with `{"name": "my tool"}` (optional `expiresInDays`, 1–365). The key (`fai_…`) is returned **once**; only its hash is stored. List with `GET`, revoke with `DELETE /api/v1/projects/{projectId}/api-keys/{id}`. At most 20 active keys per project.
 2. Point the tool at the API origin and send the key as `Authorization: Bearer <key>` or `x-api-key`:
    - OpenAI style: `POST /v1/chat/completions`, `GET /v1/models`.
    - Anthropic style: `POST /v1/messages` (`max_tokens` required).
