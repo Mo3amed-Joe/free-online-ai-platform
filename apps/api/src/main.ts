@@ -9,6 +9,9 @@ import { AuthenticationService } from "./modules/authentication/authentication.s
 import { ProjectService } from "./modules/projects/project.service";
 import { TasksService } from "./modules/projects/tasks.service";
 import { createProviderRuntime } from "./modules/providers/provider-runtime";
+import { GatewayApiKeyService } from "./modules/gateway-keys/gateway-api-key.service";
+import { handleCompat } from "./modules/compat/compat-gateway";
+import { modelTier } from "./modules/providers/model-tier";
 import { PrismaModelRepository } from "./modules/model-intelligence/prisma-model.repository";
 import { AuthorizationService } from "./modules/authorization/authorization.service";
 import { AgentRegistryService } from "./modules/agents/agent-registry.service";
@@ -35,6 +38,8 @@ const providers = providerRuntime.management;
 const modelRepository = new PrismaModelRepository();
 const modelSelection = providerRuntime.modelSelection;
 const providerRouter = providerRuntime.router;
+const gatewayKeys = new GatewayApiKeyService();
+const compatModels = new PrismaModelRepository();
 const authorization = new AuthorizationService();
 const agentRepository = new PrismaAgentRepository();
 const agentRegistry = new AgentRegistryService(agentRepository);
@@ -132,7 +137,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
   const code = message.split(":", 1)[0] || "INTERNAL_ERROR";
   const known: Record<string, number> = {
     UNAUTHENTICATED: 401, FORBIDDEN: 403, PROJECT_ACCESS_DENIED: 403,
-    PROJECT_NOT_FOUND: 404, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
+    PROJECT_NOT_FOUND: 404, API_KEY_NOT_FOUND: 404, API_KEY_LIMIT_REACHED: 409, API_KEY_NAME_INVALID: 400, API_KEY_EXPIRY_INVALID: 400, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
@@ -340,6 +345,18 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     }
     return;
   }
+  if (path.startsWith("/v1/") && await handleCompat(request, response, path, method, requestId, {
+    authenticate: (key) => gatewayKeys.authenticate(key),
+    authorize: async (principal) => {
+      await authorization.assertPermission(principal.tenantId, principal.userId, "execution.submit");
+      await requireWorkflowProjectAccess({ tenantId: principal.tenantId, userId: principal.userId, projectId: principal.projectId } as never, principal.projectId, true);
+    },
+    execute: (raw, scope) => providerRouter.execute(raw, scope),
+    listModels: async (principal) => (await compatModels.listAvailable({ tenantId: principal.tenantId, projectId: principal.projectId }))
+      .filter((model) => model.enabled && model.availability === "AVAILABLE" && modelTier(model) === "FREE")
+      .map((model) => ({ providerKey: model.providerKey, key: model.key })),
+    readJson: (incoming) => readJson(incoming),
+  })) return;
   if ((path === "/openapi.json" || path === "/api/v1/openapi.json") && method === "GET") {
     send(response, 200, openApi, requestId);
     return;
@@ -828,6 +845,20 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const selected = await modelSelection.select(input.selection, { tenantId: actor.tenantId, projectId: actor.projectId });
     send(response, 200, { providerKey: selected.model.providerKey, modelKey: selected.model.key, score: selected.score, reasons: selected.reasons }, requestId);
     return;
+  }
+  const projectApiKeysMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/api-keys(?:\/([0-9a-f-]{36}))?$/);
+  if (projectApiKeysMatch) {
+    const projectId = projectApiKeysMatch[1]!;
+    const keyId = projectApiKeysMatch[2];
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    await requireWorkflowProjectAccess(actor, projectId, true);
+    if (!keyId && method === "GET") { send(response, 200, { items: await gatewayKeys.list(actor, projectId) }, requestId); return; }
+    if (!keyId && method === "POST") {
+      const input = z.object({ name: z.string().min(1).max(80), expiresInDays: z.number().int().min(1).max(365).optional() }).strict().parse(await readJson(request));
+      send(response, 201, await gatewayKeys.create(actor, projectId, input), requestId);
+      return;
+    }
+    if (keyId && method === "DELETE") { await gatewayKeys.revoke(actor, projectId, keyId); send(response, 204, undefined, requestId); return; }
   }
   const projectAiExecutionMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/ai\/execute$/);
   if (projectAiExecutionMatch && method === "POST") {
