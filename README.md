@@ -31,15 +31,11 @@ Connect AI services you already have — direct provider APIs, hosted gateways, 
 - **Free-first safeguards:** paid, trial and unknown-cost offers must not be treated as free; no silent paid fallback.
 - **Credential protection:** provider secrets are stored server-side using the platform's encryption facilities.
 - **Governed execution foundations:** project, permission and approval controls are part of the platform design.
-- **Self-hosted operation:** installed and managed with one npm CLI (`free-ai`); PostgreSQL is the only external dependency. No Docker.
+- **Self-hosted operation:** installed and managed with one npm CLI (`free-ai`); PostgreSQL is the only external dependency.
 
 A provider preset or directory entry is not proof of a completed integration, a working credential, live model access or a free quota. Verify each connection and the provider's current terms.
 
 ## See how the platform fits together
-
-### Installation paths
-
-<p align="center"><img src="docs/images/installation-paths.svg" alt="Linux, macOS and Windows installation paths converge on the same local platform" width="100%"></p>
 
 ### AI provider and gateway connections
 
@@ -57,7 +53,7 @@ Provider marks are first-party visual identifiers, not official vendor logos. Co
 
 ## Quick start
 
-Requirements (Linux, macOS and Windows): **Node.js 22+**, **npm**, and a **PostgreSQL** server you control (local or remote). The CLI never installs PostgreSQL, never downloads AI models and never uses Docker.
+Requirements (Linux, macOS and Windows): **Node.js 22+**, **npm**, and a **PostgreSQL** server you control (local or remote). The CLI never installs PostgreSQL, never downloads AI models.
 
 ```bash
 npm install --global free-online-ai-platform   # not published yet; see "Current status"
@@ -142,7 +138,7 @@ The repository includes the brand banner, logo assets and architecture/installat
 ## Current status and important limits
 
 - **Release:** pre-release; no production certification or stable release.
-- **npm CLI:** the Docker-free CLI is implemented in `packages/cli` but not yet published or verified on a clean machine; install from source until the first release.
+- **npm CLI:** the CLI is implemented in `packages/cli` but not yet published or verified on a clean machine; install from source until the first release.
 - **Desktop:** packaging targets exist, but installers are not yet certified for end users.
 - **Provider integrations:** most catalog presets use generic compatibility paths; live vendor verification is not established.
 - **Runtime:** Linux-focused execution foundations; not a cross-platform native execution environment.

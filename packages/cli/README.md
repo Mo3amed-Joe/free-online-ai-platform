@@ -1,6 +1,6 @@
 # free-online-ai-platform (CLI: `free-ai`)
 
-Install, run, update and manage [Free Online AI Platform](https://github.com/online-life/free-online-ai-platform) from npm. One package contains the API, the web console, database migrations and the `free-ai` command. No Docker.
+Install, run, update and manage [Free Online AI Platform](https://github.com/online-life/free-online-ai-platform) from npm. One package contains the API, the web console, database migrations and the `free-ai` command.
 
 ```bash
 npm install --global free-online-ai-platform

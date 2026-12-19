@@ -5,7 +5,7 @@ This is a native Electron desktop shell for the local Free Online AI Platform in
 ## Prerequisites
 
 - Node.js 22 or newer with npm. The first-run bootstrap installs the `free-online-ai-platform` CLI into an application-owned per-user npm prefix (`npm_config_prefix`; no system-wide installation).
-- A PostgreSQL server you control. **Known gap:** the CLI no longer provisions a database (Docker was removed), so the desktop first-run flow cannot complete `free-ai install` on its own until a database-provisioning step is added to the shell. Until then, run `free-ai install --admin-database-url ...` once in a terminal, then use the desktop app to start and open the platform.
+- A PostgreSQL server you control. **Known gap:** the CLI no longer provisions a database, so the desktop first-run flow cannot complete `free-ai install` on its own until a database-provisioning step is added to the shell. Until then, run `free-ai install --admin-database-url ...` once in a terminal, then use the desktop app to start and open the platform.
 - The `free-online-ai-platform` package must be published to npm; it is not yet.
 
 Platform state lives in the CLI's per-user data directory (see the root README). The app discovers its URLs through `free-ai url` and `free-ai api-url` and only opens loopback addresses.
