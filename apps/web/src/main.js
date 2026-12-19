@@ -754,6 +754,16 @@ async function renderProviders() {
       }
       documentation.href = preset.documentationUrl;
       documentation.textContent = `Open ${preset.name} official API documentation`;
+      let freeTierNote = providerForm.querySelector(".provider-preset-free-tier");
+      if (!freeTierNote) {
+        freeTierNote = document.createElement("small");
+        freeTierNote.className = "provider-preset-free-tier";
+        documentation.after(freeTierNote);
+      }
+      const tier = preset.freeTier;
+      freeTierNote.textContent = tier
+        ? `${tier.status}: ${tier.summary} Conditions: ${tier.conditions} Verified ${tier.verifiedAt} from ${tier.sourceUrl}. Free tiers change; re-check before relying on it.`
+        : "Pricing and free-tier status are not verified for this preset.";
     });
     providerForm.addEventListener("submit", createProviderFromForm);
     section.querySelectorAll(".provider-edit-form").forEach((form) => form.addEventListener("submit", saveProviderSettings));
