@@ -166,6 +166,20 @@ Paid models (Anthropic via the native Messages API, OpenAI via the native Respon
 
 Limits: prices are entered by you and not fetched; streaming and tool use are not supported on the native adapters; in-flight reservations are tracked in memory (single API process).
 
+## Use the platform from other tools (OpenAI / Anthropic compatible)
+
+Tools that speak the OpenAI or Anthropic chat protocol can use the platform as their model endpoint, so routing, free-quota enforcement and fallback happen in one place.
+
+1. Create a project API key: `POST /api/v1/projects/{projectId}/api-keys` with `{"name": "my tool"}` (optional `expiresInDays`, 1–365). The key (`fai_…`) is returned **once**; only its hash is stored. List with `GET`, revoke with `DELETE /api/v1/projects/{projectId}/api-keys/{id}`. At most 20 active keys per project.
+2. Point the tool at the API origin and send the key as `Authorization: Bearer <key>` or `x-api-key`:
+   - OpenAI style: `POST /v1/chat/completions`, `GET /v1/models`.
+   - Anthropic style: `POST /v1/messages` (`max_tokens` required).
+3. `model` is `auto` (the router picks an eligible FREE model, with up to two fallbacks) or `provider/model` to pin one. Any other name is treated as `auto`.
+
+Every call is checked again against the key owner's permission and project role, runs in the project's scope, and is recorded in `provider_usage` like any other call. Requests run in the FREE tier only.
+
+**What is not supported yet** (requests that use it get a clear `400 unsupported_feature`, never a silent drop): tool/function calling, images and other non-text content, `n > 1`, `response_format`, stop sequences, the OpenAI Responses API and Anthropic token counting. Streaming is emulated: the platform completes the call first and then replays the answer as a stream. Because coding agents such as Claude Code, Codex and OpenCode depend on tool calling, they cannot run through this endpoint until tool-call pass-through is added; plain chat clients can.
+
 ## Limits
 
 - **Release:** pre-release; no production certification or stable release.

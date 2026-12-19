@@ -1140,3 +1140,22 @@ model RuntimeLog {
   @@index([tenantId, deviceId, createdAt])
   @@map("runtime_logs")
 }
+
+// Long-lived, project-scoped credentials for external tools that call the compatible endpoints.
+// Only a SHA-256 hash of the secret is stored. Foreign keys and row-level security live in the migration.
+model GatewayApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @db.Uuid
+  projectId  String
+  userId     String    @db.Uuid
+  name       String
+  keyPrefix  String
+  keyHash    String    @unique
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([tenantId, projectId, revokedAt])
+  @@map("gateway_api_keys")
+}
