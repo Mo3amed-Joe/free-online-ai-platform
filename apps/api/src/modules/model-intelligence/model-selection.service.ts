@@ -1,6 +1,6 @@
 import { ModelSelectionRequestSchema } from "./model.schemas";
 import type { ModelRecord, ModelRepository } from "./model.types";
-import { modelTier } from "../providers/model-tier";
+import { isQuotaLimited, modelTier } from "../providers/model-tier";
 
 export interface ModelSelectionResult {
   model: ModelRecord;
@@ -35,8 +35,10 @@ export class ModelSelectionService {
       if (modelTier(model) !== request.tier) return false;
       if (request.requirePrivacyApproved && model.privacyApproved !== true) return false;
       if (request.tier === "FREE" && request.requireFree && model.billingMode !== "SELF_HOSTED" && ![
-        "VERIFIED_FREE",
+        "VERIFIED_FREE", "VERIFIED_LIMITED",
       ].includes(model.freeTierStatus ?? "UNKNOWN")) return false;
+      // A limited-free model is routable only with a valid quota policy to enforce.
+      if (isQuotaLimited(model) && !model.quotaPolicy) return false;
       if (request.excludedModels.includes(model.key) ||
           (model.providerKey && request.excludedModels.includes(`${model.providerKey}:${model.key}`))) return false;
       if (request.providerKey && model.providerKey !== request.providerKey) return false;

@@ -19,6 +19,7 @@ export interface ModelRecord {
   inputPricePerMillion?: number | null;
   outputPricePerMillion?: number | null;
   privacyApproved?: boolean;
+  quotaPolicy?: import("../providers/model-tier").FreeQuotaPolicy | null;
 }
 
 export interface ModelRepository {

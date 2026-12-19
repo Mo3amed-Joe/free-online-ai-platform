@@ -8,7 +8,8 @@ import type {
 } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
 import { isLocalAggregatorProviderKey } from "./provider-ecosystem.schemas";
-import { actualCostUsd, modelTier, worstCaseCostUsd } from "./model-tier";
+import { actualCostUsd, isQuotaLimited, modelTier, parseQuotaPolicy, worstCaseCostUsd } from "./model-tier";
+import { DenyFreeQuotaGuard, type FreeQuotaGuard } from "./free-quota.guard";
 import { DenyPaidSpendGuard, type PaidSpendGuard } from "./paid-spend.guard";
 
 export interface GatewayUsageRecorder {
@@ -53,6 +54,7 @@ export class UnifiedGatewayService {
     private readonly usage: GatewayUsageRecorder,
     private readonly costPolicy: ProviderCostPolicy = new FreeOnlyProviderPolicy(),
     private readonly spendGuard: PaidSpendGuard = new DenyPaidSpendGuard(),
+    private readonly quotaGuard: FreeQuotaGuard = new DenyFreeQuotaGuard(),
   ) {}
 
   async execute(raw: unknown, scope: ProviderRequestScope, externalSignal?: AbortSignal): Promise<ProviderExecutionResult> {
@@ -107,6 +109,10 @@ export class UnifiedGatewayService {
       worstCase = worstCaseCostUsd({ promptCharacters: promptCharacters(input), maxOutputTokens: maxOutput, ...paidPrices });
     }
 
+    // A free offer with a documented limit runs only under an enforced, valid quota policy.
+    const quotaPolicy = isQuotaLimited(model) ? parseQuotaPolicy(model.rateLimits) : null;
+    if (isQuotaLimited(model) && !quotaPolicy) throw new Error("MODEL_QUOTA_POLICY_REQUIRED");
+
     const credential = await this.credentials.resolve(provider.secretReference, scope);
 
     const request: ProviderExecutionRequest = {
@@ -123,7 +129,23 @@ export class UnifiedGatewayService {
       requestId: input.requestId,
     };
 
-    const release = tier === "PAID" ? await this.spendGuard.reserve(scope, worstCase) : undefined;
+    const releaseQuota = quotaPolicy
+      ? await this.quotaGuard.reserve(scope, {
+          providerId: provider.id,
+          modelRowId: model.id,
+          policy: quotaPolicy,
+          estimatedTokens: Math.ceil(promptCharacters(input) / 4) +
+            (typeof outputLimit === "number" ? outputLimit : model.maxOutputTokens ?? 4096),
+        })
+      : undefined;
+    let releaseSpend: (() => void) | undefined;
+    try {
+      releaseSpend = tier === "PAID" ? await this.spendGuard.reserve(scope, worstCase) : undefined;
+    } catch (error) {
+      releaseQuota?.();
+      throw error;
+    }
+    const release = () => { releaseSpend?.(); releaseQuota?.(); };
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
@@ -157,7 +179,7 @@ export class UnifiedGatewayService {
             ? normalizedError.message
             : "UNKNOWN_ERROR",
         });
-      } finally { release?.(); }
+      } finally { release(); }
       throw normalizedError;
     } finally {
       clearTimeout(timeout);
@@ -181,7 +203,7 @@ export class UnifiedGatewayService {
         ...(result.usage ? { usage: result.usage } : {}),
         ...(result.routing ? { routing: result.routing } : {}),
       });
-    } finally { release?.(); }
+    } finally { release(); }
     return result;
   }
 }

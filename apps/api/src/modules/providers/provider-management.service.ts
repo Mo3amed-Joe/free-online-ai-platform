@@ -5,7 +5,7 @@ import { encryptSecret } from "../secrets/encryption";
 import { isLocalProviderEndpoint, ProviderDefinitionSchema, ProviderModelDefinitionSchema, ProviderUpdateSchema } from "./provider.schemas";
 import type { ProviderRecord, ProviderRequestScope } from "./provider.types";
 import { ProviderAdapterRegistry } from "./provider-adapter.registry";
-import { modelTier } from "./model-tier";
+import { isQuotaLimited, modelTier, parseQuotaPolicy } from "./model-tier";
 import { isLocalAggregatorProviderKey, mergeProviderModelMetadata, toLegacyOfferPolicy } from "./provider-ecosystem.schemas";
 import { SecretVaultService } from "../secrets/secret-vault.service";
 import { randomUUID } from "node:crypto";
@@ -431,6 +431,7 @@ export class ProviderManagementService {
           ? { outputPricePerMillion: input.outputPricePerMillion }
           : {}),
         privacyApproved: input.privacyApproved,
+        ...(input.quota ? { rateLimits: toPrismaJson({ quota: input.quota }) } : {}),
         ...(input.officialDocumentationUrl ? { officialDocumentationUrl: input.officialDocumentationUrl } : {}),
         metadata: toPrismaJson(modelMetadata),
         enabled: false,
@@ -450,6 +451,7 @@ export class ProviderManagementService {
         inputPricePerMillion: input.inputPricePerMillion ?? null,
         outputPricePerMillion: input.outputPricePerMillion ?? null,
         privacyApproved: input.privacyApproved,
+        ...(input.quota ? { rateLimits: toPrismaJson({ quota: input.quota }) } : {}),
         officialDocumentationUrl: input.officialDocumentationUrl ?? null,
         metadata: toPrismaJson(modelMetadata),
         enabled: false,
@@ -641,7 +643,11 @@ export class ProviderManagementService {
       const tier = modelTier(model);
       const freeVerified = tier === "FREE" &&
         !(model.billingMode === "SELF_HOSTED" && isLocalAggregatorProviderKey(model.provider.key));
-      if (model.billingMode === "FREE_LIMITED" || model.freeTierStatus === "VERIFIED_LIMITED") {
+      // A limited-free model can be enabled only with a valid quota policy for the gateway to enforce.
+      if (isQuotaLimited(model) && !parseQuotaPolicy(model.rateLimits)) {
+        throw new Error("MODEL_QUOTA_POLICY_REQUIRED");
+      }
+      if (model.billingMode === "FREE_LIMITED" && !isQuotaLimited(model)) {
         throw new Error("MODEL_QUOTA_ENFORCEMENT_UNAVAILABLE");
       }
       if (tier === "PAID") {
