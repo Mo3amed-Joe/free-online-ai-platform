@@ -231,6 +231,8 @@ Built in: 9 roles (orchestrator, planner, developer, reviewer, security-auditor,
 
 Execution: the Linux Runtime (`services/ai-runtime`, Bubblewrap sandbox, unprivileged) is now gated. Runtime jobs that write files, delete files or run commands no longer trust an `approved` flag from the request: the API asks the gate, answers `202 APPROVAL_REQUIRED` with an approval id, and queues the job only when you repeat the same request after approving it (single use). Limits: the existing workflow executor still refuses agents that declare tools, so agents do not yet run jobs themselves; windows and macOS have no native Runtime. Approving through the API needs a signed-in session with `execution.approve`; the terminal's interactive-only rule is a CLI safeguard, not an API restriction.
 
+**Agents asking for runtime work.** `POST /api/v1/projects/{projectId}/agents/{agentId}/jobs` with `{ "roleKey": "...", "job": { ... } }` queues a workspace job on behalf of an ACTIVE, evaluated agent. The agent must hold `roleKey`, and the gate checks that role (not `operator`) against `file.read`, `file.write`, `file.delete` or `command.run`; delete/command still need a recorded single-use user approval. Agents cannot request other job kinds. Limit: the workflow executor does not yet call this route by itself; an agent's request comes through the API or UI.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Mr. Joe. The license permits use, modification and redistribution subject to its terms and required notices; it does not grant rights to project trademarks or imply endorsement. See [NOTICE](NOTICE).

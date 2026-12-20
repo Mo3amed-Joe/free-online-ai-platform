@@ -23,8 +23,10 @@ export interface RuntimeActor {
 
 /** Job kinds that are governed actions; approval is enforced here, never trusted from the request payload. */
 const GOVERNED_JOBS: Record<string, string> = { WORKSPACE_WRITE: "file.write", WORKSPACE_DELETE: "file.delete", SANDBOX_PROCESS: "command.run" };
+/** Jobs an agent may request. Reads are governed too, so a role without file.read cannot read. */
+const AGENT_JOBS: Record<string, string> = { ...GOVERNED_JOBS, WORKSPACE_READ: "file.read", WORKSPACE_LIST: "file.read" };
 export interface JobGate {
-  authorize(c: { tenantId: string; projectId: string; userId: string; roleKey: string }, action: string, payload: unknown, summary: string): Promise<{ allowed: true } | { allowed: false; reason: string; approvalId?: string }>;
+  authorize(c: { tenantId: string; projectId: string; userId: string; roleKey: string; agentKey?: string }, action: string, payload: unknown, summary: string): Promise<{ allowed: true } | { allowed: false; reason: string; approvalId?: string }>;
 }
 
 export class RuntimeManagementService {
@@ -186,7 +188,8 @@ export class RuntimeManagementService {
     }));
   }
 
-  async enqueueJob(actor: RuntimeActor, raw: unknown) {
+  /** `identity` is set when an agent (not the signed-in user acting directly) asks for the work. */
+  async enqueueJob(actor: RuntimeActor, raw: unknown, identity?: { roleKey: string; agentKey: string }) {
     await this.requirePermission(actor, "execution.submit");
     const input = RuntimeJobCreateSchema.parse(raw);
     return withTenantTransaction(actor, async (tx) => {
@@ -212,19 +215,20 @@ export class RuntimeManagementService {
       // A client-supplied "approved" flag is never trusted. Governed kinds need a recorded, single-use user approval.
       const { approved: _ignored, ...requested } = input.payload;
       let payload: Record<string, unknown> = requested;
-      const action = GOVERNED_JOBS[input.kind];
+      const action = identity ? AGENT_JOBS[input.kind] : GOVERNED_JOBS[input.kind];
+      if (identity && !action) throw new Error("ACTION_DENIED:KIND_NOT_AVAILABLE_TO_AGENTS");
       if (action) {
         if (!this.gate) throw new Error("GOVERNANCE_UNAVAILABLE");
         const decision = await this.gate.authorize(
-          { tenantId: actor.tenantId, projectId: input.projectId, userId: actor.userId, roleKey: "operator" }, action,
+          { tenantId: actor.tenantId, projectId: input.projectId, userId: actor.userId, roleKey: identity?.roleKey ?? "operator", ...(identity ? { agentKey: identity.agentKey } : {}) }, action,
           { kind: input.kind, deviceId: input.deviceId, workspaceId: input.workspaceId, projectId: input.projectId, payload: requested },
-          `${input.kind} on workspace ${input.workspaceId}`
+          `${identity ? `agent ${identity.agentKey}: ` : ""}${input.kind} on workspace ${input.workspaceId}`
         );
         if (!decision.allowed) {
           if (decision.reason === "APPROVAL_REQUIRED") return { approvalRequired: true as const, approvalId: decision.approvalId ?? "" };
           throw new Error(`ACTION_DENIED:${decision.reason}`);
         }
-        if (input.kind !== "WORKSPACE_WRITE") payload = { ...requested, approved: true };
+        if (input.kind === "WORKSPACE_DELETE" || input.kind === "SANDBOX_PROCESS") payload = { ...requested, approved: true };
       }
       try {
         return await tx.runtimeJob.create({

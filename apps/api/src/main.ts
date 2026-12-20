@@ -933,6 +933,21 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     send(response, decision.allowed ? 200 : decision.reason === "APPROVAL_REQUIRED" ? 202 : 403, decision, requestId);
     return;
   }
+  const agentJobMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/agents\/([a-zA-Z0-9_-]+)\/jobs$/);
+  if (agentJobMatch && method === "POST") {
+    const projectId = agentJobMatch[1]!;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    await requireWorkflowProjectAccess(actor, projectId, true);
+    const input = z.object({ roleKey: z.string().regex(/^[a-z][a-z0-9._-]{2,63}$/), job: z.record(z.string(), z.unknown()) }).strict().parse(await readJson(request));
+    // Only an ACTIVE, evaluated agent may ask, and only as one of the roles it holds.
+    const agent = await agentRepository.findActiveDefinition(actor.tenantId, agentJobMatch[2]!);
+    if (!agent) throw new Error("AGENT_NOT_AVAILABLE");
+    if (!agent.definition.roles.includes(input.roleKey)) throw new Error("ACTION_DENIED:AGENT_DOES_NOT_HOLD_ROLE");
+    const queued = await runtimeManagement.enqueueJob(actor, { ...input.job, projectId }, { roleKey: input.roleKey, agentKey: agent.key });
+    await audit.record({ tenantId: actor.tenantId, actorUserId: actor.userId, action: "AGENT_JOB_REQUESTED", resourceType: "project", resourceId: projectId, metadata: { agent: agent.key, role: input.roleKey, outcome: "approvalRequired" in queued ? "APPROVAL_REQUIRED" : "QUEUED" } });
+    send(response, "approvalRequired" in queued ? 202 : 201, "approvalRequired" in queued ? { code: "APPROVAL_REQUIRED", approvalId: queued.approvalId, message: "Approve this action, then repeat the same request." } : queued, requestId);
+    return;
+  }
   const projectApiKeysMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/api-keys(?:\/([0-9a-f-]{36}))?$/);
   if (projectApiKeysMatch) {
     const projectId = projectApiKeysMatch[1]!;
