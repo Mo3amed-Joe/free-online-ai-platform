@@ -267,3 +267,4 @@ input,select,textarea{border-radius:9px}input:focus,select:focus,textarea:focus{
 .generated-mark.logo-mark{display:inline-grid;place-items:center;background:#f4f6fb;border:1px solid #dfe4ef;border-radius:12px;padding:7px;box-sizing:border-box}
 .generated-mark.logo-mark img{width:100%;height:100%;object-fit:contain;display:block}
 .public-hero h1{max-width:21ch;text-wrap:balance}.brand-wordmark{height:38px;width:auto}
+.public-hero h1{background:linear-gradient(100deg,#8b97ff 0%,#5b6af0 45%,#2fc9a4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;padding-bottom:.08em}.public-footer strong{background:linear-gradient(100deg,#8b97ff,#2fc9a4);-webkit-background-clip:text;background-clip:text;color:transparent}
