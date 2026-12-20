@@ -18,7 +18,7 @@ export const ProviderFreeTierStatusSchema = z.enum([
 const ProviderDefinitionFieldsSchema = z.object({
   key: z.string().min(2).max(100).regex(/^[a-z0-9._-]+$/),
   name: z.string().min(2).max(160),
-  providerType: z.enum(["OPENAI_COMPATIBLE", "LOCAL_OPENAI_COMPATIBLE"]),
+  providerType: z.enum(["OPENAI_COMPATIBLE", "LOCAL_OPENAI_COMPATIBLE", "ANTHROPIC_MESSAGES", "OPENAI_RESPONSES"]),
   baseUrl: z.string().url().superRefine((value, context) => {
     let url: URL;
     try {
@@ -28,7 +28,7 @@ const ProviderDefinitionFieldsSchema = z.object({
       return;
     }
     const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-    const localEndpoint = ["localhost", "127.0.0.1", "::1", "host.docker.internal"].includes(hostname);
+    const localEndpoint = ["localhost", "127.0.0.1", "::1"].includes(hostname);
     if (isIP(hostname) && !localEndpoint) {
       context.addIssue({ code: "custom", message: "Use a DNS provider hostname or explicit local endpoint" });
     }
@@ -54,7 +54,7 @@ const ProviderDefinitionFieldsSchema = z.object({
 export const ProviderDefinitionSchema = ProviderDefinitionFieldsSchema.superRefine((definition, context) => {
   const localEndpoint = isLocalProviderEndpoint(definition.baseUrl);
   if (definition.providerType === "LOCAL_OPENAI_COMPATIBLE" && !localEndpoint) {
-    context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
+    context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use a loopback address" });
   }
   if (localEndpoint && definition.providerType !== "LOCAL_OPENAI_COMPATIBLE") {
     context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local endpoints require an explicit local provider connector" });
@@ -65,7 +65,7 @@ export function isLocalProviderEndpoint(value: string): boolean {
   let url: URL;
   try { url = new URL(value); } catch { return false; }
   const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "::1" || hostname === "host.docker.internal") return true;
+  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "::1") return true;
   return isIP(hostname) === 4 && hostname.startsWith("127.");
 }
 
@@ -76,12 +76,34 @@ export const ProviderUpdateSchema = ProviderDefinitionFieldsSchema
   .superRefine((value, context) => {
     if (!Object.keys(value).length) context.addIssue({ code: "custom", message: "At least one provider field is required" });
     if (value.providerType === "LOCAL_OPENAI_COMPATIBLE" && value.baseUrl && !isLocalProviderEndpoint(value.baseUrl)) {
-      context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use loopback or the Docker host gateway" });
+      context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local provider endpoints must use a loopback address" });
     }
     if (value.providerType === "OPENAI_COMPATIBLE" && value.baseUrl && isLocalProviderEndpoint(value.baseUrl)) {
       context.addIssue({ code: "custom", path: ["baseUrl"], message: "Local endpoints require an explicit local provider connector" });
     }
   });
+
+export const ToolCallSchema = z.object({
+  id: z.string().min(1).max(200),
+  name: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/),
+  arguments: z.string().max(200_000),
+}).strict();
+export const ToolDefinitionSchema = z.object({
+  name: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/),
+  description: z.string().max(10_000).optional(),
+  parameters: z.record(z.string(), z.unknown()),
+}).strict();
+export const ToolChoiceSchema = z.union([
+  z.enum(["auto", "none", "required"]),
+  z.object({ name: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/) }).strict(),
+]);
+export const ChatMessageSchema = z.object({
+  role: z.enum(["system", "user", "assistant", "tool"]),
+  content: z.unknown(),
+  toolCalls: z.array(ToolCallSchema).max(64).optional(),
+  toolCallId: z.string().min(1).max(200).optional(),
+});
+export const ToolsSchema = z.array(ToolDefinitionSchema).max(128);
 
 export const GatewayRequestSchema = z.object({
   providerKey: z.string().min(1),
@@ -89,13 +111,13 @@ export const GatewayRequestSchema = z.object({
   operation: z.enum([
     "CHAT", "EMBEDDINGS", "IMAGE", "AUDIO", "STRUCTURED",
   ]),
-  messages: z.array(z.object({
-    role: z.enum(["system", "user", "assistant", "tool"]),
-    content: z.unknown(),
-  })).optional(),
+  messages: z.array(ChatMessageSchema).optional(),
+  tools: ToolsSchema.optional(),
+  toolChoice: ToolChoiceSchema.optional(),
   input: z.unknown().optional(),
   parameters: z.record(z.string(), z.unknown()).default({}),
   requestId: z.string().min(1),
+  tier: z.enum(["FREE", "PAID"]).default("FREE"),
 }).strict().superRefine((value, context) => {
   const maxTokens = value.parameters.max_tokens;
   const maxCompletionTokens = value.parameters.max_completion_tokens;
@@ -130,6 +152,13 @@ export const ProviderModelDefinitionSchema = z.object({
   features: z.record(z.string(), z.boolean()).default({}),
   billingMode: ProviderBillingModeSchema.default("UNKNOWN"),
   freeTierStatus: ProviderFreeTierStatusSchema.default("UNKNOWN"),
+  quota: z.object({
+    requestsPerMinute: z.number().int().positive().optional(),
+    requestsPerDay: z.number().int().positive().optional(),
+    requestsPerMonth: z.number().int().positive().optional(),
+    tokensPerDay: z.number().int().positive().optional(),
+    tokensPerMonth: z.number().int().positive().optional(),
+  }).strict().optional(),
   inputPricePerMillion: z.number().nonnegative().nullable().optional(),
   outputPricePerMillion: z.number().nonnegative().nullable().optional(),
   privacyApproved: z.boolean().default(false),

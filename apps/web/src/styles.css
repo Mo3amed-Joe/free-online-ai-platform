@@ -242,3 +242,25 @@ html[data-theme=light] .ecosystem-status.is-partial{color:#8c641b;background:#ff
 
 .ecosystem-commercial-state{margin-top:7px;padding-top:6px;border-top:1px solid var(--line);font-size:9px;line-height:1.5;color:var(--soft);overflow-wrap:anywhere}
 .ecosystem-commercial-state span{color:var(--muted)}
+
+/* Visual refresh v2 — "Aurora" palette: ink backgrounds, indigo primary, mint success accent */
+:root{--bg:#0b0f17;--side:#0f1420;--panel:#141a27;--panel2:#1b2333;--line:#263044;--muted:#8d99ae;--text:#eef2f9;--soft:#c0c9d8;--accent:#7f8cff;--accent2:#5f6df0;--green:#34d3a8;--red:#f2808a;--focus:#34d3a8;--radius-md:10px;--radius-lg:14px;--shadow:0 22px 60px #02050c80;--grad:linear-gradient(135deg,#7f8cff 0%,#5f6df0 55%,#34d3a8 130%)}
+html[data-theme=light]{--bg:#f5f7fb;--side:#ffffff;--panel:#ffffff;--panel2:#eef1f8;--line:#dde2ee;--muted:#667086;--text:#141a2b;--soft:#3f4a61;--accent:#4f5ce6;--accent2:#3f4bd0;--green:#0f9f7b;--red:#d34a58;--shadow:0 18px 44px #1a2a5018}
+body{background:radial-gradient(1100px 520px at 85% -8%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 70%),var(--bg)}
+.primary-button{background:var(--grad);color:#fff;border:0;font-weight:650;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform var(--motion-fast) ease,box-shadow var(--motion-fast) ease,filter var(--motion-fast) ease}
+.primary-button:hover{filter:brightness(1.07);transform:translateY(-1px)}.primary-button:active{transform:none}
+.secondary-button,.account-button{transition:border-color var(--motion-fast) ease,background-color var(--motion-fast) ease}
+.secondary-button:hover,.account-button:hover{border-color:var(--accent)}
+.panel,.public-card,.provider-card,.ecosystem-card{border-radius:var(--radius-lg);border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 55%,var(--panel)),var(--panel))}
+.public-card,.ecosystem-card{transition:transform var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease}
+.public-card:hover,.ecosystem-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:var(--shadow)}
+.nav a{border-radius:9px}.nav a.active,.nav a[aria-current=page]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+.public-header{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 82%,transparent)}
+.public-hero h1{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.public-hero .eyebrow,.eyebrow{color:var(--green)}
+input,select,textarea{border-radius:9px}input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.generated-mark{width:42px;height:42px;flex:none;display:inline-block;filter:drop-shadow(0 4px 10px #0006)}.generated-mark svg{width:100%;height:100%;display:block}
+.provider-preset-preview{display:block;margin-bottom:6px}.provider-preset-preview .generated-mark{width:34px;height:34px}
+::selection{background:color-mix(in srgb,var(--accent) 40%,transparent)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.public-card:hover,.ecosystem-card:hover,.primary-button:hover{transform:none}}
+.public-card-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}

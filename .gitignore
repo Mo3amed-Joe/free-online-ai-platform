@@ -71,3 +71,7 @@ secrets/
 release-artifacts/
 release-candidate/
 release-candidate-*/
+
+# CLI build payload (generated)
+packages/cli/app/
+packages/cli/prisma/

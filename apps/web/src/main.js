@@ -1,4 +1,4 @@
-import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
+import { providerIdentityRegistry, providerIdentity, providerMark, generatedMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
 import { providerDirectory, connectorDirectory, integrationDirectory } from "./ecosystem-catalog.js";
 
@@ -39,10 +39,10 @@ const extraCopy = {
   en: { signIn: "Sign in", signOut: "Sign out", account: "Account", logInTitle: "Sign in to Free Online AI Platform", tenantName: "Platform name", tenantSlug: "Platform URL name", username: "Username", password: "Password", continue: "Continue", cancel: "Cancel", creating: "Creating…", projectName: "Project name", projectKey: "Project key (e.g. NOVA)", description: "Description (optional)", create: "Create", loading: "Loading…", signInRequired: "Sign in to load your projects.", createTask: "Add task", taskTitle: "Task title", taskDescription: "Task description (optional)", backProjects: "← All projects", noProjects: "No projects yet. Create one to get started.", taskCount: "tasks", invalidCredentials: "Could not sign in. Check your platform ID and credentials.", requestFailed: "Request failed", taskCreated: "Task created", projectCreated: "Project created", workspaceId: "Platform ID", copyId: "Copy platform ID", providerCreate: "Save disabled provider", providerName: "Provider display name", providerKey: "Provider key", providerType: "Connector type", providerBaseUrl: "API base URL", providerApiKey: "API key (optional for local)", providerSaved: "Provider saved disabled. No external request was made.", tasks: "Tasks", apiOnline: "API connected", database: "Database", connected: "Connected", notConnected: "Not connected", retry: "Retry", tenantRequired: "Platform ID is required" },
 };
 Object.assign(extraCopy.en, { addModelMetadata: "Add model metadata", modelId: "Model ID", capabilitiesCsv: "Capabilities, comma separated", saveModel: "Save model", noEnabledModels: "No active models", modelsNeedHealth: "Models remain disabled until a provider has a verified health check and their billing and capabilities are reviewed.", modelMetadataSaved: "Model metadata saved disabled.", copied: "Copied" });
-Object.assign(extraCopy.en, { enableFreeModels: "Enable Free Models", enablePaidModels: "Enable Paid Models", paidSpendBlocked: "Paid visibility does not authorize spending. Paid execution remains disabled by platform policy.", modelPolicySaved: "Model visibility policy saved.", save: "Save" });
+Object.assign(extraCopy.en, { enableFreeModels: "Enable Free Models", enablePaidModels: "Enable Paid Models", paidSpendBlocked: "Paid models are a separate section and stay off by default. Paid calls run only when spending is authorized here and a monthly cost limit is set; each paid request is capped by that limit and its cost is recorded. A free request never falls back to a paid model.", modelPolicySaved: "Model visibility policy saved.", save: "Save" });
 Object.assign(extraCopy.en, { firstRunSetup: "Install Free Online AI Platform", bootstrapToken: "One-time installer token", bootstrapCreated: "Installation completed", bootstrapTokenInvalid: "The installer token is invalid or setup has already completed.", storeCredentials: "Store these generated credentials securely. They are shown once and cannot be recovered.", loginLink: "Continue to sign in", generatedPassword: "Generated owner password" });
 Object.assign(extraCopy.en, { testConnection: "Test connection and discover", enable: "Enable", disable: "Disable", loadModels: "Load models", connectionTestPassed: "Connection succeeded; discovered models", providerEnabled: "Provider enabled", providerDisabled: "Provider disabled", modelEnabled: "Model enabled", modelDisabled: "Model disabled", noModelsDiscovered: "No models discovered yet.", capabilitiesUnverified: "Capabilities unverified", inputPrice: "Input price / 1M tokens", outputPrice: "Output price / 1M tokens", contextWindow: "Context window", maxOutputTokens: "Max output tokens", documentationUrl: "Pricing/capability documentation URL", privacyReviewed: "I reviewed this model's privacy and data handling." });
-Object.assign(extraCopy.en, { platformPolicy: "Platform-wide policy", workspacePolicy: "Workspace policy", localModelsEnabled: "Enable local models", customProvidersEnabled: "Allow custom providers", automaticDiscovery: "Allow automatic discovery", automaticRefresh: "Allow automatic refresh", monthlyCostLimit: "Monthly cost limit (USD)", platformPolicySaved: "Platform policy saved." });
+Object.assign(extraCopy.en, { platformPolicy: "Platform-wide policy", workspacePolicy: "Workspace policy", localModelsEnabled: "Enable local models", customProvidersEnabled: "Allow custom providers", automaticDiscovery: "Allow automatic discovery", automaticRefresh: "Allow automatic refresh", monthlyCostLimit: "Monthly cost limit (USD, required for paid)", paidSpendingAuthorized: "Authorize paid spending (hard cap = monthly limit)", platformPolicySaved: "Platform policy saved." });
 Object.assign(extraCopy.en, { hide: "Hide", show: "Show", modelHidden: "Model hidden from selectors", modelShown: "Model shown in selectors" });
 Object.assign(extraCopy.en, { devices: "Connected devices", workspaces: "Workspaces", pairDevice: "Pair a device", pairingCode: "One-time pairing code", expires: "Expires", revoke: "Revoke", noDevices: "No devices paired.", noWorkspaces: "No workspace records.", workspaceBindingLimit: "To bind real files, configure FREEAI_WORKSPACE_BINDINGS_FILE on the paired Linux runtime with a private local alias-to-path file. Host paths remain local; this screen manages server-side permissions.", runtimeNeedsSignIn: "Sign in to manage local runtimes.", online: "Online", offline: "Offline", revoked: "Revoked", project: "Project", device: "Device", permissions: "Permissions", created: "Created", refresh: "Refresh" });
 Object.assign(extraCopy.en, { liveRecords: "Live records", emptyRecords: "No records yet", metricUnavailable: "Not available to this account", workspaceReady: "Your workspace is connected", workspaceReadyText: "Live project, agent, provider, and execution counts are shown from the platform API.", signInToView: "Sign in to view live data", configuredProviders: "Configured providers" });
@@ -220,18 +220,94 @@ async function renderAgents() {
   content.querySelector(".info-panel")?.remove();
   const section = content.querySelector(".section-status");
   if (!authState) { section.innerHTML = `<h2>${"Sign in to manage agents"}</h2><button class="primary-button" id="agent-sign-in">${escapeHtml(t("signIn"))}</button>`; section.querySelector("#agent-sign-in").addEventListener("click", () => openAuth("login")); return; }
-  section.innerHTML = `<button class="primary-button" id="agent-create-toggle">＋ ${"Create agent"}</button><form class="provider-create-form hidden" id="agent-create-form"><input name="key" required pattern="[a-z0-9._-]{2,100}" placeholder="${"Agent key"}"/><input name="name" required minlength="2" placeholder="${"Agent name"}"/><textarea name="systemInstructions" required placeholder="${"Instructions"}"></textarea><select name="capabilities" required><option value="PLANNING">PLANNING</option><option value="CODING">CODING</option><option value="RESEARCH">RESEARCH</option><option value="WRITING">WRITING</option><option value="ANALYSIS">ANALYSIS</option></select><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form><div id="agent-list"><p>${escapeHtml(t("loading"))}</p></div>`;
+  section.innerHTML = `<button class="primary-button" id="agent-create-toggle">＋ ${"Create agent"}</button><form class="provider-create-form hidden" id="agent-create-form"><input name="key" required pattern="[a-z0-9._-]{2,100}" placeholder="${"Agent key"}"/><input name="name" required minlength="2" placeholder="${"Agent name"}"/><textarea name="systemInstructions" required placeholder="${"Instructions"}"></textarea><select name="roles" id="agent-roles-select" multiple required size="4" aria-label="Roles"><option value="" disabled>Loading roles…</option></select><select name="capabilities" required><option value="PLANNING">PLANNING</option><option value="CODING">CODING</option><option value="RESEARCH">RESEARCH</option><option value="WRITING">WRITING</option><option value="ANALYSIS">ANALYSIS</option></select><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form><div id="agent-list"><p>${escapeHtml(t("loading"))}</p></div>`;
   section.querySelector("#agent-create-toggle").addEventListener("click", () => section.querySelector("#agent-create-form").classList.toggle("hidden"));
   section.querySelector("#agent-create-form").addEventListener("submit", async (event) => {
     event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form));
-    try { await apiRequest("/api/v1/agents", { method: "POST", body: { key: values.key, name: values.name, description: "", systemInstructions: values.systemInstructions, capabilities: [values.capabilities], allowedTools: [], inputSchema: {}, outputSchema: {}, configuration: {} } }); showToast("Agent created as draft"); await renderAgents(); }
+    const roles = [...form.querySelector("#agent-roles-select").selectedOptions].map((option) => option.value).filter(Boolean);
+    if (roles.length === 0) { showToast("Choose at least one role"); return; }
+    try { await apiRequest("/api/v1/agents", { method: "POST", body: { key: values.key, name: values.name, description: "", systemInstructions: values.systemInstructions, capabilities: [values.capabilities], roles, allowedTools: [], inputSchema: {}, outputSchema: {}, configuration: {} } }); showToast("Agent created as draft"); await renderAgents(); }
     catch (error) { showToast(error.message); }
   });
+  void renderCatalogPanel(section);
   try {
     const result = await apiRequest("/api/v1/agents");
     if (!section.isConnected) return;
     section.querySelector("#agent-list").innerHTML = result.items.length ? `<div class="provider-list">${result.items.map((agent) => `<article class="provider-card"><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.key)} · ${escapeHtml(agent.status)} · v${escapeHtml(agent.currentVersion)}</small><p>${escapeHtml((agent.capabilities ?? []).join(", "))}</p></article>`).join("")}</div>` : `<p>${"No agents are saved in this workspace."}</p>`;
   } catch (error) { if (section.isConnected) section.querySelector("#agent-list").innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+}
+
+async function renderCatalogPanel(section) {
+  section.insertAdjacentHTML("beforeend", `<section class="panel" id="catalog-panel"><div class="panel-heading"><div><div class="eyebrow">Governance</div><h2>Skills, roles and plugins</h2></div><span class="policy-tag">External and irreversible actions always wait for your approval</span></div><div id="catalog-body"><p>Loading…</p></div><details><summary>Install a plugin (JSON manifest, declarative only)</summary><form id="plugin-form"><textarea name="manifest" required rows="8" placeholder='{"schemaVersion":1,"key":"acme","name":"Acme","version":"1.0.0","skills":[],"roles":[]}'></textarea><button class="primary-button" type="submit">Install (disabled until you enable it)</button></form></details></section>`);
+  const body = section.querySelector("#catalog-body");
+  const load = async () => {
+    try {
+      const data = await apiRequest("/api/v1/catalog");
+      const select = document.querySelector("#agent-roles-select");
+      if (select) select.innerHTML = data.roles.map((role) => `<option value="${escapeHtml(role.key)}">${escapeHtml(role.name)} (${escapeHtml(role.key)})</option>`).join("");
+      if (!body.isConnected) return;
+      const risk = new Map(data.actions.map((action) => [action.key, action.risk]));
+      const chips = (actions) => actions.map((key) => `<code title="${escapeHtml(risk.get(key) || "")}">${escapeHtml(key)}${["EXTERNAL", "IRREVERSIBLE"].includes(risk.get(key)) ? " ⚑" : ""}</code>`).join(" ");
+      body.innerHTML = `<h3>Roles (${data.roles.length})</h3><div class="provider-list">${data.roles.map((role) => `<article class="provider-card"><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${escapeHtml(role.source)}${role.plugin ? ` · ${escapeHtml(role.plugin)}` : ""}</small><p>${escapeHtml(role.purpose)}</p><p>${chips(role.actions)}</p></article>`).join("")}</div><h3>Skills (${data.skills.length})</h3><div class="provider-list">${data.skills.map((skill) => `<article class="provider-card"><strong>${escapeHtml(skill.name)}</strong><small>${escapeHtml(skill.key)} · ${escapeHtml(skill.category)} · ${escapeHtml(skill.source)}</small><p>${chips(skill.actions)}</p></article>`).join("")}</div><h3>Plugins (${data.plugins.length})</h3>${data.plugins.length ? `<div class="provider-list">${data.plugins.map((plugin) => `<article class="provider-card"><strong>${escapeHtml(plugin.name || plugin.key)}</strong><small>${escapeHtml(plugin.key)} · ${escapeHtml(plugin.status)}${plugin.valid ? ` · v${escapeHtml(plugin.version)}` : " · invalid manifest"}</small><p>${escapeHtml(plugin.description || "")}</p><p>Needs approval each time: ${(plugin.approvalRequiredActions || []).map((key) => `<code>${escapeHtml(key)}</code>`).join(" ") || "nothing"}</p><button class="text-button" data-plugin-toggle="${escapeHtml(plugin.key)}" data-state="${escapeHtml(plugin.status)}">${plugin.status === "ENABLED" ? "Disable" : "Review and enable"}</button> <button class="text-button" data-plugin-remove="${escapeHtml(plugin.key)}">Remove</button></article>`).join("")}</div>` : `<p>No plugins installed.</p>`}`;
+    } catch (error) { if (body.isConnected) body.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+  };
+  body.addEventListener("click", async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const toggle = target?.getAttribute("data-plugin-toggle"); const remove = target?.getAttribute("data-plugin-remove");
+    try {
+      if (toggle) {
+        const enabling = target.getAttribute("data-state") !== "ENABLED";
+        if (enabling && !window.confirm(`Enable plugin '${toggle}'? It adds the skills and roles listed on its card. Actions marked as needing approval will still wait for you every time.`)) return;
+        await apiRequest(`/api/v1/catalog/plugins/${encodeURIComponent(toggle)}/${enabling ? "enable" : "disable"}`, { method: "POST", body: enabling ? { confirm: true } : {} });
+        showToast(enabling ? "Plugin enabled" : "Plugin disabled"); await load();
+      } else if (remove) {
+        if (!window.confirm(`Remove plugin '${remove}' from this workspace?`)) return;
+        await apiRequest(`/api/v1/catalog/plugins/${encodeURIComponent(remove)}`, { method: "DELETE" }); showToast("Plugin removed"); await load();
+      }
+    } catch (error) { showToast(error.message); }
+  });
+  section.querySelector("#plugin-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      const manifest = JSON.parse(String(new FormData(form).get("manifest") || ""));
+      await apiRequest("/api/v1/catalog/plugins", { method: "POST", body: manifest }); form.reset(); showToast("Plugin installed (disabled)"); await load();
+    } catch (error) { showToast(error instanceof SyntaxError ? "The manifest is not valid JSON" : error.message); }
+  });
+  void load();
+}
+
+function renderProjectGovernancePanel(projectId) {
+  content.insertAdjacentHTML("beforeend", `<section class="panel tasks-panel" id="project-governance-panel"><div class="panel-heading"><div><div class="eyebrow">Orchestrator</div><h2>Plan from one goal</h2></div><span class="policy-tag">Free models only · creates tasks · executes nothing</span></div><form id="plan-form"><textarea name="goal" required minlength="10" maxlength="8000" rows="3" placeholder="Describe the goal in your own words"></textarea><button class="primary-button" type="submit">Create plan</button></form><div id="plan-result"></div><div class="panel-heading"><div><div class="eyebrow">Approvals</div><h2>Waiting for your decision</h2></div></div><div id="approval-list"><p>Loading…</p></div></section>`);
+  const list = document.querySelector("#approval-list");
+  const refresh = async () => {
+    try {
+      const result = await apiRequest(`/api/v1/approvals?projectId=${encodeURIComponent(projectId)}&status=PENDING`);
+      if (!list.isConnected) return;
+      list.innerHTML = result.items.length ? result.items.map((item) => `<article class="task-row"><span class="task-marker">⚑</span><span><strong>${escapeHtml(item.actionKey)} <code>${escapeHtml(item.risk)}</code></strong><small>${escapeHtml(item.roleKey)}${item.agentKey ? ` · ${escapeHtml(item.agentKey)}` : ""} · ${escapeHtml(item.summary)}</small></span><button class="text-button" data-approve="${escapeHtml(item.id)}" data-label="${escapeHtml(item.actionKey)}">Approve</button><button class="text-button" data-reject="${escapeHtml(item.id)}">Reject</button></article>`).join("") : `<p class="empty-task">Nothing is waiting for approval.</p>`;
+    } catch (error) { if (list.isConnected) list.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+  };
+  list.addEventListener("click", async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const approve = target?.getAttribute("data-approve"); const reject = target?.getAttribute("data-reject");
+    const id = approve || reject;
+    if (!id) return;
+    if (approve && !window.confirm(`Approve '${target.getAttribute("data-label")}' once? It can be used a single time and expires in 24 hours.`)) return;
+    try { await apiRequest(`/api/v1/approvals/${encodeURIComponent(id)}/decide`, { method: "POST", body: { decision: approve ? "APPROVED" : "REJECTED" } }); showToast(approve ? "Approved" : "Rejected"); await refresh(); }
+    catch (error) { showToast(error.message); }
+  });
+  document.querySelector("#plan-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget; const button = form.querySelector("button[type=submit]"); const box = document.querySelector("#plan-result");
+    button.disabled = true; box.innerHTML = "<p>Planning with a free model…</p>";
+    try {
+      const plan = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/orchestrate`, { method: "POST", body: { goal: String(new FormData(form).get("goal") || "") } });
+      box.innerHTML = `<p>${escapeHtml(plan.summary)}</p><ul>${plan.tasks.map((task) => `<li><strong>${escapeHtml(task.title)}</strong> — ${escapeHtml(task.role)}</li>`).join("")}</ul><p><small>${escapeHtml(plan.note)}</small></p>`;
+      form.reset(); showToast("Plan created. Reload the task list to see the tasks.");
+    } catch (error) { box.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+    finally { button.disabled = false; }
+  });
+  void refresh();
 }
 
 async function renderWorkflows() {
@@ -295,7 +371,7 @@ function brandMark(name) {
   const entry = providerDirectory.find((item) => [item.name, item.brand].some((value) => value.toLowerCase().replace(/[^a-z0-9]/g, "") === normalized));
   const mark = entry?.mark || String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const category = entry?.category || "other";
-  return '<span class="ecosystem-mark category-' + escapeHtml(category) + '" role="img" aria-label="' + escapeHtml(name) + '">' + escapeHtml(mark) + '</span>';
+  return generatedMark(name, category, mark);
 }
 
 async function renderEcosystemDirectory(kind) {
@@ -603,7 +679,57 @@ async function renderProjectDetail(projectId) {
     aiForm.addEventListener("submit", (event) => executeProjectRequest(event, projectId));
     document.querySelector("#project-ai-model-select").addEventListener("change", updateProjectModelMark);
     void loadProjectExecutionModels();
+    renderProjectApiKeysPanel(projectId);
+    renderProjectGovernancePanel(projectId);
   } catch (error) { content.innerHTML = `<section class="panel loading-state error-state">${escapeHtml(error.message)}</section><button class="text-button" id="back-projects">${escapeHtml(t("backProjects"))}</button>`; document.querySelector("#back-projects").addEventListener("click", () => { activeProjectId = null; void renderProjects(); }); }
+}
+
+function renderProjectApiKeysPanel(projectId) {
+  const base = `${API_BASE.replace(/\/+$/, "")}/v1`;
+  content.insertAdjacentHTML("beforeend", `<section class="panel tasks-panel" id="project-keys-panel"><div class="panel-heading"><div><div class="eyebrow">Gateway</div><h2>API keys</h2></div><span class="policy-tag">Free models only</span></div><p class="panel-description">Use a key to call this project's free models from OpenAI-compatible and Anthropic-compatible tools. Base URL: <code>${escapeHtml(base)}</code>. Endpoints: <code>/chat/completions</code>, <code>/responses</code>, <code>/messages</code>, <code>/models</code>. A key is shown once, when it is created.</p><form class="inline-task-form" id="project-key-form"><input name="name" required minlength="1" maxlength="80" placeholder="Key name" /><input name="expiresInDays" type="number" min="1" max="365" step="1" placeholder="Expires in days (optional)" /><button class="primary-button" type="submit">＋ Create key</button></form><section class="provider-card hidden" id="project-key-secret" aria-live="polite"><strong>Copy this key now — it will not be shown again</strong><pre id="project-key-value"></pre><button class="text-button" type="button" id="project-key-copy">Copy</button></section><div class="task-list" id="project-key-list"></div></section>`);
+  const list = document.querySelector("#project-key-list");
+  const secretBox = document.querySelector("#project-key-secret");
+  const refresh = async () => {
+    try {
+      const result = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/api-keys`);
+      if (!list.isConnected) return;
+      const now = Date.now();
+      list.innerHTML = result.items.length ? result.items.map((item) => {
+        const state = item.revokedAt ? "Revoked" : item.expiresAt && new Date(item.expiresAt).getTime() <= now ? "Expired" : "Active";
+        const detail = `${state} · created ${new Date(item.createdAt).toLocaleDateString()}${item.expiresAt ? ` · expires ${new Date(item.expiresAt).toLocaleDateString()}` : ""}${item.lastUsedAt ? ` · last used ${new Date(item.lastUsedAt).toLocaleDateString()}` : ""}`;
+        return `<article class="task-row"><span class="task-marker">${state === "Active" ? "✓" : "·"}</span><span><strong>${escapeHtml(item.name)} <code>fai_…${escapeHtml(item.keyPrefix)}</code></strong><small>${escapeHtml(detail)}</small></span>${state === "Active" ? `<button class="text-button" type="button" data-revoke="${escapeHtml(item.id)}">Revoke</button>` : ""}</article>`;
+      }).join("") : `<p class="empty-task">No API keys yet.</p>`;
+    } catch (error) { if (list.isConnected) list.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+  };
+  list.addEventListener("click", async (event) => {
+    const id = event.target instanceof Element ? event.target.getAttribute("data-revoke") : null;
+    if (!id || !window.confirm("Revoke this key? Tools using it will stop working immediately.")) return;
+    try { await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" }); showToast("Key revoked"); await refresh(); }
+    catch (error) { showToast(error.message); }
+  });
+  document.querySelector("#project-key-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const body = { name: String(values.get("name") || "").trim() };
+    const days = String(values.get("expiresInDays") || "").trim();
+    if (days) body.expiresInDays = Number(days);
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      const created = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/api-keys`, { method: "POST", body });
+      document.querySelector("#project-key-value").textContent = created.key;
+      secretBox.classList.remove("hidden");
+      form.reset();
+      await refresh();
+    } catch (error) { showToast(error.message); }
+    finally { button.disabled = false; }
+  });
+  document.querySelector("#project-key-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(document.querySelector("#project-key-value").textContent || ""); showToast("Key copied"); }
+    catch { showToast("Copy failed — select the key and copy it manually"); }
+  });
+  void refresh();
 }
 
 async function loadProjectExecutionModels() {
@@ -615,7 +741,7 @@ async function loadProjectExecutionModels() {
     const models = await apiRequest("/api/v1/models");
     try { const providers = await apiRequest("/api/v1/providers"); for (const provider of providers.items) providerTypesByKey.set(provider.key, provider.providerType); } catch { /* labels fall back to neutral provider identity */ }
     if (!select.isConnected) return;
-    const eligible = models.items.filter((model) => model.availability === "AVAILABLE" && model.privacyApproved === true && model.capabilities.includes("TEXT_GENERATION") && (model.billingMode === "SELF_HOSTED" || (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE")));
+    const eligible = models.items.filter((model) => model.availability === "AVAILABLE" && model.privacyApproved === true && model.capabilities.includes("TEXT_GENERATION") && (model.billingMode === "SELF_HOSTED" || (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") || (model.billingMode === "FREE_LIMITED" && model.freeTierStatus === "VERIFIED_LIMITED" && model.quotaPolicy)));
     select.innerHTML = eligible.length ? `<option value="">Select an eligible model</option>${eligible.map((model) => `<option value="${escapeHtml(model.key)}">${escapeHtml(providerIdentity(providerTypesByKey.get(model.providerKey)).name)} · ${escapeHtml(model.displayName)} · ${escapeHtml(model.billingMode === "SELF_HOSTED" ? "Self-hosted" : "Verified free")}</option>`).join("")}` : `<option value="">No eligible model available</option>`;
     select.disabled = eligible.length === 0;
     runButton.disabled = true;
@@ -691,7 +817,7 @@ async function renderProviders() {
     providerTypesByKey.clear();
     for (const provider of result.items) providerTypesByKey.set(provider.key, provider.providerType);
     if (!section.isConnected) return;
-    section.innerHTML = `<h2>${escapeHtml(result.items.length)} ${escapeHtml(t("providers"))}</h2><p>Connection tests perform provider health/model discovery only; they do not invoke model inference.</p><form class="provider-create-form hidden" id="provider-create-form"><input name="name" required minlength="2" placeholder="${escapeHtml(t("providerName"))}"/><input name="key" required pattern="[a-z0-9][a-z0-9._-]{1,99}" placeholder="${escapeHtml(t("providerKey"))}"/><select name="providerType"><option value="OPENAI_COMPATIBLE">OpenAI-compatible</option><option value="LOCAL_OPENAI_COMPATIBLE">Local OpenAI-compatible</option></select><input name="baseUrl" type="url" required placeholder="${escapeHtml(t("providerBaseUrl"))}"/><input name="apiKey" type="password" autocomplete="new-password" placeholder="${escapeHtml(t("providerApiKey"))}"/><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form>${result.items.length ? `<div class="provider-list">${result.items.map((provider) => `<article class="provider-card" data-provider-id="${escapeHtml(provider.id)}"><div class="provider-heading"><div class="task-row provider-title-row">${brandMark(provider.displayName)}<span class="task-marker">${provider.enabled ? "●" : "○"}</span><span><strong>${escapeHtml(provider.displayName)}</strong><small>${escapeHtml(providerIdentity(provider.providerType).name)} · ${escapeHtml(provider.status)} · Pricing: ${escapeHtml(provider.billingMode || "UNKNOWN")}</small></span></div><div class="provider-actions"><button class="text-button provider-test" data-id="${escapeHtml(provider.id)}">${escapeHtml(t("testConnection"))}</button><button class="text-button provider-toggle" data-id="${escapeHtml(provider.id)}" data-enabled="${provider.enabled}">${escapeHtml(provider.enabled ? t("disable") : t("enable"))}</button></div></div><p class="provider-error hidden" id="provider-error-${escapeHtml(provider.id)}"></p><details><summary>Edit connection settings and credentials</summary><form class="provider-create-form provider-edit-form" data-id="${escapeHtml(provider.id)}"><label>Display name<input name="name" required value="${escapeHtml(provider.displayName)}"/></label><label>Endpoint URL<input name="baseUrl" type="url" required value="${escapeHtml(provider.baseUrl)}"/></label><label>Connection billing classification<select name="billingMode">${["UNKNOWN", "SELF_HOSTED", "FREE", "FREE_LIMITED", "FREE_TRIAL", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].map((value) => `<option value="${value}" ${provider.billingMode === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><label>Free tier verification<select name="freeTierStatus">${["UNKNOWN", "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID"].map((value) => `<option value="${value}" ${provider.freeTierStatus === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><label>Rotate API key<input name="apiKey" type="password" autocomplete="new-password" placeholder="Leave blank to keep current key"/></label><button class="primary-button" type="submit">Save connection settings</button></form></details><details><summary>${escapeHtml(t("models"))}</summary><div class="provider-model-list" id="provider-models-${escapeHtml(provider.id)}"><button class="text-button provider-load-models" data-id="${escapeHtml(provider.id)}">${escapeHtml(t("loadModels"))}</button></div></details><details><summary>${escapeHtml(t("addModelMetadata"))}</summary><form class="provider-create-form model-config-form" data-provider-id="${escapeHtml(provider.id)}"><input name="modelId" required placeholder="${escapeHtml(t("modelId"))}"/><input name="displayName" required placeholder="${escapeHtml(t("modelTitle"))}"/><input name="capabilities" placeholder="${escapeHtml(t("capabilitiesCsv"))}"/><select name="billingMode">${["UNKNOWN", "SELF_HOSTED", "FREE", "FREE_LIMITED", "FREE_TRIAL", "CREDITS", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].map((value) => `<option value="${value}">${value}</option>`).join("")}</select><select name="freeTierStatus">${["UNKNOWN", "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID"].map((value) => `<option value="${value}">${value}</option>`).join("")}</select><input name="inputPricePerMillion" type="number" min="0" step="any" placeholder="${escapeHtml(t("inputPrice"))}"/><input name="outputPricePerMillion" type="number" min="0" step="any" placeholder="${escapeHtml(t("outputPrice"))}"/><input name="contextWindow" type="number" min="1" placeholder="${escapeHtml(t("contextWindow"))}"/><input name="maxOutputTokens" type="number" min="1" placeholder="${escapeHtml(t("maxOutputTokens"))}"/><input name="officialDocumentationUrl" type="url" placeholder="${escapeHtml(t("documentationUrl"))}"/><button class="primary-button" type="submit">${escapeHtml(t("saveModel"))}</button></form></details></article>`).join("")}</div>` : `<div class="empty-illustration">⌘</div><h2>${escapeHtml(t("noData"))}</h2><p>${escapeHtml(t("emptyText"))}</p>`}`;
+    section.innerHTML = `<h2>${escapeHtml(result.items.length)} ${escapeHtml(t("providers"))}</h2><p>Connection tests perform provider health/model discovery only; they do not invoke model inference.</p><form class="provider-create-form hidden" id="provider-create-form"><input name="name" required minlength="2" placeholder="${escapeHtml(t("providerName"))}"/><input name="key" required pattern="[a-z0-9][a-z0-9._-]{1,99}" placeholder="${escapeHtml(t("providerKey"))}"/><select name="providerType"><option value="OPENAI_COMPATIBLE">OpenAI-compatible</option><option value="LOCAL_OPENAI_COMPATIBLE">Local OpenAI-compatible</option><option value="ANTHROPIC_MESSAGES">Anthropic Messages (paid)</option><option value="OPENAI_RESPONSES">OpenAI Responses (paid)</option></select><input name="baseUrl" type="url" required placeholder="${escapeHtml(t("providerBaseUrl"))}"/><input name="apiKey" type="password" autocomplete="new-password" placeholder="${escapeHtml(t("providerApiKey"))}"/><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form>${result.items.length ? `<div class="provider-list">${result.items.map((provider) => `<article class="provider-card" data-provider-id="${escapeHtml(provider.id)}"><div class="provider-heading"><div class="task-row provider-title-row">${brandMark(provider.displayName)}<span class="task-marker">${provider.enabled ? "●" : "○"}</span><span><strong>${escapeHtml(provider.displayName)}</strong><small>${escapeHtml(providerIdentity(provider.providerType).name)} · ${escapeHtml(provider.status)} · Pricing: ${escapeHtml(provider.billingMode || "UNKNOWN")}</small></span></div><div class="provider-actions"><button class="text-button provider-test" data-id="${escapeHtml(provider.id)}">${escapeHtml(t("testConnection"))}</button><button class="text-button provider-toggle" data-id="${escapeHtml(provider.id)}" data-enabled="${provider.enabled}">${escapeHtml(provider.enabled ? t("disable") : t("enable"))}</button></div></div><p class="provider-error hidden" id="provider-error-${escapeHtml(provider.id)}"></p><details><summary>Edit connection settings and credentials</summary><form class="provider-create-form provider-edit-form" data-id="${escapeHtml(provider.id)}"><label>Display name<input name="name" required value="${escapeHtml(provider.displayName)}"/></label><label>Endpoint URL<input name="baseUrl" type="url" required value="${escapeHtml(provider.baseUrl)}"/></label><label>Connection billing classification<select name="billingMode">${["UNKNOWN", "SELF_HOSTED", "FREE", "FREE_LIMITED", "FREE_TRIAL", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].map((value) => `<option value="${value}" ${provider.billingMode === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><label>Free tier verification<select name="freeTierStatus">${["UNKNOWN", "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID"].map((value) => `<option value="${value}" ${provider.freeTierStatus === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><label>Rotate API key<input name="apiKey" type="password" autocomplete="new-password" placeholder="Leave blank to keep current key"/></label><button class="primary-button" type="submit">Save connection settings</button></form></details><details><summary>${escapeHtml(t("models"))}</summary><div class="provider-model-list" id="provider-models-${escapeHtml(provider.id)}"><button class="text-button provider-load-models" data-id="${escapeHtml(provider.id)}">${escapeHtml(t("loadModels"))}</button></div></details><details><summary>${escapeHtml(t("addModelMetadata"))}</summary><form class="provider-create-form model-config-form" data-provider-id="${escapeHtml(provider.id)}"><input name="modelId" required placeholder="${escapeHtml(t("modelId"))}"/><input name="displayName" required placeholder="${escapeHtml(t("modelTitle"))}"/><input name="capabilities" placeholder="${escapeHtml(t("capabilitiesCsv"))}"/><select name="billingMode">${["UNKNOWN", "SELF_HOSTED", "FREE", "FREE_LIMITED", "FREE_TRIAL", "CREDITS", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].map((value) => `<option value="${value}">${value}</option>`).join("")}</select><select name="freeTierStatus">${["UNKNOWN", "VERIFIED_FREE", "VERIFIED_LIMITED", "TRIAL", "PAID"].map((value) => `<option value="${value}">${value}</option>`).join("")}</select><input name="inputPricePerMillion" type="number" min="0" step="any" placeholder="${escapeHtml(t("inputPrice"))}"/><input name="outputPricePerMillion" type="number" min="0" step="any" placeholder="${escapeHtml(t("outputPrice"))}"/><input name="contextWindow" type="number" min="1" placeholder="${escapeHtml(t("contextWindow"))}"/><input name="maxOutputTokens" type="number" min="1" placeholder="${escapeHtml(t("maxOutputTokens"))}"/><input name="quota_requestsPerMinute" type="number" min="1" step="1" placeholder="Free limit: requests per minute"/><input name="quota_requestsPerDay" type="number" min="1" step="1" placeholder="Free limit: requests per day"/><input name="quota_requestsPerMonth" type="number" min="1" step="1" placeholder="Free limit: requests per month"/><input name="quota_tokensPerDay" type="number" min="1" step="1" placeholder="Free limit: tokens per day"/><input name="quota_tokensPerMonth" type="number" min="1" step="1" placeholder="Free limit: tokens per month"/><input name="officialDocumentationUrl" type="url" placeholder="${escapeHtml(t("documentationUrl"))}"/><button class="primary-button" type="submit">${escapeHtml(t("saveModel"))}</button></form></details></article>`).join("")}</div>` : `<div class="empty-illustration">⌘</div><h2>${escapeHtml(t("noData"))}</h2><p>${escapeHtml(t("emptyText"))}</p>`}`;
     const providerForm = document.querySelector("#provider-create-form");
     const connectorSelect = providerForm.querySelector("select[name=providerType]");
     for (const [name, label] of [["name", "Provider display name"], ["key", "Provider key"], ["baseUrl", "Provider endpoint URL"], ["apiKey", "Provider API key"], ["billingMode", "Provider pricing classification"], ["freeTierStatus", "Provider free-tier verification"]]) providerForm.elements[name]?.setAttribute("aria-label", label);
@@ -726,7 +852,9 @@ async function renderProviders() {
     presetSelect.name = "providerPreset";
     presetSelect.setAttribute("aria-label", "Choose a compatible provider preset");
     presetSelect.innerHTML = `<option value="">Custom OpenAI-compatible endpoint</option>${providerPresets.map((preset) => `<option value="${escapeHtml(preset.key)}">${escapeHtml(preset.name)}</option>`).join("")}`;
-    presetLabel.append(presetSelect);
+    const presetPreview = document.createElement("span");
+    presetPreview.className = "provider-preset-preview";
+    presetLabel.append(presetPreview, presetSelect);
     const presetNote = document.createElement("small");
     presetNote.className = "provider-preset-note";
     presetNote.textContent = "Presets configure the endpoint only. They do not guarantee free access, feature parity, or availability. Cloud pricing remains UNKNOWN until you verify the provider's current terms.";
@@ -734,6 +862,7 @@ async function renderProviders() {
     providerForm.prepend(presetLabel);
     presetSelect.addEventListener("change", () => {
       const preset = getProviderPreset(presetSelect.value);
+      presetPreview.innerHTML = preset ? generatedMark(preset.name, "cloud") : "";
       if (!preset) return;
       providerForm.elements.name.value = preset.name;
       providerForm.elements.key.value = preset.key;
@@ -754,6 +883,16 @@ async function renderProviders() {
       }
       documentation.href = preset.documentationUrl;
       documentation.textContent = `Open ${preset.name} official API documentation`;
+      let freeTierNote = providerForm.querySelector(".provider-preset-free-tier");
+      if (!freeTierNote) {
+        freeTierNote = document.createElement("small");
+        freeTierNote.className = "provider-preset-free-tier";
+        documentation.after(freeTierNote);
+      }
+      const tier = preset.freeTier;
+      freeTierNote.textContent = tier
+        ? `${tier.status}: ${tier.summary} Conditions: ${tier.conditions} Verified ${tier.verifiedAt} from ${tier.sourceUrl}. Free tiers change; re-check before relying on it.`
+        : "Pricing and free-tier status are not verified for this preset.";
     });
     providerForm.addEventListener("submit", createProviderFromForm);
     section.querySelectorAll(".provider-edit-form").forEach((form) => form.addEventListener("submit", saveProviderSettings));
@@ -808,7 +947,7 @@ async function loadProviderModels(providerId) {
   try {
     const result = await apiRequest(`/api/v1/providers/${encodeURIComponent(providerId)}/models`);
     if (!holder.isConnected) return;
-    holder.innerHTML = result.items.length ? result.items.map((model) => `<article class="provider-model"><div><strong>${escapeHtml(model.displayName)}</strong><small>${escapeHtml(model.modelId)} · ${escapeHtml(model.availability)} · ${escapeHtml(model.billingMode)} · ${escapeHtml(model.freeTierStatus)}</small><small>${escapeHtml((Array.isArray(model.capabilities) ? model.capabilities : []).join(", ") || t("capabilitiesUnverified"))}</small><small>${escapeHtml(model.inputPricePerMillion ?? "?")} / ${escapeHtml(model.outputPricePerMillion ?? "?")} · ${escapeHtml(t("perMillionTokens"))}</small></div><button class="text-button model-toggle" data-provider="${escapeHtml(providerId)}" data-model="${escapeHtml(model.modelId)}" data-enabled="${model.enabled}">${escapeHtml(model.enabled ? t("disable") : t("enable"))}</button></article>`).join("") : `<p>${escapeHtml(t("noModelsDiscovered"))}</p>`;
+    holder.innerHTML = result.items.length ? result.items.map((model) => `<article class="provider-model"><div><strong>${escapeHtml(model.displayName)}</strong><small>${escapeHtml(model.modelId)} · ${escapeHtml(model.availability)} · ${escapeHtml(model.billingMode)} · ${escapeHtml(model.freeTierStatus)}</small><small>${escapeHtml((Array.isArray(model.capabilities) ? model.capabilities : []).join(", ") || t("capabilitiesUnverified"))}</small><small>${escapeHtml(model.inputPricePerMillion ?? "?")} / ${escapeHtml(model.outputPricePerMillion ?? "?")} · ${escapeHtml(t("perMillionTokens"))}</small>${model.rateLimits?.quota ? `<small>Free limits: ${escapeHtml(Object.entries(model.rateLimits.quota).map(([key, value]) => `${key} ${value}`).join(", "))}</small>` : ""}</div><button class="text-button model-toggle" data-provider="${escapeHtml(providerId)}" data-model="${escapeHtml(model.modelId)}" data-enabled="${model.enabled}">${escapeHtml(model.enabled ? t("disable") : t("enable"))}</button></article>`).join("") : `<p>${escapeHtml(t("noModelsDiscovered"))}</p>`;
     holder.querySelectorAll(".model-toggle").forEach((button) => button.addEventListener("click", () => toggleProviderModel(button.dataset.provider, button.dataset.model, button.dataset.enabled === "true")));
     holder.querySelectorAll(".provider-model").forEach((row, index) => {
       const model = result.items[index];
@@ -850,9 +989,9 @@ async function renderModels() {
     let platformPolicy = null;
     try { platformPolicy = await apiRequest("/api/v1/platform/model-policies"); } catch { /* workspace owners do not receive platform controls */ }
     if (!section.isConnected) return;
-    const platformControls = platformPolicy ? `<form class="provider-create-form platform-policy-form" id="platform-model-policy-form"><h2>${escapeHtml(t("platformPolicy"))}</h2>${["freeModelsEnabled", "paidModelsEnabled", "localModelsEnabled", "customProvidersEnabled", "automaticDiscovery", "automaticRefresh"].map((key) => `<label><input type="checkbox" name="${key}" ${platformPolicy[key] ? "checked" : ""}/> ${escapeHtml(t(key))}</label>`).join("")}<label>${escapeHtml(t("monthlyCostLimit"))}<input name="monthlyCostLimit" type="number" min="0" step="0.01" value="${escapeHtml(platformPolicy.monthlyCostLimit ?? "")}"/></label><small>${escapeHtml(t("paidSpendBlocked"))}</small><button class="primary-button" type="submit">${escapeHtml(t("save"))}</button></form>` : "";
+    const platformControls = platformPolicy ? `<form class="provider-create-form platform-policy-form" id="platform-model-policy-form"><h2>${escapeHtml(t("platformPolicy"))}</h2>${["freeModelsEnabled", "paidModelsEnabled", "localModelsEnabled", "customProvidersEnabled", "automaticDiscovery", "automaticRefresh", "paidSpendingAuthorized"].map((key) => `<label><input type="checkbox" name="${key}" ${platformPolicy[key] ? "checked" : ""}/> ${escapeHtml(t(key))}</label>`).join("")}<label>${escapeHtml(t("monthlyCostLimit"))}<input name="monthlyCostLimit" type="number" min="0" step="0.01" value="${escapeHtml(platformPolicy.monthlyCostLimit ?? "")}"/></label><small>${escapeHtml(t("paidSpendBlocked"))}</small><button class="primary-button" type="submit">${escapeHtml(t("save"))}</button></form>` : "";
     try { const providersResult = await apiRequest("/api/v1/providers"); for (const provider of providersResult.items) providerTypesByKey.set(provider.key, provider.providerType); } catch { /* model records remain useful with neutral provider labels */ }
-    section.innerHTML = `<form class="provider-create-form" id="model-policy-form"><h2>${escapeHtml(t("workspacePolicy"))}</h2><label><input type="checkbox" name="freeModelsEnabled" ${policy.freeModelsEnabled ? "checked" : ""}/> ${escapeHtml(t("enableFreeModels"))}</label><label><input type="checkbox" name="paidModelsEnabled" ${policy.paidModelsEnabled ? "checked" : ""}/> ${escapeHtml(t("enablePaidModels"))}</label><small>${escapeHtml(t("paidSpendBlocked"))}</small><button class="primary-button" type="submit">${escapeHtml(t("save"))}</button></form>${platformControls}${result.items.length ? `<div class="model-table">${result.items.map((model) => `<article class="model-row"><div class="model-title-with-icon">${brandMark(model.providerKey)}<strong>${escapeHtml(model.displayName)}</strong></div><span>${escapeHtml(model.providerKey)} · ${escapeHtml(model.availability)}</span><small>${escapeHtml(model.capabilities.join(", "))}</small><small>Pricing: ${escapeHtml(model.billingMode || "UNKNOWN")} · Free-tier status: ${escapeHtml(model.freeTierStatus || "UNKNOWN")}</small></article>`).join("")}</div>` : `<div class="empty-illustration">◈</div><h2>${escapeHtml(t("noEnabledModels"))}</h2><p>${escapeHtml(t("modelsNeedHealth"))}</p>`}`;
+    section.innerHTML = `<form class="provider-create-form" id="model-policy-form"><h2>${escapeHtml(t("workspacePolicy"))}</h2><label><input type="checkbox" name="freeModelsEnabled" ${policy.freeModelsEnabled ? "checked" : ""}/> ${escapeHtml(t("enableFreeModels"))}</label><label><input type="checkbox" name="paidModelsEnabled" ${policy.paidModelsEnabled ? "checked" : ""}/> ${escapeHtml(t("enablePaidModels"))}</label><small>${escapeHtml(t("paidSpendBlocked"))}</small><button class="primary-button" type="submit">${escapeHtml(t("save"))}</button></form>${platformControls}${result.items.length ? `<div class="model-table">${result.items.map((model) => `<article class="model-row"><div class="model-title-with-icon">${brandMark(model.providerKey)}<strong>${escapeHtml(model.displayName)}</strong></div><span>${escapeHtml(model.providerKey)} · ${escapeHtml(model.availability)}</span><small>${escapeHtml(model.capabilities.join(", "))}</small><small>Section: ${model.billingMode === "PAY_PER_TOKEN" ? "PAID" : "FREE"} · Pricing: ${escapeHtml(model.billingMode || "UNKNOWN")} · Free-tier status: ${escapeHtml(model.freeTierStatus || "UNKNOWN")}</small></article>`).join("")}</div>` : `<div class="empty-illustration">◈</div><h2>${escapeHtml(t("noEnabledModels"))}</h2><p>${escapeHtml(t("modelsNeedHealth"))}</p>`}`;
     if (result.items.length) { section.insertAdjacentHTML("afterbegin", '<div class="model-directory-toolbar"><label class="ecosystem-search"><span>⌕</span><input id="model-search" type="search" placeholder="Search model names, providers, capabilities, and pricing…" autocomplete="off"/></label><span class="ecosystem-total">' + result.items.length + ' models</span></div>'); const modelSearch = section.querySelector("#model-search"); modelSearch.addEventListener("input", () => { const term = modelSearch.value.trim().toLowerCase(); section.querySelectorAll(".model-row").forEach((row) => { row.hidden = !row.textContent.toLowerCase().includes(term); }); }); }
     section.querySelector("#model-policy-form").addEventListener("submit", saveModelPolicy);
     section.querySelector("#platform-model-policy-form")?.addEventListener("submit", savePlatformModelPolicy);
@@ -876,7 +1015,7 @@ async function saveModelPolicy(event) {
 async function savePlatformModelPolicy(event) {
   event.preventDefault();
   const form = event.currentTarget;
-  const body = Object.fromEntries(["freeModelsEnabled", "paidModelsEnabled", "localModelsEnabled", "customProvidersEnabled", "automaticDiscovery", "automaticRefresh"].map((key) => [key, form.elements[key].checked]));
+  const body = Object.fromEntries(["freeModelsEnabled", "paidModelsEnabled", "localModelsEnabled", "customProvidersEnabled", "automaticDiscovery", "automaticRefresh", "paidSpendingAuthorized"].map((key) => [key, form.elements[key].checked]));
   body.monthlyCostLimit = form.elements.monthlyCostLimit.value ? Number(form.elements.monthlyCostLimit.value) : null;
   try {
     await apiRequest("/api/v1/platform/model-policies", { method: "PUT", body });
@@ -889,7 +1028,8 @@ async function saveModelMetadata(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
-  const body = { modelId: values.modelId, displayName: values.displayName, capabilities: values.capabilities.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean), billingMode: values.billingMode, freeTierStatus: values.freeTierStatus, privacyApproved: values.privacyApproved === "on", ...(values.inputPricePerMillion ? { inputPricePerMillion: Number(values.inputPricePerMillion) } : {}), ...(values.outputPricePerMillion ? { outputPricePerMillion: Number(values.outputPricePerMillion) } : {}), ...(values.contextWindow ? { contextWindow: Number(values.contextWindow) } : {}), ...(values.maxOutputTokens ? { maxOutputTokens: Number(values.maxOutputTokens) } : {}), ...(values.officialDocumentationUrl ? { officialDocumentationUrl: values.officialDocumentationUrl } : {}) };
+  const quotaFromValues = (v) => { const quota = {}; for (const key of ["requestsPerMinute", "requestsPerDay", "requestsPerMonth", "tokensPerDay", "tokensPerMonth"]) { if (v[`quota_${key}`]) quota[key] = Number(v[`quota_${key}`]); } return Object.keys(quota).length ? { quota } : {}; };
+  const body = { modelId: values.modelId, displayName: values.displayName, capabilities: values.capabilities.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean), billingMode: values.billingMode, freeTierStatus: values.freeTierStatus, privacyApproved: values.privacyApproved === "on", ...(values.inputPricePerMillion ? { inputPricePerMillion: Number(values.inputPricePerMillion) } : {}), ...(values.outputPricePerMillion ? { outputPricePerMillion: Number(values.outputPricePerMillion) } : {}), ...(values.contextWindow ? { contextWindow: Number(values.contextWindow) } : {}), ...(values.maxOutputTokens ? { maxOutputTokens: Number(values.maxOutputTokens) } : {}), ...(values.officialDocumentationUrl ? { officialDocumentationUrl: values.officialDocumentationUrl } : {}), ...quotaFromValues(values) };
   try { await apiRequest(`/api/v1/providers/${encodeURIComponent(form.dataset.providerId)}/models`, { method: "POST", body }); showToast(t("modelMetadataSaved")); form.reset(); }
   catch (error) { showToast(error.message); }
 }

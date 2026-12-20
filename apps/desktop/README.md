@@ -4,12 +4,11 @@ This is a native Electron desktop shell for the local Free Online AI Platform in
 
 ## Prerequisites
 
-- Node.js 22 or newer with npm (the first-run desktop bootstrap installs the published `free-online-ai-platform` CLI into an application-owned per-user npm prefix (`npm_config_prefix`; no system-wide global installation)).
-- Docker Engine/Desktop with Docker Compose v2.
-- A published stable GitHub source release. The CLI refuses to install an untagged or unpublished source tree.
-- Windows: PowerShell 7. macOS/Linux: Bash, OpenSSL and tar.
+- Node.js 22 or newer with npm. The first-run bootstrap installs the `free-online-ai-platform` CLI into an application-owned per-user npm prefix (`npm_config_prefix`; no system-wide installation).
+- A PostgreSQL server you control. **Known gap:** the CLI no longer provisions a database, so the desktop first-run flow cannot complete `free-ai install` on its own until a database-provisioning step is added to the shell. Until then, run `free-ai install --admin-database-url ...` once in a terminal, then use the desktop app to start and open the platform.
+- The `free-online-ai-platform` package must be published to npm; it is not yet.
 
-The application stores platform state in the user's platform-specific install directory. New installs receive a per-user Docker Compose project name, separate PostgreSQL volume and dynamically allocated loopback ports, so different OS accounts do not share the same local database or collide on the default ports. The app discovers its assigned URLs through `free-ai url` and `free-ai api-url`. The installer persists those values in the user's private `.env` file; they are not written to machine-wide environment variables. Services remain running when the desktop window closes. Use `free-ai stop` to stop services. Provider API keys are entered only in the authenticated local workspace, not in the desktop bootstrap window.
+Platform state lives in the CLI's per-user data directory (see the root README). The app discovers its URLs through `free-ai url` and `free-ai api-url` and only opens loopback addresses.
 
 ## Development
 

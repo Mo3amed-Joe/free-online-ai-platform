@@ -1,46 +1,27 @@
-# Free Online AI Platform CLI
+# free-online-ai-platform (CLI: `free-ai`)
 
-The `free-ai` command-line bootstrap and management client for **Free Online AI Platform**.
-
-- npm package: `free-online-ai-platform`
-- executable: `free-ai`
-- license: Apache-2.0
-- Node.js: 22 or newer
-
-## Publication status
-
-This package is prepared in the source repository but is **not published to npm yet**. The platform has no stable release at this time. Do not advertise `npm install -g free-online-ai-platform` as an available installation until the package is published and a versioned stable platform release exists.
-
-## Intended installation
-
-After npm publication:
+Install, run, update and manage [Free Online AI Platform](https://github.com/online-life/free-online-ai-platform) from npm. One package contains the API, the web console, database migrations and the `free-ai` command.
 
 ```bash
 npm install --global free-online-ai-platform
-free-ai doctor
-free-ai install
+free-ai install --admin-database-url "postgresql://admin:PASSWORD@127.0.0.1:5432/free_ai_platform"
+free-ai start
+free-ai url
 ```
 
-One-shot help:
+Requirements: Node.js 22+, npm and a PostgreSQL server you control (Linux, macOS or Windows). The CLI never installs PostgreSQL, never downloads AI models and never drops your database.
 
-```bash
-npx free-online-ai-platform --help
-```
+## Commands
 
-## Current CLI behavior
+`install`, `start`, `stop`, `restart`, `status`, `update`, `rollback`, `doctor`, `logs`, `config`, `backup`, `restore`, `migrate`, `url`, `api-url`, `version`, `uninstall`. Run `free-ai help` for options.
 
-The CLI provides a verified-release bootstrap path and delegates lifecycle commands to the installed platform. Installation requires Docker Engine/Desktop and Docker Compose v2, Git, and tar. Linux/macOS setup additionally requires OpenSSL; Windows requires PowerShell 7 and WSL 2/Linux containers. The bootstrap downloads only a published stable GitHub release, checks the SHA-256 asset, rejects unsafe archive paths, and refuses to install a moving `main` branch.
+## Behavior and limits
 
-No stable release is currently published. Consequently, `free-ai install` fails safely until the release archive and checksum are available. Release-archive upgrades are deliberately disabled until a transactional migration/rollback flow is implemented and accepted.
+- `start` launches a background supervisor that runs the API and web console and restarts either with exponential backoff if it crashes. It does not start at boot; use your OS service manager if you need that.
+- `update` checks npm, takes a verified PostgreSQL backup (needs `BACKUP_DATABASE_URL`, a role with `BYPASSRLS`), stops services, installs the new version, migrates and restarts. On failure it reinstalls the previous version and tells you how to restore the backup. Database migrations are forward-only.
+- Configuration, provider keys and project data live in the per-user data directory (`FREE_AI_HOME` overrides it) and survive updates and `uninstall` unless you pass `--purge`.
+- The application refuses to run with a PostgreSQL superuser or `BYPASSRLS` role, because tenant isolation depends on row-level security.
+- The Linux execution Runtime (`services/ai-runtime`) is not managed by this CLI.
+- Status: pre-release. Not published to npm and not yet verified on clean Windows/macOS machines.
 
-Commands: `install`, `start`, `stop`, `restart`, `status`, `doctor`, `logs`, `backup`, `config`, `url`, `api-url`, `version`, `update`, `uninstall`, `help`.
-
-## Security
-
-- Provider keys remain in the platform's server-side encrypted configuration; this CLI does not request or store provider keys.
-- The CLI never runs privileged commands automatically.
-- Installation does not overwrite an existing installation.
-- The archive checksum detects transfer corruption; it is not a cryptographic publisher signature. Signed release provenance and SBOM are still required before a stable production release.
-- The CLI requires Node.js 22+. The running Dockerized platform does not depend on the CLI process remaining installed.
-
-See the [main repository](https://github.com/online-life/free-online-ai-platform), [installation guide](https://github.com/online-life/free-online-ai-platform/blob/main/docs/getting-started/system-installation.md), and [current release status](https://github.com/online-life/free-online-ai-platform/blob/main/docs/STATUS.md).
+License: Apache-2.0.

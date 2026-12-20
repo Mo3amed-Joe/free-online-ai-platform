@@ -12,6 +12,7 @@ export interface ProviderRecord {
   billingMode: "FREE" | "FREE_LIMITED" | "FREE_TRIAL" | "CREDITS" | "PAY_PER_TOKEN" | "PAY_PER_REQUEST" | "SUBSCRIPTION" | "SELF_HOSTED" | "UNKNOWN";
   freeTierStatus: "VERIFIED_FREE" | "VERIFIED_LIMITED" | "TRIAL" | "PAID" | "UNKNOWN";
   timeoutMs: number;
+  apiVersion?: string | null;
   secretReference: string;
   providerType: string;
   authenticationType: "BEARER" | "NONE";
@@ -20,6 +21,8 @@ export interface ProviderRecord {
 }
 
 export interface ProviderModelRecord {
+  id: string;
+  rateLimits: unknown;
   modelId: string;
   capabilities: string[];
   enabled: boolean;
@@ -28,6 +31,8 @@ export interface ProviderModelRecord {
   freeTierStatus: ProviderRecord["freeTierStatus"];
   contextWindow: number | null;
   maxOutputTokens: number | null;
+  inputPricePerMillion: number | null;
+  outputPricePerMillion: number | null;
 }
 
 export interface ProviderRequestScope {
@@ -48,6 +53,12 @@ export interface FreeLLMAPIUsageSnapshot {
   }>;
 }
 
+/** Incremental output of a streamed chat call. `done` is always the last event of a complete stream. */
+export type ProviderStreamEvent =
+  | { type: "text"; text: string }
+  | { type: "toolCallDelta"; index: number; id?: string; name?: string; arguments?: string }
+  | { type: "done"; finishReason?: string; usage?: ProviderExecutionResult["usage"] };
+
 export interface ProviderAdapter {
   readonly providerKey: string;
   supports(operation: string): boolean;
@@ -55,14 +66,47 @@ export interface ProviderAdapter {
     request: ProviderExecutionRequest,
     credential: string,
   ): Promise<ProviderExecutionResult>;
+  /**
+   * Optional true streaming for CHAT. Resolves once the upstream has accepted the request
+   * (so callers can still fall back to another model); errors after that surface while iterating.
+   */
+  stream?(
+    request: ProviderExecutionRequest,
+    credential: string,
+  ): Promise<AsyncGenerator<ProviderStreamEvent, void>>;
   discoverModels?(credential: string, signal?: AbortSignal): Promise<string[]>;
   getUsage?(credential: string, signal?: AbortSignal): Promise<FreeLLMAPIUsageSnapshot>;
+}
+
+export interface ToolDefinition {
+  name: string;
+  description?: string | undefined;
+  /** JSON Schema of the arguments object. */
+  parameters: Record<string, unknown>;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  /** Arguments as the JSON text the model produced. */
+  arguments: string;
+}
+
+export type ToolChoice = "auto" | "none" | "required" | { name: string };
+
+export interface ProviderChatMessage {
+  role: string;
+  content: unknown;
+  toolCalls?: ToolCall[] | undefined;
+  toolCallId?: string | undefined;
 }
 
 export interface ProviderExecutionRequest {
   model: string;
   operation: string;
-  messages?: Array<{ role: string; content: unknown }>;
+  messages?: ProviderChatMessage[];
+  tools?: ToolDefinition[] | undefined;
+  toolChoice?: ToolChoice | undefined;
   input?: unknown;
   parameters: Record<string, unknown>;
   requestId: string;
@@ -71,6 +115,7 @@ export interface ProviderExecutionRequest {
 
 export interface ProviderExecutionResult {
   output: unknown;
+  toolCalls?: ToolCall[] | undefined;
   usage?: {
     inputTokens?: number;
     outputTokens?: number;

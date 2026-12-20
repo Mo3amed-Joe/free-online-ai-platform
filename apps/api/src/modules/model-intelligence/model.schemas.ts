@@ -35,6 +35,7 @@ export const ModelSelectionRequestSchema = z.object({
   minimumOutputTokens: z.number().int().positive().default(1),
   preferReasoning: z.boolean().default(false),
   requireFree: z.boolean().default(true),
+  tier: z.enum(["FREE", "PAID"]).default("FREE"),
   excludedModels: z.array(z.string()).default([]),
   routeMode: z.enum(["BALANCED", "BEST_QUALITY", "BEST_SPEED", "LOWEST_COST"]).default("BALANCED"),
   providerKey: z.string().min(1).optional(),

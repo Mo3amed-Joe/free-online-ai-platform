@@ -19,7 +19,9 @@
     "runtime:typecheck": "pnpm --filter @free-ai/shared build && pnpm --filter @free-ai/ai-runtime typecheck",
     "prisma:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
-    "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma"
+    "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "cli:build": "pnpm --filter free-online-ai-platform build",
+    "cli:check": "pnpm --filter free-online-ai-platform check"
   },
   "pnpm": {
     "overrides": {
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "esbuild": "0.28.2",
     "prisma": "6.19.3",
     "typescript": "^5.8.3"
   },

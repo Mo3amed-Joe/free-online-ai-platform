@@ -3,6 +3,7 @@ import { withTenantTransaction } from "../../infrastructure/database/transaction
 import { toPrismaJson } from "../../infrastructure/database/prisma-json";
 import type { ModelRecord, ModelRepository } from "./model.types";
 import { isLocalAggregatorProviderKey } from "../providers/provider-ecosystem.schemas";
+import { isQuotaLimited, parseQuotaPolicy } from "../providers/model-tier";
 
 const capabilitySet = new Set<string>([
   "TEXT_GENERATION", "REASONING", "CODE_GENERATION", "EMBEDDINGS", "VISION",
@@ -98,9 +99,9 @@ export function isModelVisibleUnderPolicy(
       ? policy.localModelsEnabled === true
       : false;
   }
-  const free = model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE";
+  const free = (model.billingMode === "FREE" && model.freeTierStatus === "VERIFIED_FREE") || isQuotaLimited(model);
   const paid = ["PAID", "PAY_PER_TOKEN", "PAY_PER_REQUEST", "SUBSCRIPTION"].includes(model.billingMode ?? "") || model.freeTierStatus === "PAID";
-  // Unknown and limited pricing is never promoted into normal selectors.
+  // Unknown pricing is never promoted into normal selectors.
   return free
     ? policy.freeModelsEnabled && policy.platformFreeModelsEnabled === true
     : paid && policy.paidModelsEnabled && policy.platformPaidModelsEnabled === true;
@@ -142,6 +143,7 @@ function mapModel(row: Prisma.ProviderModelGetPayload<{
         : "UNKNOWN",
     providerKey: row.provider.key,
     privacyApproved: row.privacyApproved,
+    quotaPolicy: parseQuotaPolicy(row.rateLimits),
     inputPricePerMillion: row.inputPricePerMillion == null ? null : Number(row.inputPricePerMillion),
     outputPricePerMillion: row.outputPricePerMillion == null ? null : Number(row.outputPricePerMillion),
     qualityScore: score("quality"),
