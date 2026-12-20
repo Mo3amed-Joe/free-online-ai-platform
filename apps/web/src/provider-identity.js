@@ -1,3 +1,4 @@
+import { providerLogos } from "./provider-logos.js";
 // Only connector types that exist in the API registry are listed here. These
 // are neutral type marks, not provider logos or claims of native integrations.
 export const providerIdentityRegistry = Object.freeze({
@@ -36,6 +37,11 @@ function hashString(value) {
 
 export function generatedMark(name, category = "cloud", initials) {
   const label = String(name || "?").trim() || "?";
+  const logo = providerLogos[label.toLowerCase().replace(/\s*\(.*\)/, "").replace(/[^a-z0-9]/g, "")];
+  if (logo) {
+    const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    return `<span class="generated-mark logo-mark" role="img" aria-label="${esc(label)}" title="${esc(label)}. Logo is a trademark of its owner; shown only to identify the service."><img src="${logo}" alt="" width="42" height="42" loading="lazy" decoding="async"></span>`;
+  }
   const text = (initials || label.split(/\s+/).slice(0, 2).map((part) => part[0]).join("")).slice(0, 3).toUpperCase();
   const hash = hashString(label.toLowerCase());
   const hue = hash % 360;

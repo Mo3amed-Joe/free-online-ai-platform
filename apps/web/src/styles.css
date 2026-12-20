@@ -264,3 +264,5 @@ input,select,textarea{border-radius:9px}input:focus,select:focus,textarea:focus{
 ::selection{background:color-mix(in srgb,var(--accent) 40%,transparent)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.public-card:hover,.ecosystem-card:hover,.primary-button:hover{transform:none}}
 .public-card-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.generated-mark.logo-mark{display:inline-grid;place-items:center;background:#f4f6fb;border:1px solid #dfe4ef;border-radius:12px;padding:7px;box-sizing:border-box}
+.generated-mark.logo-mark img{width:100%;height:100%;object-fit:contain;display:block}

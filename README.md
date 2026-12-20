@@ -171,7 +171,7 @@ Captured from the real web build (public pages only, no account, no secrets):
   <img src="docs/assets/screenshots/public-providers.png" alt="Provider directory with generated provider marks" width="48%">
 </p>
 
-Provider marks are **original generated tiles** (gradient + initials + category glyph), not official logos; they imply no partnership, verification or free pricing. Signed-in pages (dashboard, approvals, catalog) have not been captured yet because that needs a running API and database.
+Provider logos come from the MIT-licensed npm package `@lobehub/icons-static-svg` (see `apps/web/assets/providers/NOTICE.txt`). Every name and logo is a trademark of its owner and is shown only to identify a service the platform can connect to; no affiliation, partnership or endorsement is implied. Providers without an official logo in that package (for example LiteLLM, Bifrost, Portkey, RunPod) show a generated initials tile instead. Signed-in pages (dashboard, approvals, catalog) have not been captured yet because that needs a running API and database.
 
 ## Status at a glance
 
