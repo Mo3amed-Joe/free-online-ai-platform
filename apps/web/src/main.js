@@ -1,4 +1,4 @@
-import { providerIdentityRegistry, providerIdentity, providerMark } from "./provider-identity.js";
+import { providerIdentityRegistry, providerIdentity, providerMark, generatedMark } from "./provider-identity.js";
 import { providerPresets, getProviderPreset } from "./provider-presets.js";
 import { providerDirectory, connectorDirectory, integrationDirectory } from "./ecosystem-catalog.js";
 
@@ -371,7 +371,7 @@ function brandMark(name) {
   const entry = providerDirectory.find((item) => [item.name, item.brand].some((value) => value.toLowerCase().replace(/[^a-z0-9]/g, "") === normalized));
   const mark = entry?.mark || String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const category = entry?.category || "other";
-  return '<span class="ecosystem-mark category-' + escapeHtml(category) + '" role="img" aria-label="' + escapeHtml(name) + '">' + escapeHtml(mark) + '</span>';
+  return generatedMark(name, category, mark);
 }
 
 async function renderEcosystemDirectory(kind) {
@@ -852,7 +852,9 @@ async function renderProviders() {
     presetSelect.name = "providerPreset";
     presetSelect.setAttribute("aria-label", "Choose a compatible provider preset");
     presetSelect.innerHTML = `<option value="">Custom OpenAI-compatible endpoint</option>${providerPresets.map((preset) => `<option value="${escapeHtml(preset.key)}">${escapeHtml(preset.name)}</option>`).join("")}`;
-    presetLabel.append(presetSelect);
+    const presetPreview = document.createElement("span");
+    presetPreview.className = "provider-preset-preview";
+    presetLabel.append(presetPreview, presetSelect);
     const presetNote = document.createElement("small");
     presetNote.className = "provider-preset-note";
     presetNote.textContent = "Presets configure the endpoint only. They do not guarantee free access, feature parity, or availability. Cloud pricing remains UNKNOWN until you verify the provider's current terms.";
@@ -860,6 +862,7 @@ async function renderProviders() {
     providerForm.prepend(presetLabel);
     presetSelect.addEventListener("change", () => {
       const preset = getProviderPreset(presetSelect.value);
+      presetPreview.innerHTML = preset ? generatedMark(preset.name, "cloud") : "";
       if (!preset) return;
       providerForm.elements.name.value = preset.name;
       providerForm.elements.key.value = preset.key;

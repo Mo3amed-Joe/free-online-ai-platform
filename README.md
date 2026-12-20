@@ -153,7 +153,28 @@ Backups and restores need a dedicated PostgreSQL role with `BYPASSRLS` (tenant t
 
 ## Screenshots and visual assets
 
-The repository includes the brand banner, logo assets and architecture/installation diagrams shown above. The diagrams explain intended flows; they are not evidence of a live provider connection. Add screenshots only when captured from a reproducible, real application build, with secrets and personal data removed. Do not use mock screens as proof of implemented functionality.
+Captured from the real web build (public pages only, no account, no secrets):
+
+<p align="center">
+  <img src="docs/assets/screenshots/public-home.png" alt="Public home page of the web console" width="48%">
+  <img src="docs/assets/screenshots/public-providers.png" alt="Provider directory with generated provider marks" width="48%">
+</p>
+
+Provider marks are **original generated tiles** (gradient + initials + category glyph), not official logos; they imply no partnership, verification or free pricing. Signed-in pages (dashboard, approvals, catalog) have not been captured yet because that needs a running API and database.
+
+## Status at a glance
+
+| Area | State |
+| --- | --- |
+| API, web console, PostgreSQL with forced row-level security | Implemented; migrations 0000-0017 applied on a real PostgreSQL 16 |
+| `free-ai` npm CLI (install, run, update, rollback, remote commands) | Implemented; clean install from a local tarball verified. Registry publish not verified |
+| Provider gateway, FREE and PAID kept separate, ~42 presets, real streaming | Implemented; no live call to an external provider has been verified |
+| Skills, roles, plugins, approval gate, orchestrator | Implemented and tested with ad-hoc scripts (not committed) |
+| Linux runtime (Bubblewrap sandbox, gated jobs) | Exercised on a real Linux host against a mock API |
+| Agents requesting runtime jobs | Through `POST /api/v1/projects/{id}/agents/{agentId}/jobs` only |
+| Agents running tools inside workflows | **Not enabled** (workflow executor still refuses agent tools) |
+| Windows / macOS desktop and runtime | **Not verified** |
+| Automated test suite | **Removed by the owner**; regression risk is documented |
 
 ## Paid API section
 
