@@ -22,6 +22,17 @@
 
 > **PRE-RELEASE — NOT PRODUCTION-CERTIFIED.** A self-hosted API, web console, PostgreSQL persistence, a provider gateway with separate FREE and PAID sections and an npm-managed CLI exist. The npm package is not yet published, desktop installers are not certified, and live vendor inference has not been verified. See [Limits](#limits) before relying on it.
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Install-npm%20only-cb3837?logo=npm&logoColor=white" alt="npm only">
+  <img src="https://img.shields.io/badge/Docker-not%20used-lightgrey" alt="No Docker">
+  <img src="https://img.shields.io/badge/Self--hosted-PostgreSQL-336791?logo=postgresql&logoColor=white" alt="Self-hosted with PostgreSQL">
+  <img src="https://img.shields.io/badge/API-OpenAI%20%2F%20Anthropic%20compatible-7f8cff" alt="OpenAI and Anthropic compatible API">
+</p>
+
+<p align="center">
+  <img src="docs/assets/brand/provider-presets.svg" alt="Provider connection presets included in the platform" width="92%">
+</p>
+
 ## What this platform does
 
 Connect AI services you already have — direct provider APIs, hosted gateways, self-hosted gateways and local model runtimes — then manage their credentials, models, projects and routing policies from one place.
