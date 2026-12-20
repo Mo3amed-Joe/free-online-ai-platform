@@ -1,0 +1,4 @@
+Provider logos in this folder come from the npm package @lobehub/icons-static-svg (MIT licence,
+https://github.com/lobehub/lobe-icons). The package licence covers the files as distributed; each name
+and logo remains a trademark of its respective owner. They are shown only to identify services the
+platform can connect to. No affiliation, partnership or endorsement is implied.
