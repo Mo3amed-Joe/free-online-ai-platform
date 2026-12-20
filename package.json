@@ -21,7 +21,10 @@
     "prisma:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
     "prisma:migrate:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
     "cli:build": "pnpm --filter free-online-ai-platform build",
-    "cli:check": "pnpm --filter free-online-ai-platform check"
+    "cli:check": "pnpm --filter free-online-ai-platform check",
+    "site:build": "pnpm --filter @free-ai/site build",
+    "site:typecheck": "pnpm --filter @free-ai/site typecheck",
+    "site:dev": "pnpm --filter @free-ai/site dev"
   },
   "pnpm": {
     "overrides": {

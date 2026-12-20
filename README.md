@@ -201,6 +201,10 @@ Data lives in `%LOCALAPPDATA%\FreeAI` (Windows), `~/Library/Application Support/
 - No multi-node or failover support.
 - The owner removed all automated tests, so regressions are caught only by build, type, dependency and security checks.
 
+## Public site
+
+The marketing site is a separate static project in `apps/site`; it is not part of the npm package users install and has no sign-in. Build it with `pnpm site:build` (set `SITE_API_URL` to the API that should receive contact-form messages) and publish `apps/site/dist` on any static host. The installed local app contains only the sign-in screen and the admin console.
+
 ## Security and license
 
 See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md). Licensed under [Apache-2.0](LICENSE).

@@ -379,3 +379,9 @@ body{background:radial-gradient(1100px 520px at 85% -8%,color-mix(in srgb,var(--
 .public-hero[data-page=terms],.public-hero[data-page=privacy]{align-items:center;text-align:center;max-width:1160px}
 .public-hero[data-page=terms] h1,.public-hero[data-page=privacy] h1{margin-inline:auto;text-align:center}
 .public-hero[data-page=terms]>p:not(.eyebrow),.public-hero[data-page=privacy]>p:not(.eyebrow){margin-inline:auto;max-width:760px}
+/* Local app: sign-in screen (the public marketing site lives in apps/site) */
+.login-root{min-height:100vh;background:var(--bg)}
+.login-screen{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
+.login-screen img{width:min(320px,80vw);height:auto}
+.login-screen h1{font-family:var(--serif);font-weight:500;font-size:clamp(28px,4vw,40px);margin:8px 0 0}
+.login-screen p{color:var(--muted);margin:0 0 8px}

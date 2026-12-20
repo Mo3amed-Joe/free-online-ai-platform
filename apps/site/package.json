@@ -1,0 +1,13 @@
+{
+  "name": "@free-ai/site",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Public marketing site for Free Online AI Platform. Static; it is not part of the npm package users install.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node server.mjs",
+    "typecheck": "node --check src/site.js && node --check src/public-content.js && node --check server.mjs && node --check build.mjs"
+  }
+}

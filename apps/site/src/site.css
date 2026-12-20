@@ -1,0 +1,5 @@
+/* Site-only additions. Shared base styles are copied from apps/web at build time. */
+body{margin:0}
+.theme-toggle{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px;cursor:pointer}
+.theme-toggle:hover{border-color:var(--accent)}
+.public-header{gap:12px}

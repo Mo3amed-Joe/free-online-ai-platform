@@ -41,6 +41,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
 
+  apps/site: {}
+
   apps/web:
     dependencies:
       '@free-ai/contracts':
