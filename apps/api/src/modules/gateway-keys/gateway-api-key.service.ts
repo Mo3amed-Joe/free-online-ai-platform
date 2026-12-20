@@ -11,16 +11,16 @@ export interface ApiKeyPrincipal { tenantId: string; userId: string; projectId: 
  * add latency to every request). The HMAC key is derived from SECRETS_MASTER_KEY, so a leaked
  * database alone cannot be used to test guesses. Rotating the master key invalidates issued keys.
  */
-export function hashKeySecret(token: string): string {
+export function digestGatewayCredential(token: string): string {
   const master = process.env.SECRETS_MASTER_KEY;
   if (!master) throw new Error("SECRETS_MASTER_KEY is not configured");
   return createHmac("sha256", `free-ai:gateway-api-key:v1:${master}`).update(token).digest("hex");
 }
 
 /** Splits `fai_<tenantId>.<secret>`; returns null for anything that is not shaped like a key. */
-export function parseApiKey(value: string): { tenantId: string; secret: string } | null {
+export function splitGatewayCredential(value: string): { tenantId: string; random: string } | null {
   const match = KEY_PATTERN.exec(value.trim());
-  return match ? { tenantId: match[1]!.toLowerCase(), secret: match[2]! } : null;
+  return match ? { tenantId: match[1]!.toLowerCase(), random: match[2]! } : null;
 }
 
 export class GatewayApiKeyService {
@@ -39,7 +39,7 @@ export class GatewayApiKeyService {
       });
       if (active >= MAX_ACTIVE_KEYS_PER_PROJECT) throw new Error("API_KEY_LIMIT_REACHED");
       return tx.gatewayApiKey.create({
-        data: { tenantId: actor.tenantId, projectId, userId: actor.userId, name, keyPrefix: secret.slice(0, 6), keyHash: hashKeySecret(secret), expiresAt },
+        data: { tenantId: actor.tenantId, projectId, userId: actor.userId, name, keyPrefix: secret.slice(0, 6), keyHash: digestGatewayCredential(secret), expiresAt },
         select: { id: true, name: true, keyPrefix: true, expiresAt: true, createdAt: true },
       });
     });
@@ -65,9 +65,9 @@ export class GatewayApiKeyService {
 
   /** Resolves a presented key to its principal, or null if unknown, revoked or expired. */
   async authenticate(presented: string): Promise<ApiKeyPrincipal | null> {
-    const parsed = parseApiKey(presented);
+    const parsed = splitGatewayCredential(presented);
     if (!parsed) return null;
-    const hash = hashKeySecret(parsed.secret);
+    const hash = digestGatewayCredential(parsed.random);
     const row = await withTenantTransaction({ tenantId: parsed.tenantId }, (tx) => tx.gatewayApiKey.findUnique({
       where: { keyHash: hash },
       select: { id: true, tenantId: true, projectId: true, userId: true, revokedAt: true, expiresAt: true, lastUsedAt: true },
