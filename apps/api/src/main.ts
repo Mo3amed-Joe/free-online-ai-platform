@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z, ZodError } from "zod";
 import { Prisma } from "@prisma/client";
+import { ContactMessageSchema, contactConfigured, sendContactMail } from "./modules/contact/contact.service";
 import { prisma, disconnectDatabase } from "./infrastructure/database/prisma";
 import { authenticateRequest, readCookie } from "./middleware/authentication.middleware";
 import { IdentityService } from "./modules/identity/identity.service";
@@ -95,6 +96,7 @@ const openApi = {
   paths: {
     "/health": { get: { summary: "Database and API health", responses: { "200": { description: "Healthy" }, "503": { description: "Database unavailable" } } } },
     "/api/v1/auth/bootstrap/status": { get: { summary: "Check first-run owner setup availability", responses: { "200": { description: "Bootstrap availability only" } } } },
+    "/api/v1/public/contact": { post: { summary: "Send a message to the deployment owner through the contact form; no mail address is ever returned", responses: { "202": { description: "Accepted" }, "503": { description: "Contact delivery is not configured" } } } },
     "/api/v1/public/site": { get: { summary: "Read the deployment owner's explicitly public website content", responses: { "200": { description: "Public-only platform content; provider credentials are never returned" } } } },
     "/api/v1/admin/public-site": { get: { security: [{ bearerAuth: [] }], summary: "Read public website settings", responses: { "200": { description: "Owner-controlled public content" }, "401": { description: "Authentication required" }, "403": { description: "Platform management permission required" } } }, put: { security: [{ bearerAuth: [] }], summary: "Update public website content and contact links", responses: { "200": { description: "Saved public content" }, "401": { description: "Authentication required" }, "403": { description: "Platform management permission required" } } } },
     "/api/v1/auth/bootstrap": { post: { summary: "Create the first platform owner with a one-time bootstrap token", responses: { "201": { description: "First tenant and owner created" } } } },
@@ -162,7 +164,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
     PASSWORD_CHANGE_REQUIRED: 403, CURRENT_PASSWORD_INVALID: 400, PASSWORD_POLICY_REJECTED: 400,
     TENANT_NAME_INVALID: 400, TENANT_SLUG_INVALID: 400, EMAIL_INVALID: 400,
-    BOOTSTRAP_TOKEN_INVALID: 401, BOOTSTRAP_ALREADY_COMPLETED: 409, BOOTSTRAP_NOT_CONFIGURED: 503,
+    BOOTSTRAP_TOKEN_INVALID: 401, BOOTSTRAP_ALREADY_COMPLETED: 409, BOOTSTRAP_NOT_CONFIGURED: 503, CONTACT_NOT_CONFIGURED: 503, CONTACT_SMTP_FAILED: 502, CONTACT_SMTP_REJECTED: 502, CONTACT_SMTP_TIMEOUT: 502, CONTACT_SMTP_TLS_REQUIRED: 502,
     PLATFORM_MODEL_POLICY_MISSING: 503, AUTOMATIC_REFRESH_REQUIRES_DISCOVERY: 400,
     CUSTOM_PROVIDERS_DISABLED: 409, LOCAL_MODELS_DISABLED: 409,
     LOCAL_PROVIDER_ENDPOINT_REQUIRED: 400, LOCAL_PROVIDER_CONNECTOR_REQUIRED: 400,
@@ -292,6 +294,18 @@ function rateLimit(request: IncomingMessage, route: string): boolean {
   requestCounts.set(bucket, current);
   if (requestCounts.size > 10_000) for (const [key, value] of requestCounts) if (value.resetAt <= now) requestCounts.delete(key);
   return current.count <= (bucket.startsWith("auth:") ? 12 : 180);
+}
+
+const contactCounts = new Map<string, { count: number; resetAt: number }>();
+function contactRateAllowed(request: IncomingMessage): boolean {
+  const address = request.socket.remoteAddress ?? "unknown";
+  const now = Date.now();
+  let current = contactCounts.get(address);
+  if (!current || current.resetAt <= now) current = { count: 0, resetAt: now + 60 * 60 * 1000 };
+  current.count += 1;
+  contactCounts.set(address, current);
+  if (contactCounts.size > 5_000) for (const [key, value] of contactCounts) if (value.resetAt <= now) contactCounts.delete(key);
+  return current.count <= 5;
 }
 
 async function actorFor(request: IncomingMessage): Promise<Actor> {
@@ -448,6 +462,16 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const row = await prisma.platformPublicSettings.findUnique({ where: { id: 1 }, select: { value: true } });
     const publicSettings = PublicSiteSettingsSchema.safeParse(row?.value);
     send(response, 200, publicSettings.success ? publicSettings.data : {}, requestId);
+    return;
+  }
+
+  if (path === "/api/v1/public/contact" && method === "POST") {
+    if (!contactRateAllowed(request)) throw new Error("RATE_LIMITED");
+    const parsed = ContactMessageSchema.parse(await readJson(request));
+    if (parsed.website) { send(response, 202, { accepted: true }, requestId); return; }
+    if (!contactConfigured()) throw new Error("CONTACT_NOT_CONFIGURED");
+    await sendContactMail(parsed);
+    send(response, 202, { accepted: true }, requestId);
     return;
   }
 

@@ -56,8 +56,8 @@ export const DEFAULTS = {
 
 // Keys the user may change with `free-ai config set`. Secrets that would break
 // stored data if changed (SECRETS_MASTER_KEY) are deliberately not editable.
-export const EDITABLE_KEYS = ["API_HOST", "API_PORT", "WEB_HOST", "WEB_PORT", "WEB_ORIGIN", "API_BASE_URL", "DATABASE_URL", "BACKUP_DATABASE_URL", "LOG_LEVEL"];
-export const SECRET_KEYS = ["DATABASE_URL", "BACKUP_DATABASE_URL", "BOOTSTRAP_TOKEN", "SECRETS_MASTER_KEY"];
+export const EDITABLE_KEYS = ["API_HOST", "API_PORT", "WEB_HOST", "WEB_PORT", "WEB_ORIGIN", "API_BASE_URL", "DATABASE_URL", "BACKUP_DATABASE_URL", "LOG_LEVEL", "CONTACT_SMTP_URL", "CONTACT_MAIL_TO", "CONTACT_MAIL_FROM"];
+export const SECRET_KEYS = ["DATABASE_URL", "BACKUP_DATABASE_URL", "BOOTSTRAP_TOKEN", "SECRETS_MASTER_KEY", "CONTACT_SMTP_URL"];
 
 export function parseEnv(text) {
   const values = {};

@@ -174,6 +174,7 @@ Every call is checked again against the key owner's permission and project role,
 | `free-ai install` / `start` / `stop` / `restart` / `status` | Set up, run under a restarting supervisor, check health |
 | `free-ai update` / `rollback` | Update from npm with a verified backup and automatic rollback; revert to the previous version |
 | `free-ai doctor` / `logs` / `config` | Diagnose, read logs, read and set configuration |
+| `free-ai config set CONTACT_SMTP_URL …` | Optional: enable the public contact form. Also set `CONTACT_MAIL_TO` (and `CONTACT_MAIL_FROM`). `smtp://` uses STARTTLS, `smtps://` uses implicit TLS; no mail address is published on the site. Without it the form answers 503 |
 | `free-ai backup` / `restore` | Verified PostgreSQL backup and restore into an empty database |
 | `free-ai uninstall` | Remove the package (`--purge` also deletes local config, keys and logs; the database is never dropped) |
 
