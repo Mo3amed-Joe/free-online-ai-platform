@@ -1,7 +1,7 @@
 {
   "name": "free-online-ai-platform",
   "version": "0.1.0",
-  "description": "Cross-platform bootstrap and management CLI for Free Online AI Platform",
+  "description": "Install, run, update and manage Free Online AI Platform (API + web console) with one npm package",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -12,6 +12,9 @@
   },
   "files": [
     "bin/",
+    "lib/",
+    "app/",
+    "prisma/",
     "README.md",
     "LICENSE",
     "NOTICE"
@@ -38,7 +41,16 @@
     "coding-agents"
   ],
   "scripts": {
-    "check": "node --check bin/free-ai.js"
+    "check": "node --check bin/free-ai.js && node --check lib/core.js && node --check lib/db.js && node --check lib/supervisor.js && node --check lib/commands.js",
+    "build": "node scripts/build-app.mjs",
+    "prepack": "node scripts/build-app.mjs"
   },
-  "author": "Mr. Joe"
+  "author": "Mr. Joe",
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "prisma": "6.19.3"
+  },
+  "prisma": {
+    "schema": "prisma/schema.prisma"
+  }
 }
