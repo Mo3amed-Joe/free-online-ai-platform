@@ -55,10 +55,17 @@ const agentMemory = new PrismaAgentMemoryRepository();
 const projectSpecialist = new ProjectSpecialistService();
 const workflowRepository = new PrismaWorkflowRepository();
 const workflowDefinitions = new WorkflowDefinitionService(workflowRepository);
-const workflowAgentExecutor = new AgentWorkflowStepExecutor(agentRepository, providerRouter);
+let runtimeManagementRef: RuntimeManagementService | undefined;
+const workflowAgentExecutor = new AgentWorkflowStepExecutor(agentRepository, providerRouter, {
+  enqueueJob: (actor, raw, identity) => {
+    if (!runtimeManagementRef) throw new Error("GOVERNANCE_UNAVAILABLE");
+    return runtimeManagementRef.enqueueJob(actor, raw, identity);
+  },
+});
 const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository, workflowAgentExecutor));
 const workflowApprovals = new WorkflowApprovalService(new PrismaWorkflowApprovalRepository(workflowRepository));
 const runtimeManagement = new RuntimeManagementService({ authorize: (c, action, payload, summary) => approvalGate.authorize(c, action, payload, summary) });
+runtimeManagementRef = runtimeManagement;
 const audit = new AuditService();
 const MAX_BODY_BYTES = 1024 * 1024;
 const RATE_WINDOW_MS = 60_000;
