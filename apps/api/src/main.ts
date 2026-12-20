@@ -61,6 +61,10 @@ const workflowAgentExecutor = new AgentWorkflowStepExecutor(agentRepository, pro
     if (!runtimeManagementRef) throw new Error("GOVERNANCE_UNAVAILABLE");
     return runtimeManagementRef.enqueueJob(actor, raw, identity);
   },
+  getJobResult: (actor, jobId) => {
+    if (!runtimeManagementRef) throw new Error("GOVERNANCE_UNAVAILABLE");
+    return runtimeManagementRef.getJobResult(actor, jobId);
+  },
 });
 const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository, workflowAgentExecutor));
 const workflowApprovals = new WorkflowApprovalService(new PrismaWorkflowApprovalRepository(workflowRepository));

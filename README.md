@@ -172,7 +172,7 @@ Provider marks are **original generated tiles** (gradient + initials + category 
 | Skills, roles, plugins, approval gate, orchestrator | Implemented and tested with ad-hoc scripts (not committed) |
 | Linux runtime (Bubblewrap sandbox, gated jobs) | Exercised on a real Linux host against a mock API |
 | Agents requesting runtime jobs | Through `POST /api/v1/projects/{id}/agents/{agentId}/jobs` only |
-| Agents using tools inside workflows | An AGENT step whose agent declares tools (`file.read`, `file.write`, `file.delete`, `command.run`) asks the model for up to 5 jobs, checks them against the step role, and submits them through the approval gate. Output lists each job as QUEUED, APPROVAL_REQUIRED (with the exact request to replay after you approve) or DENIED. Results are not fed back to the model (no multi-turn loop yet). Needs `roleKey`, `deviceId`, `workspaceId` in the step config. Unit-tested with mocks only |
+| Agents using tools inside workflows | An AGENT step whose agent declares tools (`file.read`, `file.write`, `file.delete`, `command.run`) runs a loop of up to 3 turns: the model proposes up to 5 jobs, each is checked against the step role and submitted through the approval gate, finished job results are fed back to the model as untrusted data, and the loop ends when the model asks for no more work. Status: `COMPLETED`, `AWAITING_APPROVAL` (loop stops; replay the saved request after you approve), `JOBS_PENDING` (job not finished within `jobTimeoutMs`, default 60s) or `MAX_TURNS`. Step config needs `roleKey`, `deviceId`, `workspaceId`. Unit-tested with mocks only; never run end to end |
 | Windows / macOS desktop and runtime | **Not verified** |
 | Automated test suite | **Removed by the owner**; regression risk is documented |
 
