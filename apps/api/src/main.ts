@@ -26,6 +26,9 @@ import { WorkflowDefinitionService } from "./modules/workflows/workflow-definiti
 import { WorkflowEngineService } from "./modules/workflows/workflow-engine.service";
 import { WorkflowApprovalService } from "./modules/workflows/workflow-approval.service";
 import { RuntimeManagementService } from "./modules/execution/runtime-management.service";
+import { CatalogService } from "./modules/catalog/catalog.service";
+import { ApprovalDecisionService, ApprovalGate, PrismaApprovalStore } from "./modules/catalog/approval-gate.service";
+import { OrchestratorService, PlanInvalidError } from "./modules/catalog/orchestrator.service";
 import { AuditService } from "./modules/audit/audit.service";
 import { withTenantTransaction } from "./infrastructure/database/transaction";
 
@@ -42,7 +45,10 @@ const gatewayKeys = new GatewayApiKeyService();
 const compatModels = new PrismaModelRepository();
 const authorization = new AuthorizationService();
 const agentRepository = new PrismaAgentRepository();
-const agentRegistry = new AgentRegistryService(agentRepository);
+const catalogService = new CatalogService();
+const approvalDecisions = new ApprovalDecisionService();
+const approvalGate = new ApprovalGate((tenantId) => catalogService.resolve(tenantId), new PrismaApprovalStore());
+const agentRegistry = new AgentRegistryService(agentRepository, catalogService.validateAgentGrants);
 const agentEvaluation = new AgentEvaluationService(agentRepository);
 const agentSelection = new AgentSelectionService();
 const agentMemory = new PrismaAgentMemoryRepository();
@@ -140,6 +146,8 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     PROJECT_NOT_FOUND: 404, API_KEY_NOT_FOUND: 404, API_KEY_LIMIT_REACHED: 409, API_KEY_NAME_INVALID: 400, API_KEY_EXPIRY_INVALID: 400, TASK_NOT_FOUND: 404, PROVIDER_NOT_FOUND: 404,
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
+    CATALOG_KEY_EXISTS: 409, CATALOG_KEY_RESERVED: 409, CATALOG_LIMIT_REACHED: 409, CATALOG_ENTRY_NOT_FOUND: 404, ROLE_SKILL_UNKNOWN: 400,
+    AGENT_ROLE_REQUIRED: 400, AGENT_ROLE_UNKNOWN: 400, AGENT_TOOL_NOT_GRANTED: 400, AGENT_GOVERNANCE_UNAVAILABLE: 503, APPROVAL_NOT_PENDING: 409, PLAN_INVALID: 422, PLAN_PARTIALLY_CREATED: 500, CONFIRMATION_REQUIRED: 400,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
     PASSWORD_CHANGE_REQUIRED: 403, CURRENT_PASSWORD_INVALID: 400, PASSWORD_POLICY_REJECTED: 400,
     TENANT_NAME_INVALID: 400, TENANT_SLUG_INVALID: 400, EMAIL_INVALID: 400,
@@ -845,6 +853,83 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     const input = z.object({ selection: z.record(z.string(), z.unknown()) }).strict().parse(await readJson(request));
     const selected = await modelSelection.select(input.selection, { tenantId: actor.tenantId, projectId: actor.projectId });
     send(response, 200, { providerKey: selected.model.providerKey, modelKey: selected.model.key, score: selected.score, reasons: selected.reasons }, requestId);
+    return;
+  }
+  if (path === "/api/v1/catalog" && method === "GET") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "agent.manage");
+    send(response, 200, await catalogService.overview(actor.tenantId), requestId);
+    return;
+  }
+  const catalogAddMatch = path.match(/^\/api\/v1\/catalog\/(skills|roles|plugins)$/);
+  if (catalogAddMatch && method === "POST") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "agent.manage");
+    const body = await readJson(request);
+    const kind = catalogAddMatch[1]!;
+    const created = kind === "skills" ? await catalogService.addSkill(actor, body) : kind === "roles" ? await catalogService.addRole(actor, body) : await catalogService.installPlugin(actor, body);
+    await audit.record({ tenantId: actor.tenantId, actorUserId: actor.userId, action: `CATALOG_${created.kind}_ADDED`, resourceType: "catalog_entry", resourceId: created.id, metadata: { key: created.key } });
+    send(response, 201, created, requestId);
+    return;
+  }
+  const catalogItemMatch = path.match(/^\/api\/v1\/catalog\/(skills|roles|plugins)\/([a-z][a-z0-9._-]{2,63})(?:\/(enable|disable))?$/);
+  if (catalogItemMatch) {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "agent.manage");
+    const kind = ({ skills: "SKILL", roles: "ROLE", plugins: "PLUGIN" } as const)[catalogItemMatch[1] as "skills" | "roles" | "plugins"];
+    const key = catalogItemMatch[2]!;
+    if (!catalogItemMatch[3] && method === "DELETE") {
+      await catalogService.remove(actor, kind, key);
+      await audit.record({ tenantId: actor.tenantId, actorUserId: actor.userId, action: `CATALOG_${kind}_REMOVED`, resourceType: "catalog_entry", resourceId: key });
+      send(response, 204, undefined, requestId);
+      return;
+    }
+    if (catalogItemMatch[3] && method === "POST") {
+      const input = z.object({ confirm: z.boolean().optional() }).strict().parse(await readJson(request));
+      if (catalogItemMatch[3] === "enable" && kind === "PLUGIN" && input.confirm !== true) throw new Error("CONFIRMATION_REQUIRED");
+      const result = await catalogService.setStatus(actor, kind, key, catalogItemMatch[3] === "enable" ? "ENABLED" : "DISABLED");
+      await audit.record({ tenantId: actor.tenantId, actorUserId: actor.userId, action: `CATALOG_${kind}_${result.status}`, resourceType: "catalog_entry", resourceId: key });
+      send(response, 200, result, requestId);
+      return;
+    }
+  }
+  if (path === "/api/v1/approvals" && method === "GET") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.approve");
+    const query = z.object({ projectId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional(), status: z.enum(["PENDING", "APPROVED", "REJECTED", "CONSUMED"]).optional() }).strict().parse(Object.fromEntries(new URL(request.url ?? "/", "http://localhost").searchParams));
+    send(response, 200, { items: await approvalDecisions.list(actor.tenantId, query.projectId ?? null, query.status) }, requestId);
+    return;
+  }
+  const approvalDecideMatch = path.match(/^\/api\/v1\/approvals\/([a-zA-Z0-9_-]+)\/decide$/);
+  if (approvalDecideMatch && method === "POST") {
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.approve");
+    const input = z.object({ decision: z.enum(["APPROVED", "REJECTED"]), comment: z.string().max(1000).optional() }).strict().parse(await readJson(request));
+    const result = await approvalDecisions.decide(actor, approvalDecideMatch[1]!, input.decision, input.comment);
+    await audit.record({ tenantId: actor.tenantId, actorUserId: actor.userId, action: `ACTION_APPROVAL_${input.decision}`, resourceType: "action_approval", resourceId: result.id });
+    send(response, 200, result, requestId);
+    return;
+  }
+  const orchestrateMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/(orchestrate|actions\/check)$/);
+  if (orchestrateMatch && method === "POST") {
+    const projectId = orchestrateMatch[1]!;
+    await authorization.assertPermission(actor.tenantId, actor.userId, "execution.submit");
+    await requireWorkflowProjectAccess(actor, projectId, true);
+    if (orchestrateMatch[2] === "orchestrate") {
+      const orchestrator = new OrchestratorService({
+        route: (raw, scope) => providerRouter.execute(raw, scope),
+        resolveCatalog: (tenantId) => catalogService.resolve(tenantId),
+        createTask: (pid, input) => tasks.create(actor, pid, input) as Promise<{ id: string }>,
+        addDependency: (pid, input) => tasks.addDependency(actor, pid, input),
+      });
+      try {
+        const planned = await orchestrator.plan({ tenantId: actor.tenantId, requestId }, projectId, await readJson(request));
+        await audit.record({ tenantId: actor.tenantId, actorUserId: actor.userId, action: "ORCHESTRATOR_PLAN_CREATED", resourceType: "project", resourceId: projectId, metadata: { tasks: planned.tasks.length } });
+        send(response, 201, planned, requestId);
+      } catch (error) {
+        if (error instanceof PlanInvalidError) { send(response, 422, { code: "PLAN_INVALID", message: "The model's plan was rejected; nothing was created", problems: error.problems, requestId, retryable: true }, requestId); return; }
+        throw error;
+      }
+      return;
+    }
+    const input = z.object({ role: z.string().regex(/^[a-z][a-z0-9._-]{2,63}$/), agentKey: z.string().max(100).optional(), action: z.string().max(80), summary: z.string().min(3).max(500), payload: z.unknown() }).strict().parse(await readJson(request));
+    const decision = await approvalGate.authorize({ tenantId: actor.tenantId, projectId, userId: actor.userId, roleKey: input.role, ...(input.agentKey ? { agentKey: input.agentKey } : {}) }, input.action, input.payload ?? null, input.summary);
+    send(response, decision.allowed ? 200 : decision.reason === "APPROVAL_REQUIRED" ? 202 : 403, decision, requestId);
     return;
   }
   const projectApiKeysMatch = path.match(/^\/api\/v1\/projects\/([a-zA-Z0-9_-]+)\/api-keys(?:\/([0-9a-f-]{36}))?$/);

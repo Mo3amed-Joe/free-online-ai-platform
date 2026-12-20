@@ -1,6 +1,7 @@
 "use strict";
 
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const os = require("node:os");
 const { spawn } = require("node:child_process");
 const { promisify } = require("node:util");
 const { execFile } = require("node:child_process");
@@ -14,12 +15,43 @@ let mainWindow;
 let cliCommand = process.platform === "win32" ? "free-ai.cmd" : "free-ai";
 let operation = null;
 
-function runCli(args, timeout = 15 * 60 * 1000) {
+// GUI apps on macOS/Linux start with a minimal PATH (no Homebrew, no ~/.local/bin).
+function augmentPath() {
+  const extra = process.platform === "darwin" ? ["/opt/homebrew/bin", "/usr/local/bin"]
+    : process.platform === "linux" ? ["/usr/local/bin", path.join(os.homedir(), ".local", "bin")] : [];
+  const current = (process.env.PATH || "").split(path.delimiter).filter(Boolean);
+  process.env.PATH = [...current, ...extra.filter(dir => !current.includes(dir))].join(path.delimiter);
+}
+augmentPath();
+
+// A path with spaces must be quoted when it goes through cmd.exe.
+function commandFor(command) {
+  return process.platform === "win32" && /[\s&()^]/.test(command) ? `"${command}"` : command;
+}
+
+function redact(text) {
+  return String(text).replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, "postgresql://[redacted]");
+}
+
+function validateInstallOptions(options) {
+  if (options == null) return { databaseUrl: "", admin: false };
+  if (typeof options !== "object" || Array.isArray(options)) throw new Error("Invalid installation options.");
+  const databaseUrl = typeof options.databaseUrl === "string" ? options.databaseUrl.trim() : "";
+  if (databaseUrl) {
+    if (databaseUrl.length > 2048) throw new Error("The database URL is too long.");
+    let parsed;
+    try { parsed = new URL(databaseUrl); } catch { throw new Error("The database URL is not valid."); }
+    if (!["postgres:", "postgresql:"].includes(parsed.protocol) || !parsed.hostname) throw new Error("The database URL must start with postgresql:// and name a host.");
+  }
+  return { databaseUrl, admin: options.admin === true };
+}
+
+function runCli(args, timeout = 15 * 60 * 1000, extraEnv = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cliCommand, args, {
+    const child = spawn(commandFor(cliCommand), args, {
       shell: process.platform === "win32",
       windowsHide: true,
-      env: { ...process.env, CI: "1" },
+      env: { ...process.env, ...extraEnv, CI: "1" },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
@@ -31,7 +63,7 @@ function runCli(args, timeout = 15 * 60 * 1000) {
     child.once("close", code => {
       clearTimeout(timer);
       if (code === 0) resolve({ code, stdout, stderr });
-      else reject(new Error((stderr || stdout || `free-ai exited with code ${code}`).trim()));
+      else reject(new Error(redact((stderr || stdout || `free-ai exited with code ${code}`).trim())));
     });
   });
 }
@@ -77,7 +109,7 @@ async function ensureCli() {
   const binaryDirectory = process.platform === "win32" ? userPrefix : path.join(userPrefix, "bin");
   const installEnv = { ...process.env, npm_config_prefix: userPrefix, PATH: binaryDirectory + path.delimiter + process.env.PATH };
   await new Promise((resolve, reject) => {
-    const child = spawn(command, ["install", "--global", "free-online-ai-platform"], {
+    const child = spawn(commandFor(command), ["install", "--global", "free-online-ai-platform"], {
       shell: process.platform === "win32", windowsHide: true, stdio: "inherit", env: installEnv
     });
     child.once("error", reject);
@@ -155,11 +187,28 @@ ipcMain.handle("platform:status", async () => {
   };
 });
 
-ipcMain.handle("platform:install-and-start", async () => {
+ipcMain.handle("platform:install-and-start", async (event, options) => {
   if (operation) throw new Error("Another platform operation is already running.");
+  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("Rejected: request did not come from the application window.");
+  const input = validateInstallOptions(options);
+  const hasCli = Boolean(await findCli().catch(() => null));
+  // The approval dialog is drawn by the main process; page scripts cannot click it.
+  const decision = await dialog.showMessageBox(mainWindow, {
+    type: "question", buttons: ["Cancel", "Approve and install"], defaultId: 0, cancelId: 0, noLink: true,
+    title: "Approve installation",
+    message: "Install and start the local platform?",
+    detail: [
+      hasCli ? "The free-ai command is already installed." : "Runs: npm install --global free-online-ai-platform (into this app's own folder, not system-wide).",
+      input.databaseUrl ? (input.admin ? "Uses the admin database URL once to create a restricted application role. The URL is not stored." : "Uses the restricted application database URL you entered.") : "Uses the existing installation settings.",
+      "Applies database migrations and starts local services on 127.0.0.1 only.",
+      "No AI models are downloaded and no provider is activated."
+    ].join("\n")
+  });
+  if (decision.response !== 1) throw new Error("Installation cancelled. Nothing was changed.");
+  const dbEnv = input.databaseUrl ? (input.admin ? { FREE_AI_ADMIN_DATABASE_URL: input.databaseUrl } : { FREE_AI_DATABASE_URL: input.databaseUrl }) : {};
   operation = (async () => {
     await ensureCli();
-    await runCli(["install", "--no-start"]);
+    await runCli(["install", "--no-start"], 15 * 60 * 1000, dbEnv);
     await runCli(["start"]);
     await waitForPlatform();
     return { ok: true };
