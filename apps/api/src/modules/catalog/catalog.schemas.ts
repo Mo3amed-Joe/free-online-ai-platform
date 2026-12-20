@@ -64,6 +64,9 @@ export function resolveCatalog(rows: readonly CatalogEntryRow[]): ResolvedCatalo
   return { skills, roles };
 }
 
+/** Roles that represent a human acting directly; agents can never hold them. */
+export const RESERVED_ROLES: ReadonlySet<string> = new Set(["operator"]);
+
 export type PolicyDecision =
   | { allowed: true; risk: "READ" | "WRITE_REVERSIBLE" | "EXTERNAL" | "IRREVERSIBLE"; needsApproval: boolean }
   | { allowed: false; reason: "ACTION_UNKNOWN" | "ROLE_UNKNOWN" | "ACTION_NOT_IN_ROLE" | "ACTION_FORBIDDEN" };
@@ -82,6 +85,6 @@ export function evaluatePolicy(catalog: ResolvedCatalog, roleKey: string, action
 /** Roles an agent holds must exist, and its tools must be actions those roles grant. */
 export function validateAgentGrants(catalog: ResolvedCatalog, roles: readonly string[], allowedTools: readonly string[]): void {
   const granted = new Set<string>();
-  for (const r of roles) { const role = catalog.roles.get(r); if (!role) throw new Error(`AGENT_ROLE_UNKNOWN:${r}`); role.actions.forEach((x) => granted.add(x)); }
+  for (const r of roles) { if (RESERVED_ROLES.has(r)) throw new Error(`AGENT_ROLE_RESERVED:${r}`); const role = catalog.roles.get(r); if (!role) throw new Error(`AGENT_ROLE_UNKNOWN:${r}`); role.actions.forEach((x) => granted.add(x)); }
   for (const tool of allowedTools) if (ACTION_INDEX.has(tool) && !granted.has(tool)) throw new Error(`AGENT_TOOL_NOT_GRANTED:${tool}`);
 }

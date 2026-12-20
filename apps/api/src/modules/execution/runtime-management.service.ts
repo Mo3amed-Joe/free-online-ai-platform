@@ -21,7 +21,15 @@ export interface RuntimeActor {
   userId: string;
 }
 
+/** Job kinds that are governed actions; approval is enforced here, never trusted from the request payload. */
+const GOVERNED_JOBS: Record<string, string> = { WORKSPACE_WRITE: "file.write", WORKSPACE_DELETE: "file.delete", SANDBOX_PROCESS: "command.run" };
+export interface JobGate {
+  authorize(c: { tenantId: string; projectId: string; userId: string; roleKey: string }, action: string, payload: unknown, summary: string): Promise<{ allowed: true } | { allowed: false; reason: string; approvalId?: string }>;
+}
+
 export class RuntimeManagementService {
+  constructor(private readonly gate?: JobGate) {}
+
   async createPairing(actor: RuntimeActor) {
     await this.requirePermission(actor, "device.manage");
     const pairingCode = randomBytes(32).toString("base64url");
@@ -191,16 +199,33 @@ export class RuntimeManagementService {
       if (!workspace.canRead) throw new Error("WORKSPACE_READ_DENIED");
       if (input.kind === "WORKSPACE_WRITE" && !workspace.canWrite) throw new Error("WORKSPACE_WRITE_DENIED");
       if (input.kind === "WORKSPACE_DELETE" && !workspace.canDelete) throw new Error("WORKSPACE_DELETE_DENIED");
-      if (input.kind === "WORKSPACE_DELETE" && input.payload.approved !== true) throw new Error("WORKSPACE_DELETE_APPROVAL_REQUIRED");
       if (input.kind === "SANDBOX_PROCESS") {
         if (!workspace.canExecute) throw new Error("WORKSPACE_EXECUTION_DENIED");
-        const processRequest = SandboxProcessPayloadSchema.safeParse(input.payload);
+        const processRequest = SandboxProcessPayloadSchema.safeParse({ ...input.payload, approved: true });
         if (!processRequest.success) throw new Error("SANDBOX_PROCESS_REQUEST_INVALID");
       }
       const grant = await tx.deviceProjectGrant.findFirst({ where: { tenantId: actor.tenantId, deviceId: input.deviceId, projectId: input.projectId }, select: { id: true } });
       if (!grant) throw new Error("RUNTIME_PROJECT_ACCESS_DENIED");
       const device = await tx.runtimeDevice.findFirst({ where: { tenantId: actor.tenantId, id: input.deviceId, status: "PAIRED" }, select: { id: true } });
       if (!device) throw new Error("RUNTIME_DEVICE_NOT_FOUND");
+      if (await tx.runtimeJob.findFirst({ where: { tenantId: actor.tenantId, idempotencyKey: input.idempotencyKey }, select: { id: true } })) throw new Error("RUNTIME_JOB_IDEMPOTENCY_CONFLICT");
+      // A client-supplied "approved" flag is never trusted. Governed kinds need a recorded, single-use user approval.
+      const { approved: _ignored, ...requested } = input.payload;
+      let payload: Record<string, unknown> = requested;
+      const action = GOVERNED_JOBS[input.kind];
+      if (action) {
+        if (!this.gate) throw new Error("GOVERNANCE_UNAVAILABLE");
+        const decision = await this.gate.authorize(
+          { tenantId: actor.tenantId, projectId: input.projectId, userId: actor.userId, roleKey: "operator" }, action,
+          { kind: input.kind, deviceId: input.deviceId, workspaceId: input.workspaceId, projectId: input.projectId, payload: requested },
+          `${input.kind} on workspace ${input.workspaceId}`
+        );
+        if (!decision.allowed) {
+          if (decision.reason === "APPROVAL_REQUIRED") return { approvalRequired: true as const, approvalId: decision.approvalId ?? "" };
+          throw new Error(`ACTION_DENIED:${decision.reason}`);
+        }
+        if (input.kind !== "WORKSPACE_WRITE") payload = { ...requested, approved: true };
+      }
       try {
         return await tx.runtimeJob.create({
           data: {
@@ -210,7 +235,7 @@ export class RuntimeManagementService {
             workspaceId: input.workspaceId,
             requestedById: actor.userId,
             kind: input.kind,
-            payload: toPrismaJson(input.payload),
+            payload: toPrismaJson(payload),
             idempotencyKey: input.idempotencyKey,
           },
           select: { id: true, deviceId: true, projectId: true, workspaceId: true, kind: true, status: true, createdAt: true },

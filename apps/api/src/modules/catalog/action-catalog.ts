@@ -106,6 +106,9 @@ export const BUILTIN_SKILLS: readonly SkillDefinition[] = Object.freeze([
   skill("sec.audit", "Security audit", "SECURITY", "Find and report security issues.",
     "Scan for secrets, injection, missing authorization and unsafe execution. Report evidence, not guesses. Never read secrets in plain text.",
     ["project.read", "file.read", "security.scan", "report.write"]),
+  skill("ops.workspace", "Workspace operations", "INFRASTRUCTURE", "Direct, user-initiated operations on a bound workspace.",
+    "Used by the signed-in user's own requests. Writes are allowed; deletes and commands each wait for a recorded approval.",
+    ["file.read", "file.write", "file.delete", "command.run"]),
   skill("docs.writing", "Documentation", "DOCUMENTATION", "Write accurate documentation.",
     "Document only behavior that exists in the code. State known limitations and unverified items.",
     ["project.read", "docs.read", "docs.write"])
@@ -122,5 +125,6 @@ export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
   role("security-auditor", "Security auditor", "Audits the project for security issues; read-only.", ["sec.audit"]),
   role("infrastructure-engineer", "Infrastructure engineer", "Plans infrastructure and database changes; applies only with approval.", ["infra.planning", "infra.provisioning", "infra.database"]),
   role("release-manager", "Release manager", "Prepares pushes, pull requests and releases for approval.", ["orch.release", "dev.dependencies"]),
+  role("operator", "Operator", "The signed-in user's own direct workspace operations. Reserved: never assignable to an agent.", ["ops.workspace"]),
   role("documentation-writer", "Documentation writer", "Writes and maintains documentation.", ["docs.writing"])
 ]);
