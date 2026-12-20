@@ -262,6 +262,19 @@ export class RuntimeManagementService {
     }));
   }
 
+  /** Reads one job's status/result for a caller who is a member of the job's project. */
+  async getJobResult(actor: RuntimeActor, jobId: string) {
+    await this.requirePermission(actor, "execution.submit");
+    type JobRow = { id: string; projectId: string; kind: string; status: string; result: unknown; errorCode: string | null };
+    const job = (await withTenantTransaction(actor, (tx) => tx.runtimeJob.findFirst({
+      where: { tenantId: actor.tenantId, id: jobId },
+      select: { id: true, projectId: true, kind: true, status: true, result: true, errorCode: true },
+    }))) as JobRow | null;
+    if (!job) throw new Error("RUNTIME_JOB_NOT_FOUND");
+    await this.requireProjectMembershipOutsideTransaction(actor, job.projectId);
+    return job;
+  }
+
   async cancelJob(actor: RuntimeActor, jobId: string) {
     await this.requirePermission(actor, "execution.submit");
     const updated = await withTenantTransaction(actor, async (tx) => {
