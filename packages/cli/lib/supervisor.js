@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { closeSync, existsSync, openSync, renameSync, statSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, ftruncateSync, openSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { APP_DIR, CLI_ENTRY, CliError, VERSION, apiUrl, ensureDirs, paths, probe, requireBundledApp, requireConfig, sleep, webUrl } from "./core.js";
@@ -58,11 +58,12 @@ export async function stopSupervisor() {
 
 function openLog(name) {
   const file = join(paths().logs, `${name}.log`);
+  const fd = openSync(file, "a", 0o600);
   try {
-    // No separate existence check: a missing file simply throws and rotation is skipped.
-    if (statSync(file).size > MAX_LOG_BYTES) renameSync(file, `${file}.1`);
+    // Size is read from the open descriptor (no check-then-use on the path); an oversized log is cleared.
+    if (fstatSync(fd).size > MAX_LOG_BYTES) ftruncateSync(fd, 0);
   } catch { /* rotation is best effort */ }
-  return openSync(file, "a", 0o600);
+  return fd;
 }
 
 // Runs in the detached supervisor process: keeps API and web alive with backoff.
