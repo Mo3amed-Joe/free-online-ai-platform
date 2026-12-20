@@ -58,7 +58,7 @@ const workflowDefinitions = new WorkflowDefinitionService(workflowRepository);
 const workflowAgentExecutor = new AgentWorkflowStepExecutor(agentRepository, providerRouter);
 const workflowEngine = new WorkflowEngineService(workflowRepository, new PersistedWorkflowStepExecutor(workflowRepository, workflowAgentExecutor));
 const workflowApprovals = new WorkflowApprovalService(new PrismaWorkflowApprovalRepository(workflowRepository));
-const runtimeManagement = new RuntimeManagementService();
+const runtimeManagement = new RuntimeManagementService({ authorize: (c, action, payload, summary) => approvalGate.authorize(c, action, payload, summary) });
 const audit = new AuditService();
 const MAX_BODY_BYTES = 1024 * 1024;
 const RATE_WINDOW_MS = 60_000;
@@ -147,7 +147,7 @@ function errorResponse(error: unknown, requestId: string): { status: number; bod
     AGENT_NOT_FOUND: 404, AGENT_VERSION_NOT_FOUND: 404, AGENT_NOT_AVAILABLE: 404,
     PROJECT_KEY_ALREADY_EXISTS: 409, AGENT_KEY_ALREADY_EXISTS: 409,
     CATALOG_KEY_EXISTS: 409, CATALOG_KEY_RESERVED: 409, CATALOG_LIMIT_REACHED: 409, CATALOG_ENTRY_NOT_FOUND: 404, ROLE_SKILL_UNKNOWN: 400,
-    AGENT_ROLE_REQUIRED: 400, AGENT_ROLE_UNKNOWN: 400, AGENT_TOOL_NOT_GRANTED: 400, AGENT_GOVERNANCE_UNAVAILABLE: 503, APPROVAL_NOT_PENDING: 409, PLAN_INVALID: 422, PLAN_PARTIALLY_CREATED: 500, CONFIRMATION_REQUIRED: 400,
+    AGENT_ROLE_REQUIRED: 400, AGENT_ROLE_UNKNOWN: 400, AGENT_TOOL_NOT_GRANTED: 400, AGENT_GOVERNANCE_UNAVAILABLE: 503, APPROVAL_NOT_PENDING: 409, ACTION_DENIED: 403, GOVERNANCE_UNAVAILABLE: 503, AGENT_ROLE_RESERVED: 400, PLAN_INVALID: 422, PLAN_PARTIALLY_CREATED: 500, CONFIRMATION_REQUIRED: 400,
     INVALID_CREDENTIALS: 401, "Invalid credentials": 401, CSRF_ORIGIN_REJECTED: 403, CSRF_VALIDATION_FAILED: 403,
     PASSWORD_CHANGE_REQUIRED: 403, CURRENT_PASSWORD_INVALID: 400, PASSWORD_POLICY_REJECTED: 400,
     TENANT_NAME_INVALID: 400, TENANT_SLUG_INVALID: 400, EMAIL_INVALID: 400,
@@ -600,7 +600,8 @@ async function route(request: IncomingMessage, response: ServerResponse, request
     return;
   }
   if (path === "/api/v1/runtime/jobs" && method === "POST") {
-    send(response, 201, await runtimeManagement.enqueueJob(actor, await readJson(request)), requestId);
+    const queued = await runtimeManagement.enqueueJob(actor, await readJson(request));
+    send(response, "approvalRequired" in queued ? 202 : 201, "approvalRequired" in queued ? { code: "APPROVAL_REQUIRED", approvalId: queued.approvalId, message: "Approve this action (free-ai approvals approve, or the project page), then repeat the same request." } : queued, requestId);
     return;
   }
   const runtimeDeviceActionMatch = path.match(/^\/api\/v1\/runtime\/devices\/([a-f0-9-]+)\/(revoke|projects\/([a-zA-Z0-9_-]+)\/(grant|revoke))$/i);
