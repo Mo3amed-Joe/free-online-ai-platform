@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Free AI Platform application icon">
-  <defs><linearGradient id="bg" x1="32" y1="24" x2="480" y2="488" gradientUnits="userSpaceOnUse"><stop stop-color="#18263B"/><stop offset="1" stop-color="#090F1B"/></linearGradient><linearGradient id="a" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse"><stop stop-color="#63E6BE"/><stop offset="1" stop-color="#4D8DFF"/></linearGradient></defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <path d="M256 74 414 165v182L256 438 98 347V165L256 74Z" fill="none" stroke="url(#a)" stroke-width="23" stroke-linejoin="round"/>
-  <path d="m168 256 88-58 88 58-88 58-88-58Z" fill="url(#a)"/>
-  <path d="M256 198v116M168 256h176" fill="none" stroke="#0B1220" stroke-width="15" stroke-linecap="round"/>
-  <g fill="#F1F7FF"><circle cx="168" cy="256" r="19"/><circle cx="344" cy="256" r="19"/><circle cx="256" cy="198" r="19"/><circle cx="256" cy="314" r="19"/></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Free Online AI Platform application icon"><defs><linearGradient id="g" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8b97ff"/><stop offset=".55" stop-color="#5b6af0"/><stop offset="1" stop-color="#2fc9a4"/></linearGradient></defs><rect x="32" y="32" width="448" height="448" rx="112" fill="url(#g)"/><rect x="33" y="33" width="446" height="446" rx="111" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><g transform="translate(86 86) scale(5.45)"><g fill="none" stroke="#fff" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 19h9c8 0 9 13 18 13M16 32h27M16 45h9c8 0 9-13 18-13"/></g><circle cx="47" cy="32" r="5.2" fill="#fff"/></g></svg>
