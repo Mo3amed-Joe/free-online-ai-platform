@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { withTenantTransaction } from "../../infrastructure/database/transaction";
 
 const KEY_PATTERN = /^fai_([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/i;
@@ -6,8 +6,15 @@ const MAX_ACTIVE_KEYS_PER_PROJECT = 20;
 
 export interface ApiKeyPrincipal { tenantId: string; userId: string; projectId: string; keyId: string }
 
-export function hashKeySecret(secret: string): string {
-  return createHash("sha256").update(secret).digest("hex");
+/**
+ * Keys are 256-bit random tokens, so a keyed hash is the right tool (a slow password KDF would only
+ * add latency to every request). The HMAC key is derived from SECRETS_MASTER_KEY, so a leaked
+ * database alone cannot be used to test guesses. Rotating the master key invalidates issued keys.
+ */
+export function hashKeySecret(token: string): string {
+  const master = process.env.SECRETS_MASTER_KEY;
+  if (!master) throw new Error("SECRETS_MASTER_KEY is not configured");
+  return createHmac("sha256", `free-ai:gateway-api-key:v1:${master}`).update(token).digest("hex");
 }
 
 /** Splits `fai_<tenantId>.<secret>`; returns null for anything that is not shaped like a key. */
