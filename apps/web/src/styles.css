@@ -303,3 +303,20 @@ input,select,textarea{border-radius:9px}input:focus,select:focus,textarea:focus{
 .public-hero::before{left:50%;right:auto;width:min(100vw,1400px);transform:translateX(-50%)}
 .public-cta{margin-bottom:56px}
 .public-hero{background:none}
+/* Palette v4 — ngrok-style: near-black, cream, rainbow accent word */
+:root{--bg:#121212;--side:#161616;--panel:#171717;--panel2:#1e1e1e;--line:#2c2c2c;--muted:#9a9a94;--text:#f5f2ea;--soft:#cfccc3;--accent:#f5b50a;--accent2:#5fe3b0;--focus:#f5b50a;--grad:linear-gradient(100deg,#f0d63c 0%,#9be35a 22%,#5fe3b0 42%,#6cc4f0 62%,#b8a8ff 82%,#f2a6e0 100%);--btn-bg:#fdf9f0;--btn-fg:#121212;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+html[data-theme=light]{--bg:#faf8f3;--side:#ffffff;--panel:#ffffff;--panel2:#f1eee6;--line:#e2ddd0;--muted:#6f6c63;--text:#121212;--soft:#3d3b36;--accent:#b7791f;--accent2:#0f9f7b;--focus:#b7791f;--grad:linear-gradient(100deg,#c9a100 0%,#6cb92b 22%,#12b886 42%,#2a9fd6 62%,#7c6af0 82%,#d9549f 100%);--btn-bg:#121212;--btn-fg:#faf8f3}
+body{background:radial-gradient(1100px 520px at 85% -8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 70%),var(--bg)}
+.primary-button{background:var(--btn-bg);color:var(--btn-fg);border-radius:999px;box-shadow:0 0 22px color-mix(in srgb,var(--accent2) 28%,transparent);letter-spacing:.04em}
+.secondary-button{border-radius:999px}
+.public-header nav a,.public-menu summary,.eyebrow,.public-hero .eyebrow{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.public-hero .eyebrow{color:var(--muted);background:none;border:0;padding:0}
+.public-hero h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text);font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+.public-hero h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.public-hero::before{background:radial-gradient(50% 100% at 50% 0,color-mix(in srgb,var(--accent2) 14%,transparent),color-mix(in srgb,#b8a8ff 8%,transparent) 45%,transparent 72%)}
+.public-cta h2,.public-steps h2,.public-card h2{font-family:var(--serif);font-weight:500}
+.public-cta{background:var(--panel)}
+.public-card h2{font-size:19px}
+.code-tabs span:first-child{background:var(--btn-bg);color:var(--btn-fg)}
+.public-steps li::before{background:var(--btn-bg);color:var(--btn-fg)}
+.public-footer>div>strong{background:none;color:var(--text)}
