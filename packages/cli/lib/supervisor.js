@@ -59,7 +59,8 @@ export async function stopSupervisor() {
 function openLog(name) {
   const file = join(paths().logs, `${name}.log`);
   try {
-    if (existsSync(file) && statSync(file).size > MAX_LOG_BYTES) renameSync(file, `${file}.1`);
+    // No separate existence check: a missing file simply throws and rotation is skipped.
+    if (statSync(file).size > MAX_LOG_BYTES) renameSync(file, `${file}.1`);
   } catch { /* rotation is best effort */ }
   return openSync(file, "a", 0o600);
 }

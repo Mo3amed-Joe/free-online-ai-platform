@@ -58,4 +58,4 @@ The API-supplied workspace alias/key and permission envelope must match this loc
 
 ## Verification status
 
-The current repository policy excludes tracked automated test files and fixtures. This README therefore documents implemented source behavior, not automated test coverage. CI performs build/static/security/configuration validation but does not provide Runtime integration or sandbox acceptance coverage. See [current release status](../../docs/STATUS.md).
+The current repository policy excludes tracked automated test files and fixtures. This README therefore documents implemented source behavior, not automated test coverage. CI performs build/static/security/configuration validation but does not provide Runtime integration or sandbox acceptance coverage. See the root README, section "Status at a glance".

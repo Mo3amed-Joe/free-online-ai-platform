@@ -132,8 +132,7 @@ export async function handleCompat(
   if (!isModels && !isOpenAI && !isAnthropic && !isResponses) return false;
   const anthropicDialect = isAnthropic || request.headers["anthropic-version"] !== undefined;
   try {
-    const key = presentedKey(request);
-    const principal = key ? await deps.authenticate(key) : null;
+    const principal = await deps.authenticate(presentedKey(request) ?? "");
     if (!principal) throw new CompatError(401, "authentication_error", "Invalid or missing API key");
     await deps.authorize(principal);
 
