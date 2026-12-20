@@ -30,8 +30,8 @@ export class GatewayApiKeyService {
     if (input.expiresInDays !== undefined && (!Number.isInteger(input.expiresInDays) || input.expiresInDays < 1 || input.expiresInDays > 365)) {
       throw new Error("API_KEY_EXPIRY_INVALID");
     }
-    const secret = randomBytes(32).toString("base64url");
-    const key = `fai_${actor.tenantId}.${secret}`;
+    const random = randomBytes(32).toString("base64url");
+    const key = `fai_${actor.tenantId}.${random}`;
     const expiresAt = input.expiresInDays ? new Date(Date.now() + input.expiresInDays * 86_400_000) : null;
     const row = await withTenantTransaction({ tenantId: actor.tenantId, projectId }, async (tx) => {
       const active = await tx.gatewayApiKey.count({
@@ -39,7 +39,7 @@ export class GatewayApiKeyService {
       });
       if (active >= MAX_ACTIVE_KEYS_PER_PROJECT) throw new Error("API_KEY_LIMIT_REACHED");
       return tx.gatewayApiKey.create({
-        data: { tenantId: actor.tenantId, projectId, userId: actor.userId, name, keyPrefix: secret.slice(0, 6), keyHash: digestGatewayCredential(secret), expiresAt },
+        data: { tenantId: actor.tenantId, projectId, userId: actor.userId, name, keyPrefix: random.slice(0, 6), keyHash: digestGatewayCredential(random), expiresAt },
         select: { id: true, name: true, keyPrefix: true, expiresAt: true, createdAt: true },
       });
     });
