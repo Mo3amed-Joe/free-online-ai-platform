@@ -320,3 +320,8 @@ body{background:radial-gradient(1100px 520px at 85% -8%,color-mix(in srgb,var(--
 .code-tabs span:first-child{background:var(--btn-bg);color:var(--btn-fg)}
 .public-steps li::before{background:var(--btn-bg);color:var(--btn-fg)}
 .public-footer>div>strong{background:none;color:var(--text)}
+.public-hero{min-height:0;padding-bottom:44px}
+.public-hero[data-page=home]{padding-bottom:70px}
+.public-hero[data-page=terms],.public-hero[data-page=privacy]{align-items:flex-start;text-align:start;max-width:860px}
+.public-hero[data-page=terms] h1,.public-hero[data-page=privacy] h1{margin-inline:0;text-align:start}
+.public-hero[data-page=terms]>p:not(.eyebrow),.public-hero[data-page=privacy]>p:not(.eyebrow){margin-inline:0;max-width:none}
