@@ -33,6 +33,14 @@ async function prompt(question) {
   try { return (await rl.question(question)).trim(); } finally { rl.close(); }
 }
 
+// Final or hard-to-undo operations never run without an explicit human decision.
+// Interactive: the user must type "yes". Non-interactive: --yes is mandatory.
+async function confirmAction(description, f) {
+  if (f.yes === true) return;
+  if (!process.stdin.isTTY) throw new CliError(`${description}\nThis needs your approval. Re-run with --yes to approve (non-interactive session).`, 2);
+  if ((await prompt(`${description}\nType "yes" to approve: `)).toLowerCase() !== "yes") throw new CliError("Cancelled. Nothing was changed.", 2);
+}
+
 function validPort(value, name) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new CliError(`${name} must be an integer between 1024 and 65535.`, 2);
@@ -229,6 +237,7 @@ export async function update(args) {
   out(`Installed ${VERSION}; latest ${latest}.`);
   if (!semverGreater(latest, VERSION)) return out("Already up to date.");
   if (f.check) { process.exitCode = 10; return out("Update available."); }
+  await confirmAction(`Update ${VERSION} -> ${latest}: stops the services, runs 'npm install --global ${PACKAGE_NAME}@${latest}', applies database migrations${f["no-backup"] ? " WITHOUT a backup" : " after a verified backup"}.`, f);
 
   let backupFile = null;
   if (!f["no-backup"]) {
@@ -270,10 +279,12 @@ export async function postUpdate(args) {
   }
 }
 
-export async function rollback() {
+export async function rollback(args = []) {
+  const { flags: f } = flags(args);
   let info;
   try { info = JSON.parse(await readFile(paths().rollback, "utf8")); } catch { throw new CliError("No recorded update to roll back.", 2); }
   if (info.from === VERSION) throw new CliError(`Already on ${VERSION}.`, 2);
+  await confirmAction(`Roll back ${VERSION} -> ${info.from}: stops the services and reinstalls the older package. Database migrations are NOT reverted.`, f);
   const wasRunning = (await supervisorStatus()).running;
   if (wasRunning) await stopSupervisor();
   if (!installVersion(info.from)) throw new CliError(`Could not install ${info.from}.`, 4);
@@ -284,9 +295,10 @@ export async function rollback() {
 
 export async function uninstall(args) {
   const { flags: f } = flags(args);
+  await confirmAction(`Uninstall: stops the services and removes the global npm package${f.purge ? ` AND deletes ALL local data in ${dataDir()}` : " (local data is kept)"}.`, f);
   await stopSupervisor();
   if (f.purge) {
-    if (!f.yes && (await prompt(`Delete ALL local data in ${dataDir()} (config, keys, logs, backups)? Type DELETE: `)) !== "DELETE") throw new CliError("Cancelled.", 2);
+    if (f.yes !== true && (await prompt(`Delete ALL local data in ${dataDir()} (config, keys, logs, backups)? Type DELETE: `)) !== "DELETE") throw new CliError("Cancelled.", 2);
     await rm(dataDir(), { recursive: true, force: true });
     out("Local data deleted. The PostgreSQL database was not touched.");
   } else out(`Configuration, backups and logs kept in ${dataDir()} (use --purge to delete). The PostgreSQL database is never dropped.`);
@@ -308,8 +320,8 @@ Usage: free-ai <command>
               --database-url URL         use an existing restricted role
               --api-port N --web-port N  override default ports
   start | stop | restart | status
-  update    [--check] [--no-backup]   Update from npm with backup and rollback
-  rollback  Reinstall the previous version recorded by 'update'
+  update    [--check] [--no-backup] [--yes]   Update from npm with backup and rollback (asks first)
+  rollback  [--yes]   Reinstall the previous version recorded by 'update' (asks first)
   doctor    Check prerequisites and installation health
   logs      [api|web] [--lines N] [--follow]
   config    [show | get KEY [--reveal] | set KEY VALUE | path]
@@ -318,6 +330,15 @@ Usage: free-ai <command>
   migrate   Apply pending database migrations
   url | api-url | version
   uninstall [--purge] [--yes]   Remove the package; --purge also deletes local data
+
+Governed catalog (needs a running platform and 'free-ai login'):
+  login | logout                       Sign in with your workspace account (password is never stored)
+  skills   list | actions | add --file F | enable|disable|remove KEY
+  roles    list | add --file F | enable|disable|remove KEY
+  plugins  list | install --file F | enable|disable|remove KEY   (declarative JSON only; installed disabled)
+  agents   list | add --key K --name N --role R[,R] --instructions T | activate ID VERSION | disable ID
+  approvals list [--project ID] [--status S] | approve ID | reject ID   (approve: interactive terminal only)
+  plan     <projectId> "<goal>"        Free-model plan -> tasks; nothing is executed
 
 PostgreSQL is never installed or dropped by this CLI. No AI models are downloaded.
 `;

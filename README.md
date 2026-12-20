@@ -211,6 +211,26 @@ Every call is checked again against the key owner's permission and project role,
 - [Security policy](SECURITY.md)
 - [Privacy policy](PRIVACY.md)
 
+## Skills, roles, plugins and approvals
+
+Every agent has one or more **roles**; every role is a set of **skills**; every skill lists **governed actions** from a fixed catalog (`apps/api/src/modules/catalog/action-catalog.ts`). Risk is defined only there and cannot be lowered by custom skills or plugins.
+
+| Risk | Meaning | Rule |
+| --- | --- | --- |
+| `READ`, `WRITE_REVERSIBLE` | Read, or write inside the project | Allowed when the role holds the action |
+| `EXTERNAL`, `IRREVERSIBLE` | Commands, pushes, installs, paid calls, deletes, migrations, deployments | Always need a recorded, single-use, 24-hour user approval bound to the exact action and payload |
+| `FORBIDDEN` | Reading plain secrets, disabling audit or policy, leaving the sandbox | Never executable |
+
+Built in: 8 roles (orchestrator, planner, developer, reviewer, security-auditor, infrastructure-engineer, release-manager, documentation-writer) and 12 skills covering development, orchestration, infrastructure, security and documentation.
+
+- **Custom skills/roles and plugins** are JSON. Plugins are declarative bundles only (no code is stored or run), keys must start with the plugin key, they install **disabled**, and enabling asks for confirmation and lists the actions that will need approval.
+- **Agents** must declare roles; their tools may not exceed what those roles grant.
+- **Terminal:** `free-ai login`, `skills|roles|plugins|agents list/add/enable/...`, `approvals list|approve|reject`, `plan <projectId> "<goal>"`. `approve` works only in an interactive terminal. `update`, `rollback` and `uninstall` ask first (or need `--yes`).
+- **Web console / desktop app:** the Agents page shows the catalog and installs plugins; each project shows its pending approvals and a "plan from one goal" box. The desktop app asks for approval in a native dialog before installing.
+- **Orchestrator:** one goal becomes a plan from a free model through the gateway, validated strictly (unknown roles, actions outside a role, cycles and bad references reject the whole plan), then tasks. It executes nothing.
+
+Limits: there is no execution runtime yet, so approved actions are recorded and enforced by the gate but not carried out; the existing workflow executor still refuses agents that declare tools. Approving through the API needs a signed-in session with `execution.approve`; the terminal's interactive-only rule is a CLI safeguard, not an API restriction.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Mr. Joe. The license permits use, modification and redistribution subject to its terms and required notices; it does not grant rights to project trademarks or imply endorsement. See [NOTICE](NOTICE).

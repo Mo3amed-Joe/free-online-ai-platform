@@ -27,6 +27,7 @@ export const AgentDefinitionSchema = z.object({
   description: z.string().max(10000),
   systemInstructions: z.string().min(1).max(50000),
   capabilities: z.array(AgentCapabilitySchema).min(1),
+  roles: z.array(z.string().regex(/^[a-z][a-z0-9._-]{2,63}$/)).max(8).default([]),
   allowedTools: z.array(z.string()).default([]),
   inputSchema: z.record(z.string(), z.unknown()).default({}),
   outputSchema: z.record(z.string(), z.unknown()).default({}),

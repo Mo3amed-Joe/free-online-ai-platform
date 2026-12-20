@@ -220,18 +220,94 @@ async function renderAgents() {
   content.querySelector(".info-panel")?.remove();
   const section = content.querySelector(".section-status");
   if (!authState) { section.innerHTML = `<h2>${"Sign in to manage agents"}</h2><button class="primary-button" id="agent-sign-in">${escapeHtml(t("signIn"))}</button>`; section.querySelector("#agent-sign-in").addEventListener("click", () => openAuth("login")); return; }
-  section.innerHTML = `<button class="primary-button" id="agent-create-toggle">＋ ${"Create agent"}</button><form class="provider-create-form hidden" id="agent-create-form"><input name="key" required pattern="[a-z0-9._-]{2,100}" placeholder="${"Agent key"}"/><input name="name" required minlength="2" placeholder="${"Agent name"}"/><textarea name="systemInstructions" required placeholder="${"Instructions"}"></textarea><select name="capabilities" required><option value="PLANNING">PLANNING</option><option value="CODING">CODING</option><option value="RESEARCH">RESEARCH</option><option value="WRITING">WRITING</option><option value="ANALYSIS">ANALYSIS</option></select><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form><div id="agent-list"><p>${escapeHtml(t("loading"))}</p></div>`;
+  section.innerHTML = `<button class="primary-button" id="agent-create-toggle">＋ ${"Create agent"}</button><form class="provider-create-form hidden" id="agent-create-form"><input name="key" required pattern="[a-z0-9._-]{2,100}" placeholder="${"Agent key"}"/><input name="name" required minlength="2" placeholder="${"Agent name"}"/><textarea name="systemInstructions" required placeholder="${"Instructions"}"></textarea><select name="roles" id="agent-roles-select" multiple required size="4" aria-label="Roles"><option value="" disabled>Loading roles…</option></select><select name="capabilities" required><option value="PLANNING">PLANNING</option><option value="CODING">CODING</option><option value="RESEARCH">RESEARCH</option><option value="WRITING">WRITING</option><option value="ANALYSIS">ANALYSIS</option></select><button class="primary-button" type="submit">${escapeHtml(t("create"))}</button></form><div id="agent-list"><p>${escapeHtml(t("loading"))}</p></div>`;
   section.querySelector("#agent-create-toggle").addEventListener("click", () => section.querySelector("#agent-create-form").classList.toggle("hidden"));
   section.querySelector("#agent-create-form").addEventListener("submit", async (event) => {
     event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form));
-    try { await apiRequest("/api/v1/agents", { method: "POST", body: { key: values.key, name: values.name, description: "", systemInstructions: values.systemInstructions, capabilities: [values.capabilities], allowedTools: [], inputSchema: {}, outputSchema: {}, configuration: {} } }); showToast("Agent created as draft"); await renderAgents(); }
+    const roles = [...form.querySelector("#agent-roles-select").selectedOptions].map((option) => option.value).filter(Boolean);
+    if (roles.length === 0) { showToast("Choose at least one role"); return; }
+    try { await apiRequest("/api/v1/agents", { method: "POST", body: { key: values.key, name: values.name, description: "", systemInstructions: values.systemInstructions, capabilities: [values.capabilities], roles, allowedTools: [], inputSchema: {}, outputSchema: {}, configuration: {} } }); showToast("Agent created as draft"); await renderAgents(); }
     catch (error) { showToast(error.message); }
   });
+  void renderCatalogPanel(section);
   try {
     const result = await apiRequest("/api/v1/agents");
     if (!section.isConnected) return;
     section.querySelector("#agent-list").innerHTML = result.items.length ? `<div class="provider-list">${result.items.map((agent) => `<article class="provider-card"><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.key)} · ${escapeHtml(agent.status)} · v${escapeHtml(agent.currentVersion)}</small><p>${escapeHtml((agent.capabilities ?? []).join(", "))}</p></article>`).join("")}</div>` : `<p>${"No agents are saved in this workspace."}</p>`;
   } catch (error) { if (section.isConnected) section.querySelector("#agent-list").innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+}
+
+async function renderCatalogPanel(section) {
+  section.insertAdjacentHTML("beforeend", `<section class="panel" id="catalog-panel"><div class="panel-heading"><div><div class="eyebrow">Governance</div><h2>Skills, roles and plugins</h2></div><span class="policy-tag">External and irreversible actions always wait for your approval</span></div><div id="catalog-body"><p>Loading…</p></div><details><summary>Install a plugin (JSON manifest, declarative only)</summary><form id="plugin-form"><textarea name="manifest" required rows="8" placeholder='{"schemaVersion":1,"key":"acme","name":"Acme","version":"1.0.0","skills":[],"roles":[]}'></textarea><button class="primary-button" type="submit">Install (disabled until you enable it)</button></form></details></section>`);
+  const body = section.querySelector("#catalog-body");
+  const load = async () => {
+    try {
+      const data = await apiRequest("/api/v1/catalog");
+      const select = document.querySelector("#agent-roles-select");
+      if (select) select.innerHTML = data.roles.map((role) => `<option value="${escapeHtml(role.key)}">${escapeHtml(role.name)} (${escapeHtml(role.key)})</option>`).join("");
+      if (!body.isConnected) return;
+      const risk = new Map(data.actions.map((action) => [action.key, action.risk]));
+      const chips = (actions) => actions.map((key) => `<code title="${escapeHtml(risk.get(key) || "")}">${escapeHtml(key)}${["EXTERNAL", "IRREVERSIBLE"].includes(risk.get(key)) ? " ⚑" : ""}</code>`).join(" ");
+      body.innerHTML = `<h3>Roles (${data.roles.length})</h3><div class="provider-list">${data.roles.map((role) => `<article class="provider-card"><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${escapeHtml(role.source)}${role.plugin ? ` · ${escapeHtml(role.plugin)}` : ""}</small><p>${escapeHtml(role.purpose)}</p><p>${chips(role.actions)}</p></article>`).join("")}</div><h3>Skills (${data.skills.length})</h3><div class="provider-list">${data.skills.map((skill) => `<article class="provider-card"><strong>${escapeHtml(skill.name)}</strong><small>${escapeHtml(skill.key)} · ${escapeHtml(skill.category)} · ${escapeHtml(skill.source)}</small><p>${chips(skill.actions)}</p></article>`).join("")}</div><h3>Plugins (${data.plugins.length})</h3>${data.plugins.length ? `<div class="provider-list">${data.plugins.map((plugin) => `<article class="provider-card"><strong>${escapeHtml(plugin.name || plugin.key)}</strong><small>${escapeHtml(plugin.key)} · ${escapeHtml(plugin.status)}${plugin.valid ? ` · v${escapeHtml(plugin.version)}` : " · invalid manifest"}</small><p>${escapeHtml(plugin.description || "")}</p><p>Needs approval each time: ${(plugin.approvalRequiredActions || []).map((key) => `<code>${escapeHtml(key)}</code>`).join(" ") || "nothing"}</p><button class="text-button" data-plugin-toggle="${escapeHtml(plugin.key)}" data-state="${escapeHtml(plugin.status)}">${plugin.status === "ENABLED" ? "Disable" : "Review and enable"}</button> <button class="text-button" data-plugin-remove="${escapeHtml(plugin.key)}">Remove</button></article>`).join("")}</div>` : `<p>No plugins installed.</p>`}`;
+    } catch (error) { if (body.isConnected) body.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+  };
+  body.addEventListener("click", async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const toggle = target?.getAttribute("data-plugin-toggle"); const remove = target?.getAttribute("data-plugin-remove");
+    try {
+      if (toggle) {
+        const enabling = target.getAttribute("data-state") !== "ENABLED";
+        if (enabling && !window.confirm(`Enable plugin '${toggle}'? It adds the skills and roles listed on its card. Actions marked as needing approval will still wait for you every time.`)) return;
+        await apiRequest(`/api/v1/catalog/plugins/${encodeURIComponent(toggle)}/${enabling ? "enable" : "disable"}`, { method: "POST", body: enabling ? { confirm: true } : {} });
+        showToast(enabling ? "Plugin enabled" : "Plugin disabled"); await load();
+      } else if (remove) {
+        if (!window.confirm(`Remove plugin '${remove}' from this workspace?`)) return;
+        await apiRequest(`/api/v1/catalog/plugins/${encodeURIComponent(remove)}`, { method: "DELETE" }); showToast("Plugin removed"); await load();
+      }
+    } catch (error) { showToast(error.message); }
+  });
+  section.querySelector("#plugin-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      const manifest = JSON.parse(String(new FormData(form).get("manifest") || ""));
+      await apiRequest("/api/v1/catalog/plugins", { method: "POST", body: manifest }); form.reset(); showToast("Plugin installed (disabled)"); await load();
+    } catch (error) { showToast(error instanceof SyntaxError ? "The manifest is not valid JSON" : error.message); }
+  });
+  void load();
+}
+
+function renderProjectGovernancePanel(projectId) {
+  content.insertAdjacentHTML("beforeend", `<section class="panel tasks-panel" id="project-governance-panel"><div class="panel-heading"><div><div class="eyebrow">Orchestrator</div><h2>Plan from one goal</h2></div><span class="policy-tag">Free models only · creates tasks · executes nothing</span></div><form id="plan-form"><textarea name="goal" required minlength="10" maxlength="8000" rows="3" placeholder="Describe the goal in your own words"></textarea><button class="primary-button" type="submit">Create plan</button></form><div id="plan-result"></div><div class="panel-heading"><div><div class="eyebrow">Approvals</div><h2>Waiting for your decision</h2></div></div><div id="approval-list"><p>Loading…</p></div></section>`);
+  const list = document.querySelector("#approval-list");
+  const refresh = async () => {
+    try {
+      const result = await apiRequest(`/api/v1/approvals?projectId=${encodeURIComponent(projectId)}&status=PENDING`);
+      if (!list.isConnected) return;
+      list.innerHTML = result.items.length ? result.items.map((item) => `<article class="task-row"><span class="task-marker">⚑</span><span><strong>${escapeHtml(item.actionKey)} <code>${escapeHtml(item.risk)}</code></strong><small>${escapeHtml(item.roleKey)}${item.agentKey ? ` · ${escapeHtml(item.agentKey)}` : ""} · ${escapeHtml(item.summary)}</small></span><button class="text-button" data-approve="${escapeHtml(item.id)}" data-label="${escapeHtml(item.actionKey)}">Approve</button><button class="text-button" data-reject="${escapeHtml(item.id)}">Reject</button></article>`).join("") : `<p class="empty-task">Nothing is waiting for approval.</p>`;
+    } catch (error) { if (list.isConnected) list.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+  };
+  list.addEventListener("click", async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const approve = target?.getAttribute("data-approve"); const reject = target?.getAttribute("data-reject");
+    const id = approve || reject;
+    if (!id) return;
+    if (approve && !window.confirm(`Approve '${target.getAttribute("data-label")}' once? It can be used a single time and expires in 24 hours.`)) return;
+    try { await apiRequest(`/api/v1/approvals/${encodeURIComponent(id)}/decide`, { method: "POST", body: { decision: approve ? "APPROVED" : "REJECTED" } }); showToast(approve ? "Approved" : "Rejected"); await refresh(); }
+    catch (error) { showToast(error.message); }
+  });
+  document.querySelector("#plan-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget; const button = form.querySelector("button[type=submit]"); const box = document.querySelector("#plan-result");
+    button.disabled = true; box.innerHTML = "<p>Planning with a free model…</p>";
+    try {
+      const plan = await apiRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/orchestrate`, { method: "POST", body: { goal: String(new FormData(form).get("goal") || "") } });
+      box.innerHTML = `<p>${escapeHtml(plan.summary)}</p><ul>${plan.tasks.map((task) => `<li><strong>${escapeHtml(task.title)}</strong> — ${escapeHtml(task.role)}</li>`).join("")}</ul><p><small>${escapeHtml(plan.note)}</small></p>`;
+      form.reset(); showToast("Plan created. Reload the task list to see the tasks.");
+    } catch (error) { box.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p>`; }
+    finally { button.disabled = false; }
+  });
+  void refresh();
 }
 
 async function renderWorkflows() {
@@ -604,6 +680,7 @@ async function renderProjectDetail(projectId) {
     document.querySelector("#project-ai-model-select").addEventListener("change", updateProjectModelMark);
     void loadProjectExecutionModels();
     renderProjectApiKeysPanel(projectId);
+    renderProjectGovernancePanel(projectId);
   } catch (error) { content.innerHTML = `<section class="panel loading-state error-state">${escapeHtml(error.message)}</section><button class="text-button" id="back-projects">${escapeHtml(t("backProjects"))}</button>`; document.querySelector("#back-projects").addEventListener("click", () => { activeProjectId = null; void renderProjects(); }); }
 }
 

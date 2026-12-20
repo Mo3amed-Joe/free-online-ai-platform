@@ -1159,3 +1159,41 @@ model GatewayApiKey {
   @@index([tenantId, projectId, revokedAt])
   @@map("gateway_api_keys")
 }
+
+model CatalogEntry {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  kind String
+  key String
+  status String @default("DISABLED")
+  definition Json
+  createdById String @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([tenantId, kind, key])
+  @@index([tenantId, kind, status])
+  @@map("catalog_entries")
+}
+
+model ActionApproval {
+  id String @id @default(cuid())
+  tenantId String @db.Uuid
+  projectId String
+  requestedById String @db.Uuid
+  agentKey String?
+  roleKey String
+  actionKey String
+  risk String
+  summary String @db.Text
+  payloadHash String
+  status String @default("PENDING")
+  decidedById String? @db.Uuid
+  decisionComment String? @db.Text
+  expiresAt DateTime
+  decidedAt DateTime?
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([tenantId, projectId, status, createdAt])
+  @@index([tenantId, projectId, roleKey, actionKey, payloadHash])
+  @@map("action_approvals")
+}
