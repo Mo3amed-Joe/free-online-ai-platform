@@ -205,5 +205,5 @@ Data lives in `%LOCALAPPDATA%\FreeAI` (Windows), `~/Library/Application Support/
 See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md). Licensed under [Apache-2.0](LICENSE).
 
 <p align="center">
-  <picture><img src="assets/signature.svg" alt="Signature of Mohamed Joe" width="240"></picture>
+  <picture><img src="assets/signature.svg" alt="Signature of Mr. Joe" width="240"></picture>
 </p>

@@ -45,7 +45,7 @@
     "build": "node scripts/build-app.mjs",
     "prepack": "node scripts/build-app.mjs"
   },
-  "author": "Mohamed Joe",
+  "author": "Mr. Joe",
   "dependencies": {
     "@prisma/client": "6.19.3",
     "prisma": "6.19.3"
