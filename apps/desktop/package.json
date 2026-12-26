@@ -4,7 +4,7 @@
   "private": true,
   "description": "Cross-platform desktop shell for Free Online AI Platform",
   "license": "Apache-2.0",
-  "author": "Mr. Joe",
+  "author": "Mohamed Joe",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -57,8 +57,8 @@
         "rpm"
       ],
       "artifactName": "Free-Online-AI-Platform-${version}-linux-${arch}.${ext}",
-      "maintainer": "Mr. Joe"
+      "maintainer": "Mohamed Joe"
     }
   },
-  "homepage": "https://github.com/online-life/free-online-ai-platform"
+  "homepage": "https://github.com/Mohamed-Joe/free-online-ai-platform"
 }

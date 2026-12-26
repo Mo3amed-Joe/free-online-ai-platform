@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/online-life/free-online-ai-platform/actions/workflows/ci.yml"><img src="https://github.com/online-life/free-online-ai-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Mohamed-Joe/free-online-ai-platform/actions/workflows/ci.yml"><img src="https://github.com/Mohamed-Joe/free-online-ai-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache 2.0">
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22+">
   <img src="https://img.shields.io/badge/install-npm%20only-cb3837?logo=npm&logoColor=white" alt="npm only">
@@ -203,3 +203,7 @@ Data lives in `%LOCALAPPDATA%\FreeAI` (Windows), `~/Library/Application Support/
 ## Security and license
 
 See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md). Licensed under [Apache-2.0](LICENSE).
+
+<p align="center">
+  <picture><img src="assets/signature.svg" alt="Signature of Mohamed Joe" width="240"></picture>
+</p>

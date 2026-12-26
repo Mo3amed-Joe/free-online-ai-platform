@@ -21,12 +21,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/online-life/free-online-ai-platform.git",
+    "url": "https://github.com/Mohamed-Joe/free-online-ai-platform.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/online-life/free-online-ai-platform#readme",
+  "homepage": "https://github.com/Mohamed-Joe/free-online-ai-platform#readme",
   "bugs": {
-    "url": "https://github.com/online-life/free-online-ai-platform/issues"
+    "url": "https://github.com/Mohamed-Joe/free-online-ai-platform/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -45,7 +45,7 @@
     "build": "node scripts/build-app.mjs",
     "prepack": "node scripts/build-app.mjs"
   },
-  "author": "Mr. Joe",
+  "author": "Mohamed Joe",
   "dependencies": {
     "@prisma/client": "6.19.3",
     "prisma": "6.19.3"
