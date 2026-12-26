@@ -22,7 +22,9 @@
 
 > **Pre-release.** The npm package is not published yet, no call to a live provider has been verified, and the desktop installers are not certified. [Status](#status) lists what is verified and what is not.
 
-## What it is
+<a name="what-it-is"></a>
+
+## <img src="assets/icons/section-sparkles.svg" width="22" height="22" align="absmiddle" alt=""> What it is
 
 A self-hosted platform that sits between your projects and AI models. Every request goes through one gateway that picks an eligible model, enforces the free/paid rule and records usage. Agents act only through roles, skills and approvals you control.
 
@@ -41,7 +43,9 @@ A self-hosted platform that sits between your projects and AI models. Every requ
   <img src="docs/assets/screenshots/public-providers.png" alt="Provider directory" width="49%">
 </p>
 
-## Quick start
+<a name="quick-start"></a>
+
+## <img src="assets/icons/section-rocket.svg" width="22" height="22" align="absmiddle" alt=""> Quick start
 
 Requires Node.js 22+, npm and a PostgreSQL server you control.
 
@@ -67,7 +71,9 @@ node packages/cli/bin/free-ai.js start
 
 </details>
 
-## How a request flows
+<a name="how-a-request-flows"></a>
+
+## <img src="assets/icons/section-workflow.svg" width="22" height="22" align="absmiddle" alt=""> How a request flows
 
 <p align="center"><img src="docs/images/model-routing-lifecycle.svg" alt="Request, policy checks, provider selection and recorded outcome" width="100%"></p>
 
@@ -78,7 +84,9 @@ node packages/cli/bin/free-ai.js start
 
 Projects hold the work (members, tasks, files, workflows) and are isolated by row-level security. Agents are reusable, versioned definitions; they get no access to a project until a workflow in it runs them, and their memory is per project.
 
-## Providers
+<a name="providers"></a>
+
+## <img src="assets/icons/section-server.svg" width="22" height="22" align="absmiddle" alt=""> Providers
 
 <p align="center"><img src="docs/assets/brand/provider-presets.svg" alt="Provider connection presets" width="92%"></p>
 
@@ -116,7 +124,9 @@ Limits: prices are entered by you and not fetched; streaming and tool use are no
 
 </details>
 
-## Governed agents
+<a name="governed-agents"></a>
+
+## <img src="assets/icons/section-bot.svg" width="22" height="22" align="absmiddle" alt=""> Governed agents
 
 Each agent holds **roles**; each role is a set of **skills**; each skill lists **actions** from one fixed catalog (`apps/api/src/modules/catalog/action-catalog.ts`). Risk is defined only there and cannot be lowered by custom skills or plugins.
 
@@ -133,7 +143,9 @@ Each agent holds **roles**; each role is a set of **skills**; each skill lists *
 - **Runtime:** the Linux worker (`services/ai-runtime`) ignores any `approved` flag sent by clients. The API asks the gate, answers `202 APPROVAL_REQUIRED` with an approval id, and queues the job when you repeat the same request after approving.
 - **Where:** web console (Agents page, project approvals), desktop app (native approval dialog) and terminal (`free-ai login`, `skills|roles|plugins|agents`, `approvals approve` in an interactive terminal only, `plan <projectId> "<goal>"`).
 
-## Use it from other tools
+<a name="use-it-from-other-tools"></a>
+
+## <img src="assets/icons/section-plug.svg" width="22" height="22" align="absmiddle" alt=""> Use it from other tools
 
 Tools that speak the OpenAI or Anthropic protocol can use the platform as their model endpoint: `POST /v1/chat/completions`, `GET /v1/models`, `POST /v1/messages`, `POST /v1/responses`. Create a project API key (`fai_…`, shown once, stored hashed) in the project's **API keys** panel and send it as `Authorization: Bearer` or `x-api-key`. `model` is `auto` or `provider/model`; requests run in the FREE tier.
 
@@ -167,7 +179,9 @@ Every call is checked again against the key owner's permission and project role,
 
 </details>
 
-## CLI
+<a name="cli"></a>
+
+## <img src="assets/icons/section-terminal.svg" width="22" height="22" align="absmiddle" alt=""> CLI
 
 | Command | Purpose |
 | --- | --- |
@@ -179,7 +193,9 @@ Every call is checked again against the key owner's permission and project role,
 
 Data lives in `%LOCALAPPDATA%\FreeAI` (Windows), `~/Library/Application Support/FreeAI` (macOS) or `~/.local/share/free-ai` (Linux); override with `FREE_AI_HOME`. Updates replace only the npm package. Migrations are forward-only, so `rollback` reverts application files, not the schema.
 
-## Status
+<a name="status"></a>
+
+## <img src="assets/icons/section-activity.svg" width="22" height="22" align="absmiddle" alt=""> Status
 
 | Area | State |
 | --- | --- |
@@ -200,10 +216,15 @@ Data lives in `%LOCALAPPDATA%\FreeAI` (Windows), `~/Library/Application Support/
 - No multi-node or failover support.
 - The owner removed all automated tests, so regressions are caught only by build, type, dependency and security checks.
 
-## Security and license
+<a name="security-and-license"></a>
+
+## <img src="assets/icons/section-shield-check.svg" width="22" height="22" align="absmiddle" alt=""> Security and license
 
 See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md). Licensed under [Apache-2.0](LICENSE).
 
 <p align="center">
-  <picture><img src="assets/signature.svg" alt="Signature of Mr. Joe" width="240"></picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/signature-dark.svg">
+    <img src="assets/signature-light.svg" alt="Signature of Mr. Joe, copyright 2026" width="260">
+  </picture>
 </p>
